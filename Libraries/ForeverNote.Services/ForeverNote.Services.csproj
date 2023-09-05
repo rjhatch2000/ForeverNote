@@ -9,10 +9,66 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Authentication\ITwoFactorAuthenticationService.cs" />
+    <Compile Remove="Authentication\TwoFactorAuthenticationService.cs" />
+    <Compile Remove="Common\HistoryExtensions.cs" />
+    <Compile Remove="Common\HistoryService.cs" />
+    <Compile Remove="Common\IHistoryService.cs" />
+    <Compile Remove="Events\EventPublisherExtensions.cs" />
+    <Compile Remove="Events\Web\UserRegistrationEvent.cs" />
+    <Compile Remove="Events\Web\WebEventsExtensions.cs" />
     <Compile Remove="Localization\ILocalizationService.cs" />
     <Compile Remove="Localization\LocalizationService.cs" />
+    <Compile Remove="Logging\IUserActivityService.cs" />
+    <Compile Remove="Logging\UserActivityService.cs" />
+    <Compile Remove="Marketing\IPushNotificationsService.cs" />
+    <Compile Remove="Marketing\PushNotificationsService.cs" />
+    <Compile Remove="Media\AmazonPictureService.cs" />
+    <Compile Remove="Media\AzurePictureService.cs" />
+    <Compile Remove="Media\Extensions.cs" />
+    <Compile Remove="Media\IMimeMappingService.cs" />
+    <Compile Remove="Media\IPictureService.cs" />
+    <Compile Remove="Media\MimeMappingService.cs" />
+    <Compile Remove="Media\PictureService.cs" />
+    <Compile Remove="Messages\BannerService.cs" />
+    <Compile Remove="Messages\ContactUsService.cs" />
+    <Compile Remove="Messages\DotLiquidDrops\LiquidBackInStockSubscription.cs" />
+    <Compile Remove="Messages\DotLiquidDrops\LiquidNote.cs" />
+    <Compile Remove="Messages\EmailAccountService.cs" />
+    <Compile Remove="Messages\EmailSender.cs" />
+    <Compile Remove="Messages\EventPublisherExtensions.cs" />
+    <Compile Remove="Messages\IBannerService.cs" />
+    <Compile Remove="Messages\IContactUsService.cs" />
+    <Compile Remove="Messages\IEmailAccountService.cs" />
+    <Compile Remove="Messages\IEmailSender.cs" />
+    <Compile Remove="Messages\IMessageTemplateService.cs" />
+    <Compile Remove="Messages\IMessageTokenProvider.cs" />
+    <Compile Remove="Messages\IPopupService.cs" />
     <Compile Remove="Messages\IWorkflowMessageService.cs" />
+    <Compile Remove="Messages\MessageTemplateService.cs" />
+    <Compile Remove="Messages\MessageTokenProvider.cs" />
+    <Compile Remove="Messages\PopupService.cs" />
     <Compile Remove="Messages\WorkflowMessageService.cs" />
+    <Compile Remove="Notes\CopyNoteService.cs" />
+    <Compile Remove="Notes\ICopyNoteService.cs" />
+    <Compile Remove="Queries\Handlers\Catalog\GetNoteByIdQueryHandler.cs" />
+    <Compile Remove="Queries\Handlers\Catalog\GetSearchNoteQueryHandler.cs" />
+    <Compile Remove="Queries\Handlers\Users\GetUserByIdQueryHandler.cs" />
+    <Compile Remove="Queries\Models\Catalog\GetNoteByIdQuery.cs" />
+    <Compile Remove="Queries\Models\Catalog\GetSearchNoteQuery.cs" />
+    <Compile Remove="Queries\Models\Users\GetUserByIdQuery.cs" />
+    <Compile Remove="Tasks\QueuedMessagesSendScheduleTask.cs" />
+    <Compile Remove="Tasks\UserReminderLastActivityScheduleTask.cs" />
+    <Compile Remove="Tasks\UserReminderRegisteredUserScheduleTask.cs" />
+    <Compile Remove="Users\IUserActionService.cs" />
+    <Compile Remove="Users\IUserAttributeParser.cs" />
+    <Compile Remove="Users\IUserAttributeService.cs" />
+    <Compile Remove="Users\IUserReminderService.cs" />
+    <Compile Remove="Users\UserActionEventService.cs" />
+    <Compile Remove="Users\UserActionService.cs" />
+    <Compile Remove="Users\UserAttributeParser.cs" />
+    <Compile Remove="Users\UserAttributeService.cs" />
+    <Compile Remove="Users\UserReminderService.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,6 +83,8 @@
     <PackageReference Include="MaxMind.GeoIP2" Version="5.1.0" />
     <PackageReference Include="SkiaSharp" Version="2.88.3" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.3" />
+    <PackageReference Include="AspNetCore.HealthChecks.MongoDb" Version="6.0.2" />
+    <PackageReference Include="MiniProfiler.AspNetCore.Mvc" Version="4.2.22" />
 
     <!-- For support Raspberry pi 4 
       <PackageReference Include="SkiaSharp" Version="1.68.0" />
@@ -52,6 +110,14 @@
 
   <ItemGroup>
     <WCFMetadata Include="Connected Services" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Events\Web\" />
+    <Folder Include="Queries\Handlers\Catalog\" />
+    <Folder Include="Queries\Handlers\Users\" />
+    <Folder Include="Queries\Models\Catalog\" />
+    <Folder Include="Queries\Models\Users\" />
   </ItemGroup>
 
 </Project>

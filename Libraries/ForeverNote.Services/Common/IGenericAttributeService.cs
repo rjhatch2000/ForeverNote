@@ -4,11 +4,11 @@ using System.Threading.Tasks;
 namespace ForeverNote.Services.Common
 {
     /// <summary>
-    /// User fields service interface
+    /// Generic Attributes service interface
     /// </summary>
     public interface IGenericAttributeService
     {
-        Task SaveField<TPropType>(BaseEntity entity, string key, TPropType value);
-        Task<TPropType> GetFieldsForEntity<TPropType>(BaseEntity entity, string key);
+        Task SaveAttribute<TPropType>(BaseEntity entity, string key, TPropType value);
+        Task<TPropType> GetAttributesForEntity<TPropType>(BaseEntity entity, string key);
     }
 }

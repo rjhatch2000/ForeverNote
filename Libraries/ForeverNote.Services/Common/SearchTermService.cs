@@ -1,13 +1,11 @@
 using ForeverNote.Core;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Common;
-using ForeverNote.Services.Events;
+using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
-using MediatR;
 
 namespace ForeverNote.Services.Common
 {
@@ -19,17 +17,16 @@ namespace ForeverNote.Services.Common
         #region Fields
 
         private readonly IRepository<SearchTerm> _searchTermRepository;
-        private readonly IMediator _mediator;
 
         #endregion
 
         #region Ctor
 
-        public SearchTermService(IRepository<SearchTerm> searchTermRepository,
-            IMediator mediator)
+        public SearchTermService(
+            IRepository<SearchTerm> searchTermRepository
+        )
         {
             _searchTermRepository = searchTermRepository;
-            _mediator = mediator;
         }
 
         #endregion
@@ -43,12 +40,12 @@ namespace ForeverNote.Services.Common
         public virtual async Task DeleteSearchTerm(SearchTerm searchTerm)
         {
             if (searchTerm == null)
-                throw new ArgumentNullException("searchTerm");
+                throw new ArgumentNullException(nameof(searchTerm));
 
-            await _searchTermRepository.DeleteAsync(searchTerm);
+            _ = await _searchTermRepository.DeleteAsync(searchTerm);
 
-            //event notification
-            await _mediator.EntityDeleted(searchTerm);
+            //////event notification
+            ////await _mediator.EntityDeleted(searchTerm);
         }
 
         /// <summary>
@@ -68,14 +65,15 @@ namespace ForeverNote.Services.Common
         /// <returns>Search term</returns>
         public virtual async Task<SearchTerm> GetSearchTermByKeyword(string keyword)
         {
-            if (String.IsNullOrEmpty(keyword))
+            if (string.IsNullOrEmpty(keyword))
                 return null;
 
             var query = from st in _searchTermRepository.Table
                         where st.Keyword == keyword
                         orderby st.Id
                         select st;
-            return await query.FirstOrDefaultAsync();
+
+            return await Task.FromResult(query.FirstOrDefault());
         }
 
         /// <summary>
@@ -109,12 +107,12 @@ namespace ForeverNote.Services.Common
         public virtual async Task InsertSearchTerm(SearchTerm searchTerm)
         {
             if (searchTerm == null)
-                throw new ArgumentNullException("searchTerm");
+                throw new ArgumentNullException(nameof(searchTerm));
 
-            await _searchTermRepository.InsertAsync(searchTerm);
+            _ = await _searchTermRepository.InsertAsync(searchTerm);
 
-            //event notification
-            await _mediator.EntityInserted(searchTerm);
+            //////event notification
+            ////await _mediator.EntityInserted(searchTerm);
         }
 
         /// <summary>
@@ -124,12 +122,12 @@ namespace ForeverNote.Services.Common
         public virtual async Task UpdateSearchTerm(SearchTerm searchTerm)
         {
             if (searchTerm == null)
-                throw new ArgumentNullException("searchTerm");
+                throw new ArgumentNullException(nameof(searchTerm));
 
-            await _searchTermRepository.UpdateAsync(searchTerm);
+            _ = await _searchTermRepository.UpdateAsync(searchTerm);
 
-            //event notification
-            await _mediator.EntityUpdated(searchTerm);
+            //////event notification
+            ////await _mediator.EntityUpdated(searchTerm);
         }
         
         #endregion

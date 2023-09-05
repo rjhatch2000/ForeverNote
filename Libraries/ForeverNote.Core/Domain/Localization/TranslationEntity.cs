@@ -19,6 +19,5 @@ namespace ForeverNote.Core.Domain.Localization
         /// Gets or sets the locale value
         /// </summary>
         public string LocaleValue { get; set; }
-        
     }
 }

@@ -32,12 +32,20 @@ namespace ForeverNote.Services.Messages.DotLiquidDrops
 
         public string Name
         {
-            get { return _note.GetLocalized(x => x.Name, _language.Id); }
+            get
+            {
+                ////return _note.GetLocalized(x => x.Name, _language.Id); //TODO: Add at some point
+                return _note.Name;
+            }
         }
 
         public string ShortDescription
         {
-            get { return _note.GetLocalized(x => x.ShortDescription, _language.Id); }
+            get
+            {
+                ////return _note.GetLocalized(x => x.ShortDescription, _language.Id); //TODO
+                return _note.ShortDescription;
+            }
         }
 
         public string NoteURLForUser

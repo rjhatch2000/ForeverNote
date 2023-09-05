@@ -559,10 +559,10 @@ namespace ForeverNote.Services.Media
             string altAttribute = null, string titleAttribute = null,
             bool isNew = true, Reference reference = Reference.None, string objectId = "", bool validateBinary = false)
         {
-            mimeType = Core.CommonHelper.EnsureNotNull(mimeType);
-            mimeType = Core.CommonHelper.EnsureMaximumLength(mimeType, 20);
+            mimeType = CommonHelper.EnsureNotNull(mimeType);
+            mimeType = CommonHelper.EnsureMaximumLength(mimeType, 20);
 
-            seoFilename = Core.CommonHelper.EnsureMaximumLength(seoFilename, 100);
+            seoFilename = CommonHelper.EnsureMaximumLength(seoFilename, 100);
 
             if (validateBinary)
                 pictureBinary = ValidatePicture(pictureBinary, mimeType);
@@ -607,10 +607,10 @@ namespace ForeverNote.Services.Media
             string style = null, string extraField = null,
             bool isNew = true, bool validateBinary = true)
         {
-            mimeType = Core.CommonHelper.EnsureNotNull(mimeType);
-            mimeType = Core.CommonHelper.EnsureMaximumLength(mimeType, 20);
+            mimeType = CommonHelper.EnsureNotNull(mimeType);
+            mimeType = CommonHelper.EnsureMaximumLength(mimeType, 20);
 
-            seoFilename = Core.CommonHelper.EnsureMaximumLength(seoFilename, 100);
+            seoFilename = CommonHelper.EnsureMaximumLength(seoFilename, 100);
 
             if (validateBinary && pictureBinary != null)
                 pictureBinary = ValidatePicture(pictureBinary, mimeType);

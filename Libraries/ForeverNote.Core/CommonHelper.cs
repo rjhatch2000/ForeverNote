@@ -11,7 +11,7 @@ namespace ForeverNote.Core
     /// <summary>
     /// Represents a common helper
     /// </summary>
-    public static class CommonHelper
+    public static class CommonHelperOld
     {
         /// <summary>
         /// Ensures the subscriber email or throw.

@@ -37,7 +37,7 @@ namespace ForeverNote.Services.Messages
             if (banner == null)
                 throw new ArgumentNullException("banner");
 
-            await _bannerRepository.InsertAsync(banner);
+            _ = await _bannerRepository.InsertAsync(banner);
 
             //event notification
             await _mediator.EntityInserted(banner);
@@ -52,7 +52,7 @@ namespace ForeverNote.Services.Messages
             if (banner == null)
                 throw new ArgumentNullException("banner");
 
-            await _bannerRepository.UpdateAsync(banner);
+            _ = await _bannerRepository.UpdateAsync(banner);
 
             //event notification
             await _mediator.EntityUpdated(banner);
@@ -67,7 +67,7 @@ namespace ForeverNote.Services.Messages
             if (banner == null)
                 throw new ArgumentNullException("banner");
 
-            await _bannerRepository.DeleteAsync(banner);
+            _ = await _bannerRepository.DeleteAsync(banner);
 
             //event notification
             await _mediator.EntityDeleted(banner);
@@ -93,8 +93,7 @@ namespace ForeverNote.Services.Messages
             var query = from c in _bannerRepository.Table
                         orderby c.CreatedOnUtc
                         select c;
-            return await query.ToListAsync();
+            return query.ToList();
         }
-
     }
 }

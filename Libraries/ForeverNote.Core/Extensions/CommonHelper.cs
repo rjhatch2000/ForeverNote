@@ -40,7 +40,7 @@ namespace ForeverNote.Core.Extensions
         /// <returns></returns>
         public static string EnsureSubscriberEmailOrThrow(string email)
         {
-            var output = EnsureNotNull(email);
+            string output = EnsureNotNull(email);
             output = output.Trim();
             output = EnsureMaximumLength(output, 255);
 
@@ -59,7 +59,7 @@ namespace ForeverNote.Core.Extensions
         /// <returns>true if the string is a valid e-mail address and false if it's not</returns>
         public static bool IsValidEmail(string email)
         {
-            if (string.IsNullOrEmpty(email))
+            if (String.IsNullOrEmpty(email))
                 return false;
 
             email = email.Trim();
@@ -114,7 +114,7 @@ namespace ForeverNote.Core.Extensions
                 var pLen = postfix == null ? 0 : postfix.Length;
 
                 var result = str[..(maxLength - pLen)];
-                if(string.IsNullOrEmpty(result))
+                if (string.IsNullOrEmpty(result))
                     return str[..(maxLength)];
 
                 if (!string.IsNullOrEmpty(postfix))
@@ -156,13 +156,13 @@ namespace ForeverNote.Core.Extensions
                 return false;
 
             var comparer = EqualityComparer<T>.Default;
-            for (var i = 0; i < a1.Length; i++)
+            for (int i = 0; i < a1.Length; i++)
             {
                 if (!comparer.Equals(a1[i], a2[i])) return false;
             }
             return true;
         }
-        
+
         /// <summary>
         /// Check if type is simple
         /// </summary>
@@ -172,7 +172,7 @@ namespace ForeverNote.Core.Extensions
         {
             if (type == null)
                 return true;
-            
+
             return
                 type.IsPrimitive ||
                 new[] {
@@ -220,8 +220,8 @@ namespace ForeverNote.Core.Extensions
                 if (sourceConverter.CanConvertTo(destinationType))
                     return sourceConverter.ConvertTo(null, culture, value, destinationType);
 
-                if (destinationType.IsEnum && value is int v)
-                    return Enum.ToObject(destinationType, v);
+                if (destinationType.IsEnum && value is int)
+                    return Enum.ToObject(destinationType, (int)value);
 
                 if (!destinationType.IsInstanceOfType(value))
                     return Convert.ChangeType(value, destinationType, culture);
@@ -249,7 +249,7 @@ namespace ForeverNote.Core.Extensions
         {
             var str = value.ToString();
             if (string.IsNullOrEmpty(str)) return string.Empty;
-            var result = string.Empty;
+            string result = string.Empty;
             foreach (var c in str)
                 if (c.ToString() != c.ToString().ToLower())
                     result += " " + c.ToString();
@@ -257,6 +257,7 @@ namespace ForeverNote.Core.Extensions
                     result += c.ToString();
             return result.TrimStart();
         }
+
 
         /// <summary>
         /// Get difference in years
@@ -268,10 +269,11 @@ namespace ForeverNote.Core.Extensions
         {
             //source: http://stackoverflow.com/questions/9/how-do-i-calculate-someones-age-in-c
             //this assumes you are looking for the western idea of age and not using East Asian reckoning.
-            var age = endDate.Year - startDate.Year;
+            int age = endDate.Year - startDate.Year;
             if (startDate > endDate.AddYears(-age))
                 age--;
             return age;
         }
+
     }
 }

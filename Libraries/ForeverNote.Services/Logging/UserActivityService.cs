@@ -165,7 +165,7 @@ namespace ForeverNote.Services.Logging
             var query = from alt in _activityLogTypeRepository.Table
                         orderby alt.Name
                         select alt;
-            return await query.ToListAsync();
+            return query.ToList();
         }
 
         /// <summary>

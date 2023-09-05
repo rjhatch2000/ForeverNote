@@ -1,8 +1,6 @@
 ﻿using ForeverNote.Core;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Messages;
-using ForeverNote.Services.Events;
-using MediatR;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 using System;
@@ -15,18 +13,17 @@ namespace ForeverNote.Services.Messages
     public partial class QueuedEmailService : IQueuedEmailService
     {
         private readonly IRepository<QueuedEmail> _queuedEmailRepository;
-        private readonly IMediator _mediator;
 
         /// <summary>
         /// Ctor
         /// </summary>
         /// <param name="queuedEmailRepository">Queued email repository</param>
         /// <param name="mediator">Mediator</param>
-        public QueuedEmailService(IRepository<QueuedEmail> queuedEmailRepository,
-            IMediator mediator)
+        public QueuedEmailService(
+            IRepository<QueuedEmail> queuedEmailRepository
+        )
         {
             _queuedEmailRepository = queuedEmailRepository;
-            _mediator = mediator;
         }
 
         /// <summary>
@@ -36,12 +33,12 @@ namespace ForeverNote.Services.Messages
         public virtual async Task InsertQueuedEmail(QueuedEmail queuedEmail)
         {
             if (queuedEmail == null)
-                throw new ArgumentNullException("queuedEmail");
+                throw new ArgumentNullException(nameof(queuedEmail));
 
-            await _queuedEmailRepository.InsertAsync(queuedEmail);
+            _ = await _queuedEmailRepository.InsertAsync(queuedEmail);
 
-            //event notification
-            await _mediator.EntityInserted(queuedEmail);
+            //////event notification
+            ////await _mediator.EntityInserted(queuedEmail);
         }
 
         /// <summary>
@@ -51,12 +48,12 @@ namespace ForeverNote.Services.Messages
         public virtual async Task UpdateQueuedEmail(QueuedEmail queuedEmail)
         {
             if (queuedEmail == null)
-                throw new ArgumentNullException("queuedEmail");
+                throw new ArgumentNullException(nameof(queuedEmail));
 
-            await _queuedEmailRepository.UpdateAsync(queuedEmail);
+            _ = await _queuedEmailRepository.UpdateAsync(queuedEmail);
 
-            //event notification
-            await _mediator.EntityUpdated(queuedEmail);
+            //////event notification
+            ////await _mediator.EntityUpdated(queuedEmail);
         }
 
         /// <summary>
@@ -66,12 +63,12 @@ namespace ForeverNote.Services.Messages
         public virtual async Task DeleteQueuedEmail(QueuedEmail queuedEmail)
         {
             if (queuedEmail == null)
-                throw new ArgumentNullException("queuedEmail");
+                throw new ArgumentNullException(nameof(queuedEmail));
 
-            await _queuedEmailRepository.DeleteAsync(queuedEmail);
+            _ = await _queuedEmailRepository.DeleteAsync(queuedEmail);
 
-            //event notification
-            await _mediator.EntityDeleted(queuedEmail);
+            //////event notification
+            ////await _mediator.EntityDeleted(queuedEmail);
         }
 
         /// <summary>
@@ -81,11 +78,11 @@ namespace ForeverNote.Services.Messages
         public virtual async Task DeleteUserEmail(string email)
         {
             if (email == null)
-                throw new ArgumentNullException("email");
+                throw new ArgumentNullException(nameof(email));
 
-            var builder = Builders<QueuedEmail>.Filter;
-            var filter = builder.Eq(x => x.To, email);
-            await _queuedEmailRepository.Collection.DeleteManyAsync(filter);
+            ////var builder = Builders<QueuedEmail>.Filter;
+            ////var filter = builder.Eq(x => x.To, email);
+            await _queuedEmailRepository.DeleteManyAsync(x => x.To == email);
         }
 
         /// <summary>
@@ -112,16 +109,17 @@ namespace ForeverNote.Services.Messages
             var query = from qe in _queuedEmailRepository.Table
                         where queuedEmailIds.Contains(qe.Id)
                         select qe;
-            var queuedEmails = await query.ToListAsync();
+            var queuedEmails = query.ToList();
             //sort by passed identifiers
             var sortedQueuedEmails = new List<QueuedEmail>();
-            foreach (string id in queuedEmailIds)
+            foreach (var id in queuedEmailIds)
             {
                 var queuedEmail = queuedEmails.Find(x => x.Id == id);
                 if (queuedEmail != null)
                     sortedQueuedEmails.Add(queuedEmail);
             }
-            return sortedQueuedEmails;
+
+            return await Task.FromResult(sortedQueuedEmails);
         }
 
         /// <summary>
@@ -142,14 +140,14 @@ namespace ForeverNote.Services.Messages
             bool loadNotSentItemsOnly, bool loadOnlyItemsToBeSent, int maxSendTries,
             bool loadNewest, int pageIndex = 0, int pageSize = int.MaxValue)
         {
-            fromEmail = (fromEmail ?? String.Empty).Trim();
-            toEmail = (toEmail ?? String.Empty).Trim();
+            fromEmail = (fromEmail ?? string.Empty).Trim();
+            toEmail = (toEmail ?? string.Empty).Trim();
 
             var query = _queuedEmailRepository.Table;
 
-            if (!String.IsNullOrEmpty(fromEmail))
+            if (!string.IsNullOrEmpty(fromEmail))
                 query = query.Where(qe => qe.From.ToLower().Contains(fromEmail.ToLower()));
-            if (!String.IsNullOrEmpty(toEmail))
+            if (!string.IsNullOrEmpty(toEmail))
                 query = query.Where(qe => qe.To.ToLower().Contains(toEmail.ToLower()));
             if (createdFromUtc.HasValue)
                 query = query.Where(qe => qe.CreatedOnUtc >= createdFromUtc.Value);
@@ -183,7 +181,7 @@ namespace ForeverNote.Services.Messages
         /// </summary>
         public virtual async Task DeleteAllEmails()
         {
-            await _queuedEmailRepository.Collection.DeleteManyAsync(new MongoDB.Bson.BsonDocument());
+            await _queuedEmailRepository.DeleteManyAsync(x => true);
         }
     }
 }

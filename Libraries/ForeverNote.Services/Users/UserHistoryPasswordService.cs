@@ -1,11 +1,8 @@
 ﻿using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Users;
-using ForeverNote.Core.Extensions;
-using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Users
@@ -13,13 +10,12 @@ namespace ForeverNote.Services.Users
     public class UserHistoryPasswordService : IUserHistoryPasswordService
     {
         private readonly IRepository<UserHistoryPassword> _userHistoryPasswordNoteRepository;
-        private readonly IMediator _mediator;
 
-        public UserHistoryPasswordService(IRepository<UserHistoryPassword> userHistoryPasswordNoteRepository,
-            IMediator mediator)
+        public UserHistoryPasswordService(
+            IRepository<UserHistoryPassword> userHistoryPasswordNoteRepository
+        )
         {
             _userHistoryPasswordNoteRepository = userHistoryPasswordNoteRepository;
-            _mediator = mediator;
         }
 
         /// <summary>
@@ -40,10 +36,10 @@ namespace ForeverNote.Services.Users
                 CreatedOnUtc = DateTime.UtcNow
             };
 
-            await _userHistoryPasswordNoteRepository.InsertAsync(chp);
+            _ = await _userHistoryPasswordNoteRepository.InsertAsync(chp);
 
-            //event notification
-            await _mediator.EntityInserted(chp);
+            //////event notification
+            ////await _mediator.EntityInserted(chp);
         }
 
         /// <summary>
@@ -61,6 +57,5 @@ namespace ForeverNote.Services.Users
                     .Take(passwordsToReturn)
                     .ToList());
         }
-
     }
 }

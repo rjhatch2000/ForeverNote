@@ -8,18 +8,18 @@ namespace ForeverNote.Services.Tasks
     /// </summary>
     public partial class ClearCacheScheduleTask : IScheduleTask
     {
-        private readonly ICacheManager _cacheManager;
+        private readonly ICacheBase _cacheBase;
 
-        public ClearCacheScheduleTask(ICacheManager cacheManager)
+        public ClearCacheScheduleTask(ICacheBase cacheBase)
         {
-            _cacheManager = cacheManager;
+            _cacheBase = cacheBase;
         }
         /// <summary>
         /// Executes a task
         /// </summary>
         public async Task Execute()
         {
-            await _cacheManager.Clear();
+            await _cacheBase.Clear();
         }
     }
 }

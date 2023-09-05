@@ -12,7 +12,7 @@ namespace ForeverNote.Core
         /// <summary>
         /// Gets or sets the current user
         /// </summary>
-        User CurrentUser { get; set; }
+        User CurrentUser { get; }
 
         /// <summary>
         /// Set the current user by Middleware

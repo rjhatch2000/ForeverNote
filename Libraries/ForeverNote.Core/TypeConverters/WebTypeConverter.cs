@@ -1,6 +1,7 @@
 ﻿//using ForeverNote.Core.ComponentModel;
 using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Security;
+using ForeverNote.Core.Infrastructure.TypeConverters;
 using ForeverNote.Core.TypeConverters.Converter;
 using System.Collections.Generic;
 using System.ComponentModel;

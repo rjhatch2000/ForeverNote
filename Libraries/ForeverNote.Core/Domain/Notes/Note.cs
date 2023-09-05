@@ -1,5 +1,6 @@
 using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Localization;
+using ForeverNote.Core.Extensions;
 using System;
 using System.Collections.Generic;
 
@@ -10,9 +11,11 @@ namespace ForeverNote.Core.Domain.Notes
     /// </summary>
     public partial class Note : BaseEntity, ILocalizedEntity
     {
+
         private ICollection<NoteNotebook> _noteNotebooks;
         private ICollection<NotePicture> _notePictures;
         private ICollection<string> _noteTags;
+
         public Note()
         {
             UserRoles = new List<string>();
@@ -20,20 +23,36 @@ namespace ForeverNote.Core.Domain.Notes
         }
 
         /// <summary>
+        /// Gets or sets the Notebook Id
+        /// </summary>
+        public string NotebookId { get; set; }
+
+        /// <summary>
         /// Gets or sets the name
         /// </summary>
-        public string Name { get; set; }
+        public string Title { get; set; }
 
         ////public string SeName { get; set; } //TODO: Delete all SeName items
+        
+        //TODO: Make this remove markup, and only be 200 characters(?) some configurable amount of characters...
         /// <summary>
         /// Gets or sets the short description
         /// </summary>
-        public string ShortDescription { get; set; }
+        public string ShortBody
+        {
+            get
+            {
+                var shortBody = Body
+                        .RegexReplace(@"<[^\]]*?>", " ")
+                        .RegexReplace(" {2,}", " ");
+                return shortBody.Substring(0, Math.Min(shortBody.Length, 200));
+            }
+        }
 
         /// <summary>
         /// Gets or sets the full description
         /// </summary>
-        public string FullDescription { get; set; }
+        public string Body { get; set; }
 
         /// <summary>
         /// Gets or sets the admin comment
@@ -102,8 +121,8 @@ namespace ForeverNote.Core.Domain.Notes
             {
                 IntervalUnitId = (int)value;
             }
-
         }
+
         /// <summary>
         /// Gets or sets a delivery date identifier
         /// </summary>

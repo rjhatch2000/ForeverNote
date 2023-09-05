@@ -1,31 +1,28 @@
 ﻿using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Messages;
-using ForeverNote.Services.Events;
+using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
-using MediatR;
 
 namespace ForeverNote.Services.Messages
 {
     public partial class InteractiveFormService : IInteractiveFormService
     {
         private readonly IRepository<InteractiveForm> _formRepository;
-        private readonly IMediator _mediator;
 
         /// <summary>
         /// Ctor
         /// </summary>
         /// <param name="formRepository">Form repository</param>
         /// <param name="mediator">Mediator</param>
-        public InteractiveFormService(IRepository<InteractiveForm> formRepository,
-            IMediator mediator)
+        public InteractiveFormService(
+            IRepository<InteractiveForm> formRepository
+        )
         {
             _formRepository = formRepository;
-            _mediator = mediator;
         }
 
         /// <summary>
@@ -35,11 +32,12 @@ namespace ForeverNote.Services.Messages
         public virtual async Task InsertForm(InteractiveForm form)
         {
             if (form == null)
-                throw new ArgumentNullException("form");
+                throw new ArgumentNullException(nameof(form));
 
-            await _formRepository.InsertAsync(form);
-            //event notification
-            await _mediator.EntityInserted(form);
+            _ = await _formRepository.InsertAsync(form);
+            
+            //////event notification
+            ////await _mediator.EntityInserted(form);
         }
 
         /// <summary>
@@ -49,12 +47,12 @@ namespace ForeverNote.Services.Messages
         public virtual async Task UpdateForm(InteractiveForm form)
         {
             if (form == null)
-                throw new ArgumentNullException("form");
+                throw new ArgumentNullException(nameof(form));
 
-            await _formRepository.UpdateAsync(form);
+            _ = await _formRepository.UpdateAsync(form);
 
-            //event notification
-            await _mediator.EntityUpdated(form);
+            //////event notification
+            ////await _mediator.EntityUpdated(form);
         }
 
         /// <summary>
@@ -64,11 +62,12 @@ namespace ForeverNote.Services.Messages
         public virtual async Task DeleteForm(InteractiveForm form)
         {
             if (form == null)
-                throw new ArgumentNullException("form");
+                throw new ArgumentNullException(nameof(form));
 
-            await _formRepository.DeleteAsync(form);
-            //event notification
-            await _mediator.EntityDeleted(form);
+            _ = await _formRepository.DeleteAsync(form);
+            
+            //////event notification
+            ////await _mediator.EntityDeleted(form);
         }
 
         /// <summary>
@@ -91,8 +90,7 @@ namespace ForeverNote.Services.Messages
             var query = from c in _formRepository.Table
                         orderby c.CreatedOnUtc
                         select c;
-            return await query.ToListAsync();
+            return await Task.FromResult(query.ToList());
         }
-
     }
 }

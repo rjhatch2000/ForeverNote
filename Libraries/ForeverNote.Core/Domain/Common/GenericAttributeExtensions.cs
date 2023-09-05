@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ForeverNote.Core.Extensions;
+using System;
 using System.Linq;
 
 namespace ForeverNote.Core.Domain.Common

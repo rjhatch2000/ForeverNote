@@ -1,60 +1,54 @@
 using ForeverNote.Core;
-using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Notebooks;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Notebooks
 {
-    /// <summary>
-    /// Notebook service interface
-    /// </summary>
-    public partial interface INotebookService
+    public interface INotebookService
     {
-        /// <summary>
-        /// Delete notebook
-        /// </summary>
-        /// <param name="notebook">Notebook</param>
-        Task DeleteNotebook(Notebook notebook);
-
         /// <summary>
         /// Gets all notebooks
         /// </summary>
+        /// <param name="parentId"></param>
         /// <param name="notebookName">Notebook name</param>
         /// <param name="pageIndex">Page index</param>
         /// <param name="pageSize">Page size</param>
         /// <returns>Notebooks</returns>
-        Task<IPagedList<Notebook>> GetAllNotebooks(string notebookName = "",
+        Task<IPagedList<Notebook>> GetAllNotebooks(string parentId = null, string notebookName = "",
             int pageIndex = 0, int pageSize = int.MaxValue);
 
         /// <summary>
-        /// Gets all notebooks filtered by parent notebook identifier
-        /// </summary>
-        /// <param name="parentNotebookId">Parent notebook identifier</param>
-        /// <param name="includeAllLevels">A value indicating whether we should load all child levels</param>
-        /// <returns>Notebooks</returns>
-        Task<IList<Notebook>> GetAllNotebooksByParentNotebookId(
-            string parentNotebookId = "",
-            bool includeAllLevels = false
-        );
-
-        /// <summary>
-        /// Gets all notebooks displayed on the home page
+        /// Gets all notebooks
         /// </summary>
         /// <returns>Notebooks</returns>
-        Task<IList<Notebook>> GetAllNotebooksDisplayedOnHomePage();
+        Task<IList<Notebook>> GetMenuNotebooks();
 
         /// <summary>
-        /// Gets all notebooks displayed on the home page - featured notes
+        /// Gets all notebooks by parent notebook
         /// </summary>
-        Task<IList<Notebook>> GetAllNotebooksFeaturedNotesOnHomePage();
-
-        /// <summary>
-        /// Gets all notebooks displayed search box
-        /// </summary>
-        /// <param name="showHidden">A value indicating whether to show hidden records</param>
+        /// <param name="parentNotebookId">Parent notebook id</param>
+        /// <param name="includeAllLevels">A value indicates if we should load all child levels</param>
         /// <returns>Notebooks</returns>
-        Task<IList<Notebook>> GetAllNotebooksSearchBox();
+        Task<IList<Notebook>> GetAllNotebooksByParentNotebookId(string parentNotebookId = "",
+            bool includeAllLevels = false);
+
+        /////// <summary>
+        /////// Gets all notebooks displayed on the home page
+        /////// </summary>
+        /////// <returns>Notebooks</returns>
+        ////Task<IList<Notebook>> GetAllNotebooksDisplayedOnHomePage();
+
+        /////// <summary>
+        /////// Gets all notebooks displayed that should be visible on the home page, in featured products section
+        /////// </summary>
+        ////Task<IList<Notebook>> GetAllNotebooksFeaturedProductsOnHomePage();
+
+        /////// <summary>
+        /////// Gets all notebooks that should be displayed in search box
+        /////// </summary>
+        /////// <returns>Notebooks</returns>
+        ////Task<IList<Notebook>> GetAllNotebooksSearchBox();
 
         /// <summary>
         /// Get notebook breadcrumb 
@@ -64,7 +58,7 @@ namespace ForeverNote.Services.Notebooks
         Task<IList<Notebook>> GetNotebookBreadCrumb(Notebook notebook);
 
         /// <summary>
-        /// Get notebook breadcrumb 
+        /// Get notebook breadcrumb
         /// </summary>
         /// <param name="notebook">Notebook</param>
         /// <param name="allNotebooks">All notebooks</param>
@@ -72,26 +66,30 @@ namespace ForeverNote.Services.Notebooks
         IList<Notebook> GetNotebookBreadCrumb(Notebook notebook, IList<Notebook> allNotebooks);
 
         /// <summary>
-        /// Get formatted notebook breadcrumb 
-        /// Note: ACL mapping is ignored
+        /// Get formatted notebook breadcrumb
         /// </summary>
         /// <param name="notebook">Notebook</param>
         /// <param name="separator">Separator</param>
-        /// <param name="languageId">Language identifier for localization</param>
+        /// <param name="languageId">Language id for localization</param>
         /// <returns>Formatted breadcrumb</returns>
         Task<string> GetFormattedBreadCrumb(Notebook notebook, string separator = ">>", string languageId = "");
 
         /// <summary>
-        /// Get formatted notebook breadcrumb 
-        /// Note: ACL mapping is ignored
+        /// Get formatted notebook breadcrumb
         /// </summary>
         /// <param name="notebook">Notebook</param>
         /// <param name="allNotebooks">All notebooks</param>
         /// <param name="separator">Separator</param>
-        /// <param name="languageId">Language identifier for localization</param>
+        /// <param name="languageId">Language id for localization</param>
         /// <returns>Formatted breadcrumb</returns>
         string GetFormattedBreadCrumb(Notebook notebook,
             IList<Notebook> allNotebooks, string separator = ">>", string languageId = "");
+
+        /////// <summary>
+        /////// Gets all notebooks filtered by discount id
+        /////// </summary>
+        /////// <returns>Notebooks</returns>
+        ////Task<IList<Notebook>> GetAllNotebooksByDiscount(string discountId);
 
         /// <summary>
         /// Gets a notebook
@@ -101,45 +99,22 @@ namespace ForeverNote.Services.Notebooks
         Task<Notebook> GetNotebookById(string notebookId);
 
         /// <summary>
-        /// Inserts notebook
+        /// Inserts the new notebook
         /// </summary>
         /// <param name="notebook">Notebook</param>
         Task InsertNotebook(Notebook notebook);
 
         /// <summary>
-        /// Updates the notebook
+        /// Updates the existing notebook
         /// </summary>
         /// <param name="notebook">Notebook</param>
         Task UpdateNotebook(Notebook notebook);
 
         /// <summary>
-        /// Deletes a note notebook mapping
+        /// Deletes the existing notebook
         /// </summary>
-        /// <param name="noteNotebook">Note notebook</param>
-        Task DeleteNoteNotebook(NoteNotebook noteNotebook);
-
-        /// <summary>
-        /// Gets note notebook mapping collection
-        /// </summary>
-        /// <param name="notebookId">Notebook identifier</param>
-        /// <param name="pageIndex">Page index</param>
-        /// <param name="pageSize">Page size</param>
-        /// <returns>Note a notebook mapping collection</returns>
-        Task<IPagedList<NoteNotebook>> GetNoteNotebooksByNotebookId(string notebookId,
-            int pageIndex = 0, int pageSize = int.MaxValue);
-
-        /// <summary>
-        /// Inserts a note notebook mapping
-        /// </summary>
-        /// <param name="noteNotebook">>Note notebook mapping</param>
-        Task InsertNoteNotebook(NoteNotebook noteNotebook);
-
-        /// <summary>
-        /// Updates the note notebook mapping 
-        /// </summary>
-        /// <param name="noteNotebook">>Note notebook mapping</param>
-        Task UpdateNoteNotebook(NoteNotebook noteNotebook);
-
+        /// <param name="notebook">Notebook</param>
+        Task DeleteNotebook(Notebook notebook);
 
     }
 }

@@ -13,6 +13,7 @@ namespace ForeverNote.Core.Domain.Notebooks
         {
             Locales = new List<LocalizedProperty>();
         }
+
         /// <summary>
         /// Gets or sets the name
         /// </summary>
@@ -41,37 +42,44 @@ namespace ForeverNote.Core.Domain.Notebooks
         /// <summary>
         /// Gets or sets a value indicating whether to show the notebook on home page
         /// </summary>
-        public bool ShowOnHomePage { get; set; }
+        public bool Pinned { get; set; } //TODO: Renamed from ShowOnHomePage
 
         /// <summary>
-        /// Gets or sets a value indicating whether to show featured notes on home page
+        /// Gets or sets a value indicating whether to expand the children notebooks in the navigation
         /// </summary>
-        public bool FeaturedNotesOnHomePage { get; set; }
+        public bool NavigationExpanded { get; set; } = false;
 
-        /// <summary>
-        /// Gets or sets a value indicating whether to show the notebook on search box
-        /// </summary>
-        public bool ShowOnSearchBox { get; set; }
+        /////// <summary>
+        /////// Gets or sets a value indicating whether to show featured notes on home page
+        /////// </summary>
+        ////public bool FeaturedNotesOnHomePage { get; set; }
 
-        /// <summary>
-        /// Gets or sets the display order on search box notebook
-        /// </summary>
-        public int SearchBoxDisplayOrder { get; set; }
+        /////// <summary>
+        /////// Gets or sets a value indicating whether to show the notebook on search box
+        /////// </summary>
+        ////public bool ShowOnSearchBox { get; set; }
+
+        /////// <summary>
+        /////// Gets or sets the display order on search box notebook
+        /////// </summary>
+        ////public int SearchBoxDisplayOrder { get; set; }
 
         /// <summary>
         /// Gets or sets the display order
         /// </summary>
         public int DisplayOrder { get; set; }
 
-        /// <summary>
-        /// Gets or sets the flag
-        /// </summary>
-        public string Flag { get; set; }
+        //////TODO: What is this Flag?
+        /////// <summary>
+        /////// Gets or sets the flag
+        /////// </summary>
+        ////public string Flag { get; set; }
 
-        /// <summary>
-        /// Gets or sets the flag style
-        /// </summary>
-        public string FlagStyle { get; set; }
+        //////TODO: What is this "style"?
+        /////// <summary>
+        /////// Gets or sets the flag style
+        /////// </summary>
+        ////public string FlagStyle { get; set; }
 
         /// <summary>
         /// Gets or sets the Icon
@@ -83,10 +91,10 @@ namespace ForeverNote.Core.Domain.Notebooks
         /// </summary>
         public int DefaultSort { get; set; } = -1;
 
-        /// <summary>
-        /// Gets or sets the hide on catalog page (subnotebook)
-        /// </summary>
-        public bool HideOnCatalog { get; set; }
+        /////// <summary>
+        /////// Gets or sets the hide on catalog page (subnotebook)
+        /////// </summary>
+        ////public bool HideOnCatalog { get; set; }
 
         /// <summary>
         /// Gets or sets the collection of locales

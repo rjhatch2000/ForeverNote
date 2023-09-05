@@ -1,0 +1,415 @@
+﻿using FluentValidation;
+using FluentValidation.AspNetCore;
+using ForeverNote.Core.Configuration;
+using ForeverNote.Core.Data;
+using ForeverNote.Core.Extensions;
+using ForeverNote.Core.Infrastructure.Configuration;
+using ForeverNote.Core.Infrastructure.TypeSearch;
+using ForeverNote.Services.Authentication;
+using ForeverNote.Services.Configuration;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.WebEncoders;
+using Newtonsoft.Json.Serialization;
+using StackExchange.Redis;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using System.Threading.Tasks;
+
+namespace ForeverNote.Services.Infrastructure
+{
+    /// <summary>
+    /// Represents extensions of IServiceCollection
+    /// </summary>
+    public static class ServiceCollectionExtensions
+    {
+        /// <summary>
+        /// Adds services required for anti-forgery support
+        /// </summary>
+        /// <param name="services">Collection of service descriptors</param>
+        /// <param name="config">Security config</param>
+        public static void AddAntiForgery(this IServiceCollection services, SecurityConfig config)
+        {
+            //override cookie name
+            _ = services.AddAntiforgery(options =>
+            {
+                options.Cookie = new CookieBuilder
+                {
+                    Name = $"{config.CookiePrefix}Antiforgery"
+                };
+                options.HeaderName = "X-CSRF-TOKEN";
+                if (DataSettingsManager.DatabaseIsInstalled())
+                {
+                    //whether to allow the use of anti-forgery cookies from SSL protected page on the other store pages which are not
+                    options.Cookie.SecurePolicy = config.CookieSecurePolicyAlways
+                        ? CookieSecurePolicy.Always
+                        : CookieSecurePolicy.SameAsRequest;
+                }
+            });
+        }
+
+        /// <summary>
+        /// Adds services required for application session state
+        /// </summary>
+        /// <param name="services">Collection of service descriptors</param>
+        /// <param name="config">Security config</param>
+        public static void AddHttpSession(this IServiceCollection services, SecurityConfig config)
+        {
+            _ = services.AddSession(options =>
+            {
+                options.Cookie = new CookieBuilder
+                {
+                    Name = $"{config.CookiePrefix}Session",
+                    HttpOnly = true
+                };
+                if (DataSettingsManager.DatabaseIsInstalled())
+                {
+                    options.Cookie.SecurePolicy = config.CookieSecurePolicyAlways
+                        ? CookieSecurePolicy.Always
+                        : CookieSecurePolicy.SameAsRequest;
+                }
+            });
+        }
+
+        /////// <summary>
+        /////// Adds services required for themes support
+        /////// </summary>
+        /////// <param name="services">Collection of service descriptors</param>
+        ////public static void AddThemes(this IServiceCollection services)
+        ////{
+        ////    if (!DataSettingsManager.DatabaseIsInstalled())
+        ////        return;
+
+        ////    //themes support
+        ////    services.Configure<RazorViewEngineOptions>(options =>
+        ////    {
+        ////        options.ViewLocationExpanders.Add(new ThemeViewLocationExpander());
+        ////    });
+        ////}
+
+        /// <summary>
+        /// Adds data protection services
+        /// </summary>
+        public static void AddForeverNoteDataProtection(this IServiceCollection services, IConfiguration configuration)
+        {
+            ////var redisConfig = new RedisConfig();
+            ////configuration.GetSection("Redis").Bind(redisConfig);
+
+            var azureConfig = new AzureConfig();
+            configuration.GetSection("Azure").Bind(azureConfig);
+
+            ////if (redisConfig.PersistKeysToRedis)
+            ////{
+            ////    services.AddDataProtection(opt => opt.ApplicationDiscriminator = "grandnode")
+            ////        .PersistKeysToStackExchangeRedis(ConnectionMultiplexer.Connect(redisConfig.PersistKeysToRedisUrl));
+            ////}
+            ////else if (azureConfig.PersistKeysToAzureKeyVault || azureConfig.PersistKeysToAzureBlobStorage)
+            ////{
+            ////    if (azureConfig.PersistKeysToAzureKeyVault)
+            ////        services.AddDataProtection()
+            ////            // This blob must already exist before the application is run
+            ////            .PersistKeysToAzureBlobStorage(azureConfig.PersistKeysAzureBlobStorageConnectionString,
+            ////                azureConfig.DataProtectionContainerName, azureConfig.DataProtectionBlobName)
+            ////            .ProtectKeysWithAzureKeyVault(new Uri(azureConfig.KeyIdentifier),
+            ////                new DefaultAzureCredential());
+            ////    else
+            ////    {
+            ////        services.AddDataProtection()
+            ////            .PersistKeysToAzureBlobStorage(azureConfig.PersistKeysAzureBlobStorageConnectionString,
+            ////                azureConfig.DataProtectionContainerName, azureConfig.DataProtectionBlobName);
+            ////    }
+            ////}
+            ////else
+            ////{
+                var securityConfig = new SecurityConfig();
+                configuration.GetSection("Security").Bind(securityConfig);
+
+                var dataProtectionKeysPath = string.IsNullOrEmpty(securityConfig.KeyPersistenceLocation)
+                    ? CommonPath.DataProtectionKeysPath
+                    : securityConfig.KeyPersistenceLocation;
+                var dataProtectionKeysFolder = new DirectoryInfo(dataProtectionKeysPath);
+
+                //configure the data protection system to persist keys to the specified directory
+                _ = services.AddDataProtection().PersistKeysToFileSystem(dataProtectionKeysFolder);
+            ////}
+        }
+
+        /// <summary>
+        /// Adds authentication service
+        /// </summary>
+        /// <param name="services">Collection of service descriptors</param>
+        /// <param name="configuration">Configuration</param>
+        public static void AddForeverNoteAuthentication(this IServiceCollection services, IConfiguration configuration)
+        {
+            var securityConfig = new SecurityConfig();
+            configuration.GetSection("Security").Bind(securityConfig);
+
+            //set default authentication schemes
+            var authenticationBuilder = services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = ForeverNoteCookieAuthenticationDefaults.AuthenticationScheme;
+                options.DefaultSignInScheme = ForeverNoteCookieAuthenticationDefaults.ExternalAuthenticationScheme;
+            });
+
+            //add main cookie authentication
+            _ = authenticationBuilder.AddCookie(ForeverNoteCookieAuthenticationDefaults.AuthenticationScheme, options =>
+            {
+                options.Cookie.Name =
+                    securityConfig.CookiePrefix + ForeverNoteCookieAuthenticationDefaults.AuthenticationScheme;
+                options.Cookie.HttpOnly = true;
+                options.LoginPath = ForeverNoteCookieAuthenticationDefaults.LoginPath;
+                options.AccessDeniedPath = ForeverNoteCookieAuthenticationDefaults.AccessDeniedPath;
+
+                options.Cookie.SecurePolicy = securityConfig.CookieSecurePolicyAlways
+                    ? CookieSecurePolicy.Always
+                    : CookieSecurePolicy.SameAsRequest;
+            });
+
+            //add external authentication
+            _ = authenticationBuilder.AddCookie(ForeverNoteCookieAuthenticationDefaults.ExternalAuthenticationScheme, options =>
+            {
+                options.Cookie.Name = securityConfig.CookiePrefix +
+                                      ForeverNoteCookieAuthenticationDefaults.ExternalAuthenticationScheme;
+                options.Cookie.HttpOnly = true;
+                options.LoginPath = ForeverNoteCookieAuthenticationDefaults.LoginPath;
+                options.AccessDeniedPath = ForeverNoteCookieAuthenticationDefaults.AccessDeniedPath;
+                options.Cookie.SecurePolicy = securityConfig.CookieSecurePolicyAlways
+                    ? CookieSecurePolicy.Always
+                    : CookieSecurePolicy.SameAsRequest;
+            });
+
+            //register external authentication plugins now
+            var typeSearcher = new TypeSearcher();
+            var externalAuthConfigurations = typeSearcher.ClassesOfType<IAuthenticationBuilder>();
+            var externalAuthInstances = externalAuthConfigurations
+                ////.Where(PluginExtensions.OnlyInstalledPlugins)
+                .Select(x => (IAuthenticationBuilder)Activator.CreateInstance(x))
+                .OrderBy(x => x!.Priority);
+
+            //add new Authentication
+            foreach (var instance in externalAuthInstances)
+                instance.AddAuthentication(authenticationBuilder, configuration);
+        }
+
+        /// <summary>
+        /// Add and configure MVC for the application
+        /// </summary>
+        /// <param name="services">Collection of service descriptors</param>
+        /// <param name="configuration">Configuration</param>
+        /// <returns>A builder for configuring MVC services</returns>
+        public static IMvcBuilder AddForeverNoteMvc(this IServiceCollection services, IConfiguration configuration)
+        {
+            //add basic MVC feature
+            var mvcBuilder = services.AddControllersWithViews();
+
+            //add view localization
+            _ = mvcBuilder.AddViewLocalization();
+
+            var securityConfig = new SecurityConfig();
+            configuration.GetSection("Security").Bind(securityConfig);
+
+            ////if (securityConfig.EnableRuntimeCompilation) mvcBuilder.AddRazorRuntimeCompilation();
+
+            if (securityConfig.UseHsts)
+            {
+                _ = services.AddHsts(options =>
+                {
+                    options.Preload = true;
+                    options.IncludeSubDomains = true;
+                });
+            }
+
+            if (securityConfig.UseHttpsRedirection)
+            {
+                _ = services.AddHttpsRedirection(options =>
+                {
+                    options.RedirectStatusCode = securityConfig.HttpsRedirectionRedirect;
+                    options.HttpsPort = securityConfig.HttpsRedirectionHttpsPort;
+                });
+            }
+
+            var appConfig = new AppConfig();
+            configuration.GetSection("Application").Bind(appConfig);
+
+            //use session-based temp data provider
+            if (appConfig.UseSessionStateTempDataProvider)
+            {
+                _ = mvcBuilder.AddSessionStateTempDataProvider();
+            }
+
+            //Add fluentValidation
+            _ = services.AddFluentValidationClientsideAdapters();
+            var typeSearcher = new TypeSearcher();
+            var assemblies = typeSearcher.GetAssemblies();
+            _ = services.AddValidatorsFromAssemblies(assemblies);
+
+            //MVC now serializes JSON with camel case names by default, use this code to avoid it
+            _ = mvcBuilder.AddNewtonsoftJson(options =>
+                options.SerializerSettings.ContractResolver = new DefaultContractResolver());
+
+            //register controllers as services, it'll allow to override them
+            _ = mvcBuilder.AddControllersAsServices();
+
+            return mvcBuilder;
+        }
+
+        /// <summary>
+        /// Add mini profiler service for the application
+        /// </summary>
+        /// <param name="services">Collection of service descriptors</param>
+        public static void AddForeverNoteMiniProfiler(this IServiceCollection services)
+        {
+            //whether database is already installed
+            if (!DataSettingsManager.DatabaseIsInstalled())
+                return;
+
+            //add MiniProfiler services
+            _ = services.AddMiniProfiler(options =>
+            {
+                _ = options.IgnoredPaths.Add("/api");
+                _ = options.IgnoredPaths.Add("/odata");
+                _ = options.IgnoredPaths.Add("/health/live");
+                _ = options.IgnoredPaths.Add("/.well-known/pki-validation");
+                //determine who can access the MiniProfiler results
+                options.ResultsAuthorize = request =>
+                    !request.HttpContext.RequestServices.GetRequiredService<PerformanceConfig>()
+                        .DisplayMiniProfilerInPublicStore
+                    ////||
+                    ////request.HttpContext.RequestServices.GetRequiredService<IPermissionService>()
+                    ////    .Authorize(StandardPermission.AccessAdminPanel).Result;
+                    ;
+            });
+        }
+
+        public static void AddSettings(this IServiceCollection services)
+        {
+            var typeSearcher = new TypeSearcher();
+            var settings = typeSearcher.ClassesOfType<ISettings>();
+            var instances = settings.Select(x => (ISettings)Activator.CreateInstance(x));
+            foreach (var item in instances)
+            {
+                _ = services.AddScoped(item!.GetType(), (x) =>
+                {
+                    var type = item.GetType();
+                    ////var storeId = "";
+                    var settingService = x.GetRequiredService<ISettingService>();
+                    ////var store = x.GetRequiredService<IStoreHelper>().StoreHost;
+                    ////if (store != null)
+                    ////    storeId = store.Id;
+
+                    ////return settingService.LoadSetting(type, storeId);
+                    return settingService.LoadSetting(type);
+                });
+            }
+        }
+
+        public static void AddForeverNoteHealthChecks(this IServiceCollection services)
+        {
+            var connection = DataSettingsManager.LoadSettings();
+            var hcBuilder = services.AddHealthChecks();
+            _ = hcBuilder.AddCheck("self", () => HealthCheckResult.Healthy());
+            _ = hcBuilder.AddMongoDb(connection.ConnectionString,
+                name: "mongodb-check",
+                tags: new[] { "mongodb" });
+        }
+
+        ////public static void AddHtmlMinification(this IServiceCollection services, IConfiguration configuration)
+        ////{
+        ////    var performanceConfig = new PerformanceConfig();
+        ////    configuration.GetSection("Performance").Bind(performanceConfig);
+        ////    if (performanceConfig.UseHtmlMinification)
+        ////    {
+        ////        // Add WebMarkupMin services
+        ////        services.AddWebMarkupMin(options =>
+        ////        {
+        ////            options.AllowMinificationInDevelopmentEnvironment = true;
+        ////            options.AllowCompressionInDevelopmentEnvironment = true;
+        ////        })
+        ////            .AddHtmlMinification(options =>
+        ////            {
+        ////                options.MinificationSettings.RemoveOptionalEndTags = false;
+
+        ////                options.ExcludedPages = new List<IUrlMatcher> {
+        ////                    new WildcardUrlMatcher("/swagger/*"),
+        ////                    new WildcardUrlMatcher("/admin/*"),
+        ////                    new ExactUrlMatcher("/admin")
+        ////                };
+        ////                options.CssMinifierFactory = new NUglifyCssMinifierFactory();
+        ////                options.JsMinifierFactory = new NUglifyJsMinifierFactory();
+        ////            })
+        ////            .AddXmlMinification(options =>
+        ////            {
+        ////                options.ExcludedPages = new List<IUrlMatcher> {
+        ////                    new WildcardUrlMatcher("/swagger/*"),
+        ////                    new WildcardUrlMatcher("/admin/*"),
+        ////                    new ExactUrlMatcher("/admin")
+        ////                };
+        ////            })
+        ////            .AddHttpCompression(options =>
+        ////            {
+        ////                options.ExcludedPages = new List<IUrlMatcher> {
+        ////                    new WildcardUrlMatcher("/swagger/*")
+        ////                };
+        ////                options.CompressorFactories = new List<ICompressorFactory> {
+        ////                    new BuiltInBrotliCompressorFactory(new BuiltInBrotliCompressionSettings {
+        ////                        Level = CompressionLevel.Fastest
+        ////                    }),
+        ////                    new DeflateCompressorFactory(new DeflateCompressionSettings {
+        ////                        Level = CompressionLevel.Fastest
+        ////                    }),
+        ////                    new GZipCompressorFactory(new GZipCompressionSettings {
+        ////                        Level = CompressionLevel.Fastest
+        ////                    })
+        ////                };
+        ////            });
+        ////    }
+
+        ////    if (performanceConfig.HtmlMinificationErrors)
+        ////        services.AddSingleton<IWmmLogger, WmmThrowExceptionLogger>();
+        ////}
+
+        ////public static void AddApplicationInsights(this IServiceCollection services, IConfiguration configuration)
+        ////{
+        ////    var applicationInsights = new ApplicationInsightsConfig();
+        ////    configuration.GetSection("ApplicationInsights").Bind(applicationInsights);
+        ////    if (applicationInsights.Enabled)
+        ////    {
+        ////        services.AddApplicationInsightsTelemetry();
+        ////    }
+        ////}
+
+        /// <summary>
+        /// Adds services for WebEncoderOptions
+        /// </summary>
+        /// <param name="services">Collection of service descriptors</param>
+        public static void AddWebEncoder(this IServiceCollection services)
+        {
+            if (!DataSettingsManager.DatabaseIsInstalled())
+                return;
+
+            _ = services.Configure<WebEncoderOptions>(options =>
+            {
+                options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All);
+            });
+        }
+
+        /////// <summary>
+        /////// Adds services for detection device
+        /////// </summary>
+        /////// <param name="services">Collection of service descriptors</param>
+        ////public static void AddDetectionDevice(this IServiceCollection services)
+        ////{
+        ////    services.AddDetection();
+        ////}
+    }
+}

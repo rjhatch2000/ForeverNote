@@ -66,6 +66,29 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Grand.Web.Common", "grandno
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CaptainCommerce.DB", "Libraries\CaptainCommerce.DB\CaptainCommerce.DB.csproj", "{E39701DF-D4D9-4C36-BC78-1E13059E55E2}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ForeverNote.Blazor", "Presentation\ForeverNote.Blazor\ForeverNote.Blazor.csproj", "{14534029-456B-4169-9F06-D3A05471A931}"
+EndProject
+Project("{E24C65DC-7377-472B-9ABA-BC803B73C61A}") = "AdminLTE", "submodules\AdminLTE\", "{B74002B6-2CD2-495F-8AF9-BB1F7798762B}"
+	ProjectSection(WebsiteProperties) = preProject
+		TargetFrameworkMoniker = ".NETFramework,Version%3Dv4.0"
+		Debug.AspNetCompiler.VirtualPath = "/localhost_49987"
+		Debug.AspNetCompiler.PhysicalPath = "submodules\AdminLTE\"
+		Debug.AspNetCompiler.TargetPath = "PrecompiledWeb\localhost_49987\"
+		Debug.AspNetCompiler.Updateable = "true"
+		Debug.AspNetCompiler.ForceOverwrite = "true"
+		Debug.AspNetCompiler.FixedNames = "false"
+		Debug.AspNetCompiler.Debug = "True"
+		Release.AspNetCompiler.VirtualPath = "/localhost_49987"
+		Release.AspNetCompiler.PhysicalPath = "submodules\AdminLTE\"
+		Release.AspNetCompiler.TargetPath = "PrecompiledWeb\localhost_49987\"
+		Release.AspNetCompiler.Updateable = "true"
+		Release.AspNetCompiler.ForceOverwrite = "true"
+		Release.AspNetCompiler.FixedNames = "false"
+		Release.AspNetCompiler.Debug = "False"
+		VWDPort = "49987"
+		SlnRelativePath = "submodules\AdminLTE\"
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -160,6 +183,14 @@ Global
 		{E39701DF-D4D9-4C36-BC78-1E13059E55E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E39701DF-D4D9-4C36-BC78-1E13059E55E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E39701DF-D4D9-4C36-BC78-1E13059E55E2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14534029-456B-4169-9F06-D3A05471A931}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14534029-456B-4169-9F06-D3A05471A931}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14534029-456B-4169-9F06-D3A05471A931}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14534029-456B-4169-9F06-D3A05471A931}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B74002B6-2CD2-495F-8AF9-BB1F7798762B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B74002B6-2CD2-495F-8AF9-BB1F7798762B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B74002B6-2CD2-495F-8AF9-BB1F7798762B}.Release|Any CPU.ActiveCfg = Debug|Any CPU
+		{B74002B6-2CD2-495F-8AF9-BB1F7798762B}.Release|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -191,6 +222,8 @@ Global
 		{64893E6A-5FAC-4BEE-ACF9-EC66E9CB5B51} = {FAB18F2B-ED02-43C3-9B46-9F92E2169C51}
 		{D95E2AF4-8CCA-4903-9945-DE6C69E3ABF0} = {FAB18F2B-ED02-43C3-9B46-9F92E2169C51}
 		{E39701DF-D4D9-4C36-BC78-1E13059E55E2} = {F2418F56-9620-4BA3-9078-D9732EC8DD48}
+		{14534029-456B-4169-9F06-D3A05471A931} = {E4C90039-CE04-42BB-B58D-DDA45C605F68}
+		{B74002B6-2CD2-495F-8AF9-BB1F7798762B} = {E4C90039-CE04-42BB-B58D-DDA45C605F68}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {65BA1180-F5CC-42E1-B689-71E14D588393}

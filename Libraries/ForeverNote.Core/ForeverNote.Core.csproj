@@ -7,7 +7,34 @@
     <TieredCompilation>true</TieredCompilation>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Caching\CacheExtensions.cs" />
+    <Compile Remove="Caching\ICacheManager.cs" />
+    <Compile Remove="Caching\MemoryCacheManager.cs" />
+    <Compile Remove="Caching\PerRequestCacheManager.cs" />
+    <Compile Remove="Caching\Redis\RedisMessageBus.cs" />
+    <Compile Remove="Caching\Redis\RedisMessageCacheManager.cs" />
+    <Compile Remove="Domain\Messages\Banner.cs" />
+    <Compile Remove="Domain\Messages\Campaign.cs" />
+    <Compile Remove="Domain\Messages\CampaignCondition.cs" />
+    <Compile Remove="Domain\Messages\CampaignHistory.cs" />
+    <Compile Remove="Domain\Messages\CampaignUserSubscription.cs" />
+    <Compile Remove="Domain\Messages\ContactUs.cs" />
+    <Compile Remove="Domain\Messages\Events.cs" />
+    <Compile Remove="Domain\Messages\PopupActive.cs" />
+    <Compile Remove="Domain\Messages\PopupArchive.cs" />
+    <Compile Remove="Domain\Messages\PopupType.cs" />
+    <Compile Remove="Domain\Users\Events.cs" />
+    <Compile Remove="Events\EntityCacheEvent.cs" />
+    <Compile Remove="Events\EntityDeleted.cs" />
+    <Compile Remove="Events\EntityInserted.cs" />
+    <Compile Remove="Events\EntityUpdated.cs" />
+    <Compile Remove="Extensions\EventPublisherExtensions.cs" />
+    <Compile Remove="Extensions\TranslateExtensions.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="GoogleAuthenticator" Version="3.1.0" />
+    <PackageReference Include="MassTransit" Version="8.0.14" />
+    <PackageReference Include="MassTransit.RabbitMQ" Version="8.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="7.0.5" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="7.0.5" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="7.0.0" />
@@ -20,12 +47,17 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.6.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.6.0" />
     <PackageReference Include="DotLiquid" Version="2.2.692" />
-    <PackageReference Include="MediatR" Version="12.0.1" />
+    <!--<PackageReference Include="MediatR" Version="12.0.1" />-->
     <PackageReference Include="StackExchange.Redis" Version="2.6.111" />
-	  <PackageReference Include="LiteDB" Version="5.0.16" />
-	  <PackageReference Include="MongoDB.Bson" Version="2.19.2" />
-	  <PackageReference Include="MongoDB.Driver" Version="2.19.2" />
-	  <PackageReference Include="MongoDB.Driver.Core" Version="2.19.2" />
-	  <PackageReference Include="MongoDB.Driver.GridFS" Version="2.19.2" />
+	<PackageReference Include="Scrutor" Version="4.2.2" />
+	<PackageReference Include="LiteDB" Version="5.0.16" />
+	<PackageReference Include="MongoDB.Bson" Version="2.19.2" />
+	<PackageReference Include="MongoDB.Driver" Version="2.19.2" />
+	<PackageReference Include="MongoDB.Driver.Core" Version="2.19.2" />
+	<PackageReference Include="MongoDB.Driver.GridFS" Version="2.19.2" />
+	<PackageReference Include="FluentValidation.AspNetCore" Version="11.2.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Caching\Redis\" />
   </ItemGroup>
 </Project>

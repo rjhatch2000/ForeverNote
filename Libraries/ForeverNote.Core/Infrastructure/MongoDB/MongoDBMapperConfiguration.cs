@@ -43,7 +43,7 @@ namespace ForeverNote.Core.Infrastructure.MongoDB
             RegisterClassUserReminderHistory();
             RegisterClassLog();
             RegisterClassDownload();
-            RegisterClassCampaign();
+            ////RegisterClassCampaign();
             RegisterClassEmailAccount();
             RegisterClassFormAttribute();
             RegisterClassMessageTemplate();
@@ -169,13 +169,13 @@ namespace ForeverNote.Core.Infrastructure.MongoDB
                 cm.UnmapMember(c => c.DownloadBinary);
             });
         }
-        private static void RegisterClassCampaign()
-        {
-            BsonClassMap.RegisterClassMap<Campaign>(cm =>
-            {
-                cm.AutoMap();
-            });
-        }
+        ////private static void RegisterClassCampaign()
+        ////{
+        ////    BsonClassMap.RegisterClassMap<Campaign>(cm =>
+        ////    {
+        ////        cm.AutoMap();
+        ////    });
+        ////}
         private static void RegisterClassEmailAccount()
         {
             BsonClassMap.RegisterClassMap<EmailAccount>(cm =>

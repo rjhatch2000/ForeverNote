@@ -3,8 +3,6 @@ using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Queries.Users;
 using ForeverNote.Services.Common;
-using ForeverNote.Services.Events;
-using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,21 +19,16 @@ namespace ForeverNote.Services.Users
         #region Fields
 
         private readonly IRepository<User> _userRepository;
-        private readonly IGenericAttributeService _genericAttributeService;
-        private readonly IMediator _mediator;
 
         #endregion
 
         #region Ctor
 
         public UserService(
-            IRepository<User> userRepository,
-            IGenericAttributeService genericAttributeService,
-            IMediator mediator)
+            IRepository<User> userRepository
+        )
         {
             _userRepository = userRepository;
-            _genericAttributeService = genericAttributeService;
-            _mediator = mediator;
         }
 
         #endregion
@@ -73,32 +66,34 @@ namespace ForeverNote.Services.Users
             string firstName = null, string lastName = null,
             string company = null, string phone = null, string zipPostalCode = null,
             bool loadOnlyWithShoppingCart = false,
-            int pageIndex = 0, int pageSize = 2147483647, Expression<Func<User, object>> orderBySelector = null)
+            int pageIndex = 0, int pageSize = 2147483647, Expression<Func<User, object>> orderBySelector = null
+        )
         {
-            var queryModel = new GetUserQuery {
-                CreatedFromUtc = createdFromUtc,
-                CreatedToUtc = createdToUtc,
-                AffiliateId = affiliateId,
-                VendorId = vendorId,
-                StoreId = storeId,
-                OwnerId = ownerId,
-                SalesEmployeeId = salesEmployeeId,
-                UserGroupIds = userGroupIds,
-                UserTagIds = userTagIds,
-                Email = email,
-                Username = username,
-                FirstName = firstName,
-                LastName = lastName,
-                Company = company,
-                Phone = phone,
-                ZipPostalCode = zipPostalCode,
-                LoadOnlyWithShoppingCart = loadOnlyWithShoppingCart,
-                PageIndex = pageIndex,
-                PageSize = pageSize,
-                OrderBySelector = orderBySelector
-            };
-            var query = await _mediator.Send(queryModel);
-            return await PagedList<User>.Create(query, pageIndex, pageSize);
+            throw new NotImplementedException();
+            ////var queryModel = new GetUserQuery {
+            ////    CreatedFromUtc = createdFromUtc,
+            ////    CreatedToUtc = createdToUtc,
+            ////    AffiliateId = affiliateId,
+            ////    VendorId = vendorId,
+            ////    StoreId = storeId,
+            ////    OwnerId = ownerId,
+            ////    SalesEmployeeId = salesEmployeeId,
+            ////    UserGroupIds = userGroupIds,
+            ////    UserTagIds = userTagIds,
+            ////    Email = email,
+            ////    Username = username,
+            ////    FirstName = firstName,
+            ////    LastName = lastName,
+            ////    Company = company,
+            ////    Phone = phone,
+            ////    ZipPostalCode = zipPostalCode,
+            ////    LoadOnlyWithShoppingCart = loadOnlyWithShoppingCart,
+            ////    PageIndex = pageIndex,
+            ////    PageSize = pageSize,
+            ////    OrderBySelector = orderBySelector
+            ////};
+            ////var query = await _mediator.Send(queryModel);
+            ////return await PagedList<User>.Create(query, pageIndex, pageSize);
         }       
 
         /// <summary>
@@ -279,10 +274,10 @@ namespace ForeverNote.Services.Users
             if (!string.IsNullOrEmpty(user.Username))
                 user.Username = user.Username.ToLowerInvariant();
 
-            await _userRepository.InsertAsync(user);
+            _ = await _userRepository.InsertAsync(user);
 
-            //event notification
-            await _mediator.EntityInserted(user);
+            //////event notification
+            ////await _mediator.EntityInserted(user);
         }
 
         /// <summary>
@@ -341,10 +336,9 @@ namespace ForeverNote.Services.Users
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
 
-            //event notification
-            await _mediator.EntityUpdated(user);
+            //////event notification
+            ////await _mediator.EntityUpdated(user);
         }
-
 
         /// <summary>
         /// Delete a user
@@ -376,14 +370,13 @@ namespace ForeverNote.Services.Users
             //clear user tags
             user.UserTags.Clear();
             //update user
-            await _userRepository.UpdateAsync(user);
+            _ = await _userRepository.UpdateAsync(user);
 
             if (hard)
-                await _userRepository.DeleteAsync(user);
+                _ = await _userRepository.DeleteAsync(user);
 
-            //event notification
-            await _mediator.EntityDeleted(user);
-
+            //////event notification
+            ////await _mediator.EntityDeleted(user);
         }
 
         /// <summary>
@@ -432,11 +425,10 @@ namespace ForeverNote.Services.Users
                 ;
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
-            //event notification
-            await _mediator.EntityUpdated(user);
 
+            //////event notification
+            ////await _mediator.EntityUpdated(user);
         }
-
 
         public virtual async Task UpdateActive(User user)
         {
@@ -450,8 +442,8 @@ namespace ForeverNote.Services.Users
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
 
-            //event notification
-            await _mediator.EntityUpdated(user);
+            //////event notification
+            ////await _mediator.EntityUpdated(user);
         }
 
         ////public virtual async Task UpdateContributions(User user)
@@ -463,61 +455,6 @@ namespace ForeverNote.Services.Users
 
         ////    //event notification
         ////    await _mediator.EntityUpdated(user);
-        ////}
-
-        /// <summary>
-        /// Reset data required for checkout
-        /// </summary>
-        /// <param name="user">User</param>
-        /// <param name="storeId">Store identifier</param>
-        /// <param name="clearCouponCodes">A value indicating whether to clear coupon code</param>
-        /// <param name="clearCheckoutAttributes">A value indicating whether to clear selected checkout attributes</param>
-        /// <param name="clearLoyaltyPoints">A value indicating whether to clear "Use loyalty points" flag</param>
-        /// <param name="clearShipping">A value indicating whether to clear selected shipping method</param>
-        /// <param name="clearPayment">A value indicating whether to clear selected payment method</param>
-        ////public virtual async Task ResetCheckoutData(User user, string storeId,
-        ////    bool clearCouponCodes = false, bool clearCheckoutAttributes = false,
-        ////    bool clearLoyaltyPoints = true, bool clearShipping = true, bool clearPayment = true)
-        ////{
-        ////    if (user == null)
-        ////        throw new ArgumentNullException();
-
-        ////    //clear entered coupon codes
-        ////    if (clearCouponCodes)
-        ////    {
-        ////        await _genericAttributeService.SaveField<string>(user, SystemGenericAttributeNames.DiscountCoupons, null);
-        ////        await _genericAttributeService.SaveField<string>(user, SystemGenericAttributeNames.GiftVoucherCoupons, null);
-        ////    }
-
-        ////    //clear checkout attributes
-        ////    if (clearCheckoutAttributes)
-        ////    {
-        ////        await _genericAttributeService.SaveField<string>(user, SystemGenericAttributeNames.CheckoutAttributes, null, storeId);
-        ////    }
-
-        ////    //clear loyalty points flag
-        ////    if (clearLoyaltyPoints)
-        ////    {
-        ////        await _genericAttributeService.SaveField(user, SystemGenericAttributeNames.UseLoyaltyPointsDuringCheckout, false, storeId);
-        ////    }
-
-        ////    //clear selected shipping method
-        ////    if (clearShipping)
-        ////    {
-        ////        await _genericAttributeService.SaveField<ShippingOption>(user, SystemGenericAttributeNames.SelectedShippingOption, null, storeId);
-        ////        await _genericAttributeService.SaveField<ShippingOption>(user, SystemGenericAttributeNames.OfferedShippingOptions, null, storeId);
-        ////        await _genericAttributeService.SaveField(user, SystemGenericAttributeNames.SelectedPickupPoint, "", storeId);
-        ////        await _genericAttributeService.SaveField(user, SystemGenericAttributeNames.ShippingOptionAttributeDescription, "", storeId);
-        ////        await _genericAttributeService.SaveField(user, SystemGenericAttributeNames.ShippingOptionAttribute, "", storeId);
-        ////    }
-
-        ////    //clear selected payment method
-        ////    if (clearPayment)
-        ////    {
-        ////        await _genericAttributeService.SaveField<string>(user, SystemGenericAttributeNames.SelectedPaymentMethod, null, storeId);
-        ////        await _genericAttributeService.SaveField<string>(user, SystemGenericAttributeNames.PaymentTransaction, null, storeId);
-        ////        await _genericAttributeService.SaveField(user, SystemGenericAttributeNames.PaymentOptionAttribute, "", storeId);
-        ////    }
         ////}
 
         /// <summary>
@@ -631,7 +568,6 @@ namespace ForeverNote.Services.Users
         ////    //event notification
         ////    await _mediator.EntityUpdated(address);
         ////}
-
 
         ////public virtual async Task UpdateBillingAddress(Address address, string userId)
         ////{

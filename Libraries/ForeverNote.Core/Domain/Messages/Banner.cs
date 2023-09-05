@@ -11,8 +11,8 @@ namespace ForeverNote.Core.Domain.Messages
         public Banner()
         {
             Locales = new List<LocalizedProperty>();
-            var xyz = new List<LocalizedProperty>();
         }
+
         /// <summary>
         /// Gets or sets the name
         /// </summary>

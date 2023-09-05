@@ -1,0 +1,51 @@
+﻿@using ForeverNote.Core.Models.Extensions;
+@using ForeverNote.Blazor.Services;
+
+<li class="nav-item @NotebookMenuCssClass">
+    @* <a href="/notebook/@Notebook.Id" class="nav-link"> *@
+    <NavLink href="@($"/notebook/{Notebook.Id}")" class="nav-link">
+        <i class="bi bi-journal nav-icon"></i>
+        <p>
+            @Notebook.Name (@Notebook.NoteCount)
+            @if (Notebook?.Children?.Count > 0)
+            {
+                <i class="right fas fa-angle-left" @onclick="() => ToggleNotebookMenu()"></i>
+            }
+        </p>
+    </NavLink>
+    @* </a> *@
+    @if (Notebook?.Children.Count > 0)
+    {
+        <ul class="nav nav-treeview">
+            @foreach (var childNotebook in Notebook.Children)
+            {
+                <SideBar_Notebook
+                    Notebook=childNotebook
+                />
+            }
+        </ul>
+    }
+</li>
+
+@code {
+    [Inject]
+    private NotebookService _notebookService { get; set; }
+
+    [ParameterAttribute]
+    public ForeverNote.Core.Models.Notebooks.NotebookListModel Notebook { get; set; }
+
+    // // private bool openNotebookMenu => Notebook.NavigationExpanded;
+
+    private string? NotebookMenuCssClass => Notebook.NavigationExpanded ? " menu-is-opening menu-open" : null;
+
+    private async Task ToggleNotebookMenu()
+    {
+        // Update the current notebook view model
+        Notebook.NavigationExpanded = !Notebook.NavigationExpanded;
+
+        // Get it from the database, and update it there...
+        var notebookDb = (await _notebookService.GetNotebook(Notebook.Id)).ToUpdateModel();
+        notebookDb.NavigationExpanded = Notebook.NavigationExpanded;
+        await _notebookService.UpdateNotebook(notebookDb);
+    }
+}

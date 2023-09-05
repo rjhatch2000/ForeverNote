@@ -9,6 +9,8 @@ namespace ForeverNote.Core
         protected ParentEntity()
         {
             _id = UniqueIdentifier.New;
+            CreatedOnUtc = DateTime.UtcNow;
+            UpdatedOnUtc = DateTime.UtcNow;
         }
 
         [DBFieldName("_id")]
@@ -25,7 +27,6 @@ namespace ForeverNote.Core
         }
 
         private string _id;
-
 
         public DateTime CreatedOnUtc { get; set; }
         public DateTime UpdatedOnUtc { get; set; }

@@ -24,13 +24,13 @@ namespace ForeverNote.Services.Notes
         /// Gets all notes displayed on the home page
         /// </summary>
         /// <returns>Notes</returns>
-        Task<IList<Note>> GetAllNotesDisplayedOnHomePage();
+        Task<IList<string>> GetAllNotesDisplayedOnHomePage();
 
-        /// <summary>
-        /// Gets recommended notes for user roles
-        /// </summary>
-        /// <returns>Notes</returns>
-        Task<IList<Note>> GetSuggestedNotes(string[] userTagIds);
+        /////// <summary>
+        /////// Gets recommended notes for user roles
+        /////// </summary>
+        /////// <returns>Notes</returns>
+        ////Task<IList<Note>> GetSuggestedNotes(string[] userTagIds);
 
         /// <summary>
         /// Gets note
@@ -55,6 +55,17 @@ namespace ForeverNote.Services.Notes
         Task<IList<Note>> GetNotesByIds(string[] noteIds);
 
         /// <summary>
+        /// Gets notes in a notebook
+        /// </summary>
+        /// <param name="notebookId"></param>
+        /// <returns></returns>
+        Task<IList<Note>> GetNotesByNotebook(
+            string notebookId,
+            bool isRecursive = true,
+            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
+        );
+
+        /// <summary>
         /// Inserts a note
         /// </summary>
         /// <param name="note">Note</param>
@@ -66,46 +77,34 @@ namespace ForeverNote.Services.Notes
         /// <param name="note">Note</param>
         Task UpdateNote(Note note);
 
-        /// <summary>
-        /// Updates most view on the note
-        /// </summary>
-        /// <param name="noteId">NoteId</param>
-        /// <param name="qty">Count</param>
-        Task UpdateMostView(string noteId, int qty);
+        /////// <summary>
+        /////// Updates most view on the note
+        /////// </summary>
+        /////// <param name="noteId">NoteId</param>
+        /////// <param name="qty">Count</param>
+        ////Task UpdateMostView(string noteId, int qty);
 
         /// <summary>
         /// Get (visible) note number in certain notebook
         /// </summary>
-        /// <param name="user">User</param>
-        /// <param name="notebookIds">Notebook identifiers</param>
+        /// <param name="notebookId">Notebook identifier</param>
+        /// <param name="isRecursive">Whether the count is including child notebooks</param>
         /// <returns>Note number</returns>
-        int GetNotebookNoteNumber(User user, IList<string> notebookIds = null);
+        int GetNotebookNoteNumber(string notebookId = null, bool isRecursive = true);
 
         /// <summary>
         /// Search notes
         /// </summary>
-        /// <param name="filterableSpecificationAttributeOptionIds">The specification attribute option identifiers applied to loaded notes (all pages)</param>
-        /// <param name="loadFilterableSpecificationAttributeOptionIds">A value indicating whether we should load the specification attribute option identifiers applied to loaded notes (all pages)</param>
         /// <param name="pageIndex">Page index</param>
         /// <param name="pageSize">Page size</param>
         /// <param name="notebookIds">Notebook identifiers</param>
-        /// <param name="manufacturerId">Manufacturer identifier; "" to load all records</param>
-        /// <param name="vendorId">Vendor identifier; "" to load all records</param>
-        /// <param name="warehouseId">Warehouse identifier; "" to load all records</param>
-        /// <param name="visibleIndividuallyOnly">A values indicating whether to load only notes marked as "visible individually"; "false" to load all records; "true" to load "visible individually" only</param>
         /// <param name="featuredNotes">A value indicating whether loaded notes are marked as featured (relates only to notebooks and manufacturers). 0 to load featured notes only, 1 to load not featured notes only, null to load all notes</param>
-        /// <param name="priceMin">Minimum price; null to load all records</param>
-        /// <param name="priceMax">Maximum price; null to load all records</param>
         /// <param name="noteTag">Note tag name; "" to load all records</param>
         /// <param name="keywords">Keywords</param>
         /// <param name="searchDescriptions">A value indicating whether to search by a specified "keyword" in note descriptions</param>
-        /// <param name="searchSku">A value indicating whether to search by a specified "keyword" in note SKU</param>
         /// <param name="searchNoteTags">A value indicating whether to search by a specified "keyword" in note tags</param>
         /// <param name="languageId">Language identifier (search for text searching)</param>
-        /// <param name="filteredSpecs">Filtered note specification identifiers</param>
         /// <param name="orderBy">Order by</param>
-        /// <param name="showHidden">A value indicating whether to show hidden records</param>
-        /// <param name="overridePublished">
         /// null - process "Published" property according to "showHidden" parameter
         /// true - load only "Published" notes
         /// false - load only "Unpublished" notes
@@ -134,44 +133,46 @@ namespace ForeverNote.Services.Notes
         /// <param name="includeBothDates">Include both dates</param>
         Task UpdateIntervalProperties(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates);
 
-
         #endregion
 
-        #region Note Tags
+        ////#region Note Tags
 
-        /// <summary>
-        /// Inserts a note tags
-        /// </summary>
-        /// <param name="noteTag">Note Tag</param>
-        Task InsertNoteTag(NoteTag noteTag);
+        /////// <summary>
+        /////// Inserts a note tags
+        /////// </summary>
+        /////// <param name="noteTag">Note Tag</param>
+        ////Task InsertNoteTag(NoteTag noteTag);
 
-        /// <summary>
-        /// Delete a note tags
-        /// </summary>
-        /// <param name="noteTag">Note Tag</param>
-        Task DeleteNoteTag(NoteTag noteTag);
+        /////// <summary>
+        /////// Delete a note tags
+        /////// </summary>
+        /////// <param name="noteTag">Note Tag</param>
+        ////Task DeleteNoteTag(NoteTag noteTag);
 
-        #endregion
+        ////#endregion
 
         #region Note pictures
-
-        /// <summary>
-        /// Deletes a note picture
-        /// </summary>
-        /// <param name="notePicture">Note picture</param>
-        Task DeleteNotePicture(NotePicture notePicture);
 
         /// <summary>
         /// Inserts a note picture
         /// </summary>
         /// <param name="notePicture">Note picture</param>
-        Task InsertNotePicture(NotePicture notePicture);
+        /// <param name="noteId">Note ident</param>
+        Task InsertNotePicture(NotePicture notePicture, string noteId);
 
         /// <summary>
         /// Updates a note picture
         /// </summary>
         /// <param name="notePicture">Note picture</param>
-        Task UpdateNotePicture(NotePicture notePicture);
+        /// <param name="noteId">Note ident</param>
+        Task UpdateNotePicture(NotePicture notePicture, string noteId);
+
+        /// <summary>
+        /// Deletes a note picture
+        /// </summary>
+        /// <param name="notePicture">Note picture</param>
+        /// <param name="noteId">Note ident</param>
+        Task DeleteNotePicture(NotePicture notePicture, string noteId);
 
         #endregion
     }

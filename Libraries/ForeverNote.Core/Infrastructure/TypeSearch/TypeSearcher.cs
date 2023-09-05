@@ -113,7 +113,7 @@ namespace ForeverNote.Core.Infrastructure.TypeSearch
                 var product = assembly.GetCustomAttribute<AssemblyProductAttribute>();
                 var referencedAssemblies = assembly.GetReferencedAssemblies().ToList();
                 if (referencedAssemblies.All(x => x.FullName != currentAssem.FullName) &&
-                    product?.Product != "grandnode") continue;
+                    product?.Product != "forevernote") continue;
                 if (addedAssemblyNames.Contains(assembly.FullName)) continue;
                 assemblies.Add(assembly);
                 addedAssemblyNames.Add(assembly.FullName);

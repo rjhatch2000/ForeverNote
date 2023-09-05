@@ -3,8 +3,6 @@ using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Localization;
-using ForeverNote.Core.Extensions;
-using MediatR;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -31,7 +29,6 @@ namespace ForeverNote.Services.Localization
         private readonly IRepository<TranslationResource> _translationRepository;
         private readonly IWorkContext _workContext;
         private readonly ICacheBase _cacheBase;
-        private readonly IMediator _mediator;
 
         #endregion
 
@@ -47,13 +44,12 @@ namespace ForeverNote.Services.Localization
         public TranslationService(
             ICacheBase cacheBase,
             IWorkContext workContext,
-            IRepository<TranslationResource> trRepository,
-            IMediator mediator)
+            IRepository<TranslationResource> trRepository
+        )
         {
             _cacheBase = cacheBase;
             _workContext = workContext;
             _translationRepository = trRepository;
-            _mediator = mediator;
         }
 
         #endregion
@@ -106,13 +102,13 @@ namespace ForeverNote.Services.Localization
                 throw new ArgumentNullException(nameof(translateResource));
 
             translateResource.Name = translateResource.Name.ToLowerInvariant();
-            await _translationRepository.InsertAsync(translateResource);
+            _ = await _translationRepository.InsertAsync(translateResource);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.TRANSLATERESOURCES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityInserted(translateResource);
+            //////event notification
+            ////await _mediator.EntityInserted(translateResource);
         }
 
         /// <summary>
@@ -125,15 +121,14 @@ namespace ForeverNote.Services.Localization
                 throw new ArgumentNullException(nameof(translateResource));
 
             translateResource.Name = translateResource.Name.ToLowerInvariant();
-            await _translationRepository.UpdateAsync(translateResource);
+            _ = await _translationRepository.UpdateAsync(translateResource);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.TRANSLATERESOURCES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityUpdated(translateResource);
+            //////event notification
+            ////await _mediator.EntityUpdated(translateResource);
         }
-
 
         /// <summary>
         /// Deletes a translate resource
@@ -144,13 +139,13 @@ namespace ForeverNote.Services.Localization
             if (translateResource == null)
                 throw new ArgumentNullException(nameof(translateResource));
 
-            await _translationRepository.DeleteAsync(translateResource);
+            _ = await _translationRepository.DeleteAsync(translateResource);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.TRANSLATERESOURCES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityDeleted(translateResource);
+            //////event notification
+            ////await _mediator.EntityDeleted(translateResource);
         }
 
         /// <summary>
@@ -179,7 +174,7 @@ namespace ForeverNote.Services.Localization
             name = name.Trim().ToLowerInvariant();
             if (_allTranslateResource != null)
             {
-                _allTranslateResource.TryGetValue(name, out result);
+                _ = _allTranslateResource.TryGetValue(name, out result);
             }
             else
             {
@@ -193,7 +188,7 @@ namespace ForeverNote.Services.Localization
                                 keySelector: g => g.Key,
                                 elementSelector: g => g.First().Value);
                 });
-                _allTranslateResource.TryGetValue(name, out result);
+                _ = _allTranslateResource.TryGetValue(name, out result);
             }
 
             if (!string.IsNullOrEmpty(result)) return result;
@@ -283,7 +278,7 @@ namespace ForeverNote.Services.Localization
                         resource.Value = value;
                         if (Enum.TryParse<TranslationResourceArea>(area, out var areaEnum))
                             resource.Area = areaEnum;
-                        await _translationRepository.UpdateAsync(resource);
+                        _ = await _translationRepository.UpdateAsync(resource);
                     }
                     else
                     {

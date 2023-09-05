@@ -1,0 +1,76 @@
+﻿@using Radzen;
+@using Radzen.Blazor;
+@using ForeverNote.Core.Models.Extensions;
+
+<div class="col-md-12">
+    <div class="row">
+        <div class="col-md-12">
+            <button class="btn btn-primary" @onclick=SaveTheNote>Save</button>
+            <button class="btn btn-danger" @onclick=DeleteTheNote>Delete</button>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            <input type="text" @bind=@Title class="form-control" />
+            <RadzenHtmlEditor @bind-Value=@Body style="height:400px;">
+                <RadzenHtmlEditorUndo />
+                <RadzenHtmlEditorRedo />
+                <RadzenHtmlEditorSeparator />
+                <RadzenHtmlEditorBold />
+                <RadzenHtmlEditorItalic />
+                <RadzenHtmlEditorUnderline />
+                <RadzenHtmlEditorStrikeThrough />
+                <RadzenHtmlEditorSeparator />
+                <RadzenHtmlEditorColor />
+                <RadzenHtmlEditorBackground />
+                <RadzenHtmlEditorRemoveFormat />
+            </RadzenHtmlEditor>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rz-html-editor-content {
+        color: black;
+    }
+</style>
+
+@code {
+    [Inject]
+    private Services.NoteService _noteService { get; set; }
+
+    [Parameter]
+    public string NoteId { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnUpdated { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDeleted { get; set; }
+
+    private ForeverNote.Core.Domain.Notes.Note note { get; set; }
+
+    private string Title { get; set; } = "Title";
+    private string Body { get; set; } = "New Note";
+
+    private async Task DeleteTheNote(MouseEventArgs args)
+    {
+        await _noteService.DeleteNote(NoteId);
+        await OnDeleted.InvokeAsync(NoteId);
+    }
+
+    private async Task SaveTheNote(MouseEventArgs args)
+    {
+        note.Title = Title;
+        note.Body = Body;
+        await _noteService.SaveNote(note.ToModel());
+        await OnUpdated.InvokeAsync(note.Id);
+    }
+
+    protected async override Task OnParametersSetAsync()
+    {
+        note = await _noteService.GetNote(NoteId);
+        Title = note.Title;
+        Body = note.Body;
+    }
+}

@@ -1,5 +1,6 @@
 using ForeverNote.Core.Events;
-using MediatR;
+using ForeverNote.Core.Extensions;
+////using MediatR;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Primitives;
 using System;
@@ -18,7 +19,6 @@ namespace ForeverNote.Core.Caching
         #region Fields
 
         private readonly IMemoryCache _cache;
-        private readonly IMediator _mediator;
 
         private bool _disposed;
         private static CancellationTokenSource _resetCacheToken = new();
@@ -29,10 +29,9 @@ namespace ForeverNote.Core.Caching
 
         #region Ctor
 
-        public MemoryCacheBase(IMemoryCache cache, IMediator mediator)
+        public MemoryCacheBase(IMemoryCache cache)
         {
             _cache = cache;
-            _mediator = mediator;
         }
 
         #endregion
@@ -47,19 +46,19 @@ namespace ForeverNote.Core.Caching
         public virtual async Task<T> GetAsync<T>(string key, Func<Task<T>> acquire, int cacheTime)
         {
             if (_cache.TryGetValue(key, out T cacheEntry)) return cacheEntry;
-            SemaphoreSlim semaphore = CacheEntries.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
+            var semaphore = CacheEntries.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
             await semaphore.WaitAsync();
             try
             {
                 if (!_cache.TryGetValue(key, out cacheEntry))
                 {
                     cacheEntry = await acquire();
-                    _cache.Set(key, cacheEntry, GetMemoryCacheEntryOptions(cacheTime));
+                    _ = _cache.Set(key, cacheEntry, GetMemoryCacheEntryOptions(cacheTime));
                 }
             }
             finally
             {
-                semaphore.Release();
+                _ = semaphore.Release();
             }
             return cacheEntry;
         }
@@ -72,19 +71,19 @@ namespace ForeverNote.Core.Caching
         public virtual T Get<T>(string key, Func<T> acquire, int cacheTime)
         {
             if (_cache.TryGetValue(key, out T cacheEntry)) return cacheEntry;
-            SemaphoreSlim semaphore = CacheEntries.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
+            var semaphore = CacheEntries.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
             semaphore.Wait();
             try
             {
                 if (!_cache.TryGetValue(key, out cacheEntry))
                 {
                     cacheEntry = acquire();
-                    _cache.Set(key, cacheEntry, GetMemoryCacheEntryOptions(cacheTime));
+                    _ = _cache.Set(key, cacheEntry, GetMemoryCacheEntryOptions(cacheTime));
                 }
             }
             finally
             {
-                semaphore.Release();
+                _ = semaphore.Release();
             }
             return cacheEntry;
         }        
@@ -93,8 +92,8 @@ namespace ForeverNote.Core.Caching
         {
             _cache.Remove(key);
 
-            if (publisher)
-                _mediator.Publish(new EntityCacheEvent(key, CacheEvent.RemoveKey));
+            ////if (publisher)
+            ////    _mediator.Publish(new EntityCacheEvent(key, CacheEvent.RemoveKey));
 
             return Task.CompletedTask;
         }
@@ -107,8 +106,8 @@ namespace ForeverNote.Core.Caching
                 _cache.Remove(cacheEntries.Key);
             }
 
-            if (publisher)
-                _mediator.Publish(new EntityCacheEvent(prefix, CacheEvent.RemovePrefix));
+            ////if (publisher)
+            ////    _mediator.Publish(new EntityCacheEvent(prefix, CacheEvent.RemovePrefix));
 
             return Task.CompletedTask;
         }
@@ -166,12 +165,11 @@ namespace ForeverNote.Core.Caching
         private void PostEvictionCallback(object key, object value, EvictionReason reason, object state)
         {
             if (reason != EvictionReason.Replaced)
-                CacheEntries.TryRemove(key.ToString(), out var _);
+                _ = CacheEntries.TryRemove(key.ToString(), out var _);
             
         }
 
         #endregion
 
     }
-
 }

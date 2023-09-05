@@ -100,7 +100,7 @@ namespace ForeverNote.Services.Users
                 var query = from ca in _userAttributeRepository.Table
                             orderby ca.DisplayOrder
                             select ca;
-                return query.ToListAsync();
+                return query.ToList();
             });
         }
 

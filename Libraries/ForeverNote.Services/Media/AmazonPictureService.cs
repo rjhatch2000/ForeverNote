@@ -6,6 +6,7 @@ using ForeverNote.Core;
 using ForeverNote.Core.Caching;
 using ForeverNote.Core.Configuration;
 using ForeverNote.Core.Data;
+using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Media;
 using ForeverNote.Services.Logging;
 using MediatR;
@@ -33,7 +34,9 @@ namespace ForeverNote.Services.Media
 
         #region Ctor
 
-        public AmazonPictureService(IRepository<Picture> pictureRepository,
+        public AmazonPictureService(
+            CommonSettings commonSettings,
+            IRepository<Picture> pictureRepository,
             ILogger logger,
             IMediator mediator,
             IWorkContext workContext,
@@ -42,7 +45,9 @@ namespace ForeverNote.Services.Media
             MediaSettings mediaSettings,
             StorageSettings storageSettings,
             AmazonConfig config)
-            : base(pictureRepository,
+            : base(
+                commonSettings,
+                pictureRepository,
                 logger,
                 mediator,
                 workContext,

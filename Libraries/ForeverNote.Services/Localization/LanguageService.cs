@@ -2,8 +2,6 @@ using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Localization;
-using ForeverNote.Core.Extensions;
-using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,7 +18,6 @@ namespace ForeverNote.Services.Localization
 
         private readonly IRepository<Language> _languageRepository;
         private readonly ICacheBase _cacheBase;
-        private readonly IMediator _mediator;
 
         #endregion
 
@@ -33,12 +30,10 @@ namespace ForeverNote.Services.Localization
         /// <param name="languageRepository">Language repository</param>
         /// <param name="mediator">Mediator</param>
         public LanguageService(ICacheBase cacheBase,
-            IRepository<Language> languageRepository,
-            IMediator mediator)
+            IRepository<Language> languageRepository)
         {
             _cacheBase = cacheBase;
             _languageRepository = languageRepository;
-            _mediator = mediator;
         }
 
         #endregion
@@ -109,13 +104,13 @@ namespace ForeverNote.Services.Localization
             if (language == null)
                 throw new ArgumentNullException(nameof(language));
 
-            await _languageRepository.InsertAsync(language);
+            _ = await _languageRepository.InsertAsync(language);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.LANGUAGES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityInserted(language);
+            //////event notification
+            ////await _mediator.EntityInserted(language);
         }
 
         /// <summary>
@@ -128,14 +123,15 @@ namespace ForeverNote.Services.Localization
                 throw new ArgumentNullException(nameof(language));
 
             //update language
-            await _languageRepository.UpdateAsync(language);
+            _ = await _languageRepository.UpdateAsync(language);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.LANGUAGES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityUpdated(language);
+            //////event notification
+            ////await _mediator.EntityUpdated(language);
         }
+
         /// <summary>
         /// Deletes a language
         /// </summary>
@@ -145,13 +141,13 @@ namespace ForeverNote.Services.Localization
             if (language == null)
                 throw new ArgumentNullException(nameof(language));
 
-            await _languageRepository.DeleteAsync(language);
+            _ = await _languageRepository.DeleteAsync(language);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.LANGUAGES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityDeleted(language);
+            //////event notification
+            ////await _mediator.EntityDeleted(language);
         }
 
         #endregion

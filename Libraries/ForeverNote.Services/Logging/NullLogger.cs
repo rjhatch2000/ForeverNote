@@ -84,7 +84,8 @@ namespace ForeverNote.Services.Logging
         /// <param name="fullMessage">The full message</param>
         /// <param name="user">The user to associate log record with</param>
         /// <returns>A log item</returns>
-        public virtual Task<Log> InsertLog(LogLevel logLevel, string shortMessage, string fullMessage = "", User user = null)
+        public virtual Task InsertLog(LogLevel logLevel, string shortMessage, string fullMessage = "", User user = null,
+            string ipAddress = default, string pageUrl = default, string referrerUrl = default)
         {
             return null;
         }

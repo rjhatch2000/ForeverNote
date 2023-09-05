@@ -1,0 +1,58 @@
+﻿@using ForeverNote.Core.Models.Notes;
+@using ForeverNote.Services.Notes;
+
+@foreach (var note in notes)
+{
+    <div class="@ContainerCss">
+        <NoteCard
+            Note=note
+            IsSelected=@(note.Id == SelectedNoteId)
+            OnNoteCardSelected=SelectNoteCard
+        />
+    </div>
+}
+
+@code {
+
+    [Inject]
+    private Services.NoteService _noteService { get; set; }
+
+    [Parameter]
+    public string NotebookId { get; set; }
+
+    [Parameter]
+    public string ContainerCss { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnNoteSelected { get; set; }
+
+    private async Task<IList<NoteCardModel>> GetNotes()
+    {
+        return await _noteService.GetNoteCards(
+            notebookId: NotebookId,
+            isRecursive: true, //TODO: Make this a setting based on the notebook... overridden by the customer preferences...
+            orderBy: eNoteOrderBy.UpdatedDateDescending
+        );
+    }
+
+    public async Task RefreshNotes()
+    {
+        notes = await GetNotes();
+    }
+
+    private IList<NoteCardModel> notes = new List<NoteCardModel>();
+    private string SelectedNoteId { get; set; }
+
+    private async Task SelectNoteCard(NoteCardModel model)
+    {
+        SelectedNoteId = model?.Id;
+        await OnNoteSelected.InvokeAsync(SelectedNoteId);
+    }
+
+    protected async override Task OnParametersSetAsync()
+    {
+        notes = await GetNotes();
+        //if (string.IsNullOrEmpty(SelectedNoteId))
+        //    await SelectNoteCard(notes?.FirstOrDefault());
+    }
+}

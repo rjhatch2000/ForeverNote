@@ -1,13 +1,12 @@
 using ForeverNote.Core;
 using ForeverNote.Core.Caching;
+using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
+using ForeverNote.Core.Domain;
 using ForeverNote.Core.Domain.Catalog;
-using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Domain.Notes;
-using ForeverNote.Services.Events;
-using ForeverNote.Services.Queries.Models.Catalog;
-using MediatR;
-using MongoDB.Bson;
+using ForeverNote.Core.Domain.Users;
+using ForeverNote.Services.Notebooks;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 using System;
@@ -22,63 +21,64 @@ namespace ForeverNote.Services.Notes
     /// </summary>
     public partial class NoteService : INoteService
     {
-        #region Constants
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : note ID
-        /// </remarks>
-        private const string PRODUCTS_BY_ID_KEY = "ForeverNote.note.id-{0}";
-        /// <summary>
-        /// Key pattern to clear cache
-        /// </summary>
-        private const string PRODUCTS_PATTERN_KEY = "ForeverNote.note.";
+        ////#region Constants
+        /////// <summary>
+        /////// Key for caching
+        /////// </summary>
+        /////// <remarks>
+        /////// {0} : note ID
+        /////// </remarks>
+        ////private const string NOTES_BY_ID_KEY = "ForeverNote.note.id-{0}";
+        /////// <summary>
+        /////// Key pattern to clear cache
+        /////// </summary>
+        ////private const string NOTES_PATTERN_KEY = "ForeverNote.note.";
 
-        /// <summary>
-        /// Key pattern to clear cache
-        /// </summary>
-        private const string PRODUCTS_SHOWONHOMEPAGE = "ForeverNote.note.showonhomepage";
+        /////// <summary>
+        /////// Key pattern to clear cache
+        /////// </summary>
+        ////private const string NOTES_SHOWONHOMEPAGE = "ForeverNote.note.showonhomepage";
 
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : user ID
-        /// </remarks>
-        private const string PRODUCTS_CUSTOMER_ROLE = "ForeverNote.note.cr-{0}";
-        private const string PRODUCTS_CUSTOMER_ROLE_PATTERN = "ForeverNote.note.cr";
+        /////// <summary>
+        /////// Key for caching
+        /////// </summary>
+        /////// <remarks>
+        /////// {0} : user ID
+        /////// </remarks>
+        ////private const string NOTES_CUSTOMER_ROLE = "ForeverNote.note.cr-{0}";
+        ////private const string NOTES_CUSTOMER_ROLE_PATTERN = "ForeverNote.note.cr";
 
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : user ID
-        /// </remarks>
-        private const string PRODUCTS_CUSTOMER_TAG = "ForeverNote.note.ct-{0}";
-        private const string PRODUCTS_CUSTOMER_TAG_PATTERN = "ForeverNote.note.ct";
+        /////// <summary>
+        /////// Key for caching
+        /////// </summary>
+        /////// <remarks>
+        /////// {0} : user ID
+        /////// </remarks>
+        ////private const string NOTES_CUSTOMER_TAG = "ForeverNote.note.ct-{0}";
+        ////private const string NOTES_CUSTOMER_TAG_PATTERN = "ForeverNote.note.ct";
 
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// {0} : user ID
-        /// </remarks>
-        private const string PRODUCTS_CUSTOMER_PERSONAL = "ForeverNote.note.personal-{0}";
-        private const string PRODUCTS_CUSTOMER_PERSONAL_PATTERN = "ForeverNote.note.personal";
+        /////// <summary>
+        /////// Key for caching
+        /////// </summary>
+        /////// <remarks>
+        /////// {0} : user ID
+        /////// </remarks>
+        ////private const string NOTES_CUSTOMER_PERSONAL = "ForeverNote.note.personal-{0}";
+        ////private const string NOTES_CUSTOMER_PERSONAL_PATTERN = "ForeverNote.note.personal";
 
-        #endregion
+        ////#endregion
 
         #region Fields
 
         private readonly IRepository<Note> _noteRepository;
-        private readonly IRepository<NoteTag> _noteTagRepository;
-        private readonly IRepository<User> _userRepository;
-        private readonly IRepository<UserTagNote> _userTagNoteRepository;
-        private readonly ICacheManager _cacheManager;
-        private readonly IWorkContext _workContext;
-        private readonly IMediator _mediator;
-        private readonly CatalogSettings _catalogSettings;
+        private readonly INotebookService _notebookService;
+
+        ////private readonly IRepository<NoteTag> _noteTagRepository;
+        ////private readonly IRepository<User> _userRepository;
+        ////private readonly IRepository<UserTagNote> _userTagNoteRepository;
+        private readonly ICacheBase _cacheBase;
+        ////private readonly IWorkContext _workContext;
+        ////private readonly CatalogSettings _catalogSettings;
 
         #endregion
 
@@ -88,24 +88,26 @@ namespace ForeverNote.Services.Notes
         /// Ctor
         /// </summary>
         public NoteService(
-            ICacheManager cacheManager,
+            ICacheBase cacheBase,
+            ////ICacheManager cacheManager,
             IRepository<Note> noteRepository,
-            IRepository<User> userRepository,
-            IRepository<UserTagNote> userTagNoteRepository,
-            IRepository<NoteTag> noteTagRepository,
-            IWorkContext workContext,
-            IMediator mediator,
-            CatalogSettings catalogSettings
+            INotebookService notebookService
+            ////IRepository<User> userRepository,
+            ////IRepository<UserTagNote> userTagNoteRepository,
+            ////IRepository<NoteTag> noteTagRepository,
+            ////IWorkContext workContext,
+            ////CatalogSettings catalogSettings
         )
         {
-            _cacheManager = cacheManager;
+            _cacheBase = cacheBase;
+            ////_cacheManager = cacheManager;
             _noteRepository = noteRepository;
-            _userRepository = userRepository;
-            _userTagNoteRepository = userTagNoteRepository;
-            _noteTagRepository = noteTagRepository;
-            _workContext = workContext;
-            _mediator = mediator;
-            _catalogSettings = catalogSettings;
+            _notebookService = notebookService;
+            ////_userRepository = userRepository;
+            ////_userTagNoteRepository = userTagNoteRepository;
+            ////_noteTagRepository = noteTagRepository;
+            ////_workContext = workContext;
+            ////_catalogSettings = catalogSettings;
         }
 
         #endregion
@@ -121,21 +123,21 @@ namespace ForeverNote.Services.Notes
         public virtual async Task DeleteNote(Note note)
         {
             if (note == null)
-                throw new ArgumentNullException("note");
+                throw new ArgumentNullException(nameof(note));
 
-            //delete note tags
-            var existingNoteTags = _noteTagRepository.Table.Where(x => note.NoteTags.ToList().Contains(x.Name)).ToList();
-            foreach (var tag in existingNoteTags)
-            {
-                tag.NoteId = note.Id;
-                await DeleteNoteTag(tag);
-            }
+            //////delete note tags
+            ////var existingNoteTags = _noteTagRepository.Table.Where(x => note.NoteTags.ToList().Contains(x.Name)).ToList();
+            ////foreach (var tag in existingNoteTags)
+            ////{
+            ////    tag.NoteId = note.Id;
+            ////    await DeleteNoteTag(tag);
+            ////}
 
             //deleted note
-            await _noteRepository.DeleteAsync(note);
+            _ = await _noteRepository.DeleteAsync(note);
 
             //cache
-            await _cacheManager.RemoveByPrefix(PRODUCTS_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
 
         }
 
@@ -143,17 +145,15 @@ namespace ForeverNote.Services.Notes
         /// Gets all notes displayed on the home page
         /// </summary>
         /// <returns>Notes</returns>
-        public virtual async Task<IList<Note>> GetAllNotesDisplayedOnHomePage()
+        public virtual async Task<IList<string>> GetAllNotesDisplayedOnHomePage()
         {
-            var builder = Builders<Note>.Filter;
-            var filter = builder.Eq(x => x.ShowOnHomePage, true);
-            var query = _noteRepository.Collection.Find(filter).SortBy(x => x.DisplayOrder).ThenBy(x => x.Name);
+            var query = _noteRepository.Table
+                .Where(x => x.ShowOnHomePage)
+                .OrderBy(x => x.DisplayOrder)
+                .ThenBy(x => x.Title)
+                .Select(x => x.Id);
 
-            var notes = await query.ToListAsync();
-
-            //availability dates
-            notes = notes.ToList();
-            return notes;
+            return await Task.FromResult(query.ToList());
         }
 
         /// <summary>
@@ -170,8 +170,8 @@ namespace ForeverNote.Services.Notes
             if (fromDB)
                 return await _noteRepository.GetByIdAsync(noteId);
 
-            var key = string.Format(PRODUCTS_BY_ID_KEY, noteId);
-            return await _cacheManager.GetAsync(key, () => _noteRepository.GetByIdAsync(noteId));
+            var key = string.Format(CacheKey.NOTES_BY_ID_KEY, noteId);
+            return await _cacheBase.GetAsync(key, () => _noteRepository.GetByIdAsync(noteId));
         }
 
         /// <summary>
@@ -187,7 +187,6 @@ namespace ForeverNote.Services.Notes
             return note;
         }
 
-
         /// <summary>
         /// Get notes by identifiers
         /// </summary>
@@ -198,20 +197,45 @@ namespace ForeverNote.Services.Notes
             if (noteIds == null || noteIds.Length == 0)
                 return new List<Note>();
 
-            var builder = Builders<Note>.Filter;
-            var filter = builder.Where(x => noteIds.Contains(x.Id));
-            var notes = await _noteRepository.Collection.Find(filter).ToListAsync();
-
-            //sort by passed identifiers
-            var sortedNotes = new List<Note>();
-            foreach (string id in noteIds)
+            var notes = new List<Note>();
+            foreach (var id in noteIds)
             {
-                var note = notes.Find(x => x.Id == id);
+                var note = await GetNoteById(id);
                 if (note != null)
-                    sortedNotes.Add(note);
+                    notes.Add(note);
             }
+            return notes;
+        }
 
-            return sortedNotes;
+        /// <summary>
+        /// Get notes by Notebook
+        /// </summary>
+        /// <param name="notebookId">Notebook identifier</param>
+        /// <returns>Notes</returns>
+        public virtual async Task<IList<Note>> GetNotesByNotebook(
+            string notebookId,
+            bool isRecursive = true,
+            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
+        )
+        {
+            var notebooks = (await _notebookService.GetAllNotebooksByParentNotebookId(notebookId, isRecursive))
+                .Select(x => x.Id)
+                .ToList();
+            //notebooks.Add(await _notebookService.GetNotebookById(notebookId));
+            notebooks.Add(notebookId);
+
+            /*
+            var query = from p in _noteRepository.Table
+                        join n in notebooks on p.NotebookId equals n.Id
+                        select p;
+            */
+
+            var query = _noteRepository.Table.Where(n => notebooks.Any(x => x == n.NotebookId));
+            ////var query = _noteRepository.Table.Where(n => n.NotebookId == notebookId);
+
+            ////_noteRepository.Table.
+
+            return await Task.FromResult(query.Sort(orderBy).ToList());
         }
 
         /// <summary>
@@ -221,16 +245,16 @@ namespace ForeverNote.Services.Notes
         public virtual async Task InsertNote(Note note)
         {
             if (note == null)
-                throw new ArgumentNullException("note");
+                throw new ArgumentNullException(nameof(note));
 
             //insert
-            await _noteRepository.InsertAsync(note);
+            _ = await _noteRepository.InsertAsync(note);
 
             //clear cache
-            await _cacheManager.RemoveByPrefix(PRODUCTS_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityInserted(note);
+            //////event notification
+            ////await _mediator.EntityInserted(note);
         }
 
         /// <summary>
@@ -240,12 +264,12 @@ namespace ForeverNote.Services.Notes
         public virtual async Task UpdateNote(Note note)
         {
             if (note == null)
-                throw new ArgumentNullException("note");
+                throw new ArgumentNullException(nameof(note));
             var oldNote = await _noteRepository.GetByIdAsync(note.Id);
             //update
             var builder = Builders<Note>.Filter;
             var filter = builder.Eq(x => x.Id, note.Id);
-            var update = Builders<Note>.Update
+            var update = UpdateBuilder<Note>.Create()
                 .Set(x => x.AdminComment, note.AdminComment)
                 .Set(x => x.AllowBackInStockSubscriptions, note.AllowBackInStockSubscriptions)
                 .Set(x => x.CreatedOnUtc, note.CreatedOnUtc)
@@ -254,64 +278,89 @@ namespace ForeverNote.Services.Notes
                 .Set(x => x.DisplayOrder, note.DisplayOrder)
                 .Set(x => x.DisplayOrderNotebook, note.DisplayOrderNotebook)
                 .Set(x => x.Flag, note.Flag)
-                .Set(x => x.FullDescription, note.FullDescription)
+                .Set(x => x.Body, note.Body)
                 .Set(x => x.IncBothDate, note.IncBothDate)
                 .Set(x => x.IsRecurring, note.IsRecurring)
                 .Set(x => x.Locales, note.Locales)
                 .Set(x => x.MarkAsNew, note.MarkAsNew)
                 .Set(x => x.MarkAsNewStartDateTimeUtc, note.MarkAsNewStartDateTimeUtc)
                 .Set(x => x.MarkAsNewEndDateTimeUtc, note.MarkAsNewEndDateTimeUtc)
-                .Set(x => x.Name, note.Name)
+                .Set(x => x.Title, note.Title)
                 .Set(x => x.OnSale, note.OnSale)
                 .Set(x => x.RecurringCycleLength, note.RecurringCycleLength)
                 .Set(x => x.RecurringCyclePeriodId, note.RecurringCyclePeriodId)
                 .Set(x => x.RecurringTotalCycles, note.RecurringTotalCycles)
-                .Set(x => x.ShortDescription, note.ShortDescription)
+                ////.Set(x => x.ShortBody, note.ShortBody)
                 .Set(x => x.ShowOnHomePage, note.ShowOnHomePage)
                 .Set(x => x.SubjectToAcl, note.SubjectToAcl)
                 .Set(x => x.UnitId, note.UnitId)
                 .Set(x => x.GenericAttributes, note.GenericAttributes)
-                .CurrentDate("UpdatedOnUtc");
+                .Set(x => x.UpdatedOnUtc, DateTime.UtcNow);
 
-            await _noteRepository.Collection.UpdateOneAsync(filter, update);
+            await _noteRepository.UpdateOneAsync(x => x.Id == note.Id, update);
 
             //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, note.Id));
-            await _cacheManager.RemoveByPrefix(PRODUCTS_CUSTOMER_PERSONAL_PATTERN);
-            await _cacheManager.RemoveByPrefix(PRODUCTS_CUSTOMER_ROLE_PATTERN);
-            await _cacheManager.RemoveByPrefix(PRODUCTS_CUSTOMER_TAG_PATTERN);
+            await _cacheBase.RemoveAsync(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
+            ////await _cacheManager.RemoveByPrefix(CacheKey.NOTES_CUSTOMER_PERSONAL_PATTERN);
+            ////await _cacheManager.RemoveByPrefix(CacheKey.NOTES_CUSTOMER_ROLE_PATTERN);
+            ////await _cacheManager.RemoveByPrefix(CacheKey.NOTES_CUSTOMER_TAG_PATTERN);
 
-            //event notification
-            await _mediator.EntityUpdated(note);
+            //////event notification
+            ////await _mediator.EntityUpdated(note);
         }
 
-        public virtual async Task UpdateMostView(string noteId, int qty)
-        {
-            var update = new UpdateDefinitionBuilder<Note>().Inc(x => x.Viewed, qty);
-            await _noteRepository.Collection.UpdateManyAsync(x => x.Id == noteId, update);
-        }
+        ////public virtual async Task UpdateMostView(string noteId, int qty)
+        ////{
+        ////    var update = new UpdateDefinitionBuilder<Note>().Inc(x => x.Viewed, qty);
+        ////    await _noteRepository.Collection.UpdateManyAsync(x => x.Id == noteId, update);
+        ////}
 
+        //TODO: Add a parameter to see if we want to get a recursive count, or nah
         /// <summary>
         /// Get (visible) note number in certain notebook
         /// </summary>
         /// <param name="user">User</param>
         /// <param name="notebookIds">Notebook identifiers</param>
         /// <returns>Note number</returns>
-        public virtual int GetNotebookNoteNumber(User user, IList<string> notebookIds = null)
+        public virtual int GetNotebookNoteNumber(string notebookId = null, bool isRecursive = true)
         {
-            //validate "notebookIds" parameter
-            if (notebookIds != null && notebookIds.Contains(""))
-                notebookIds.Remove("");
+            //////validate "categoryIds" parameter
+            ////if (notebookIds != null && notebookIds.Contains(""))
+            ////    _ = notebookIds.Remove("");
 
-            var builder = Builders<Note>.Filter;
-            var filter = builder.Where(p => true);
-            ////notebook filtering
-            if (notebookIds != null && notebookIds.Any())
-            {
-                filter = filter & builder.Where(p => p.NoteNotebooks.Any(x => notebookIds.Contains(x.NotebookId)));
-            }
+            var notebooks = _notebookService.GetAllNotebooksByParentNotebookId(notebookId, isRecursive)
+                .Result
+                .Select(x => x.Id)
+                .ToList();
+            //notebooks.Add(await _notebookService.GetNotebookById(notebookId));
+            notebooks.Add(notebookId);
 
-            return Convert.ToInt32(_noteRepository.Collection.Find(filter).CountDocuments());
+            var query = _noteRepository.Table.Where(n => notebooks.Any(x => x == n.NotebookId));
+
+            ////category filtering
+            ////if (notebookIds != null && notebookIds.Any())
+            ////{
+            ////    query = query.Where(p => p.NoteNotebooks.Any(x => notebookIds.Contains(x.NotebookId)));
+            ////}
+
+            ////if (!ignoreAcl)
+            ////{
+            ////    //ACL (access control list)
+            ////    var allowedCustomerGroupsIds = customer.GetCustomerGroupIds();
+            ////    query = from p in query
+            ////            where !p.LimitedToGroups || allowedCustomerGroupsIds.Any(x => p.CustomerGroups.Contains(x))
+            ////            select p;
+            ////}
+
+            ////if (!string.IsNullOrEmpty(storeId) && !ignoreStore)
+            ////{
+            ////    //Limited to stores rules
+            ////    query = from p in query
+            ////            where !p.LimitedToStores || p.Stores.Contains(storeId)
+            ////            select p;
+            ////}
+
+            return Convert.ToInt32(query.Count());
         }
 
         /// <summary>
@@ -358,24 +407,24 @@ namespace ForeverNote.Services.Notes
             NoteSortingEnum orderBy = NoteSortingEnum.Position
         )
         {
+            throw new NotImplementedException();
+            ////var model = await _mediator.Send(new GetSearchNotesQuery()
+            ////{
+            ////    User = _workContext.CurrentUser,
+            ////    PageIndex = pageIndex,
+            ////    PageSize = pageSize,
+            ////    NotebookIds = notebookIds,
+            ////    MarkedAsNewOnly = markedAsNewOnly,
+            ////    FeaturedNotes = featuredNotes,
+            ////    NoteTag = noteTag,
+            ////    Keywords = keywords,
+            ////    SearchDescriptions = searchDescriptions,
+            ////    SearchNoteTags = searchNoteTags,
+            ////    LanguageId = languageId,
+            ////    OrderBy = orderBy,
+            ////};
 
-            var model = await _mediator.Send(new GetSearchNotesQuery()
-            {
-                User = _workContext.CurrentUser,
-                PageIndex = pageIndex,
-                PageSize = pageSize,
-                NotebookIds = notebookIds,
-                MarkedAsNewOnly = markedAsNewOnly,
-                FeaturedNotes = featuredNotes,
-                NoteTag = noteTag,
-                Keywords = keywords,
-                SearchDescriptions = searchDescriptions,
-                SearchNoteTags = searchNoteTags,
-                LanguageId = languageId,
-                OrderBy = orderBy,
-            });
-
-            return model;
+            ////return model;
         }
 
         /// <summary>
@@ -386,174 +435,111 @@ namespace ForeverNote.Services.Notes
         /// <param name="includeBothDates">Include both dates</param>
         public virtual async Task UpdateIntervalProperties(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates)
         {
-            var note = await GetNoteById(noteId);
-            if (note == null)
-                throw new ArgumentNullException("note");
+            var note = await GetNoteById(noteId)
+                ?? throw new NotFoundException("Note");
 
-            var filter = Builders<Note>.Filter.Eq("Id", note.Id);
-            var update = Builders<Note>.Update
+            ////var filter = Builders<Note>.Filter.Eq("Id", note.Id);
+            var update = UpdateBuilder<Note>.Create()
                     .Set(x => x.Interval, interval)
                     .Set(x => x.IntervalUnitId, (int)intervalUnit)
                     .Set(x => x.IncBothDate, includeBothDates);
 
-            await _noteRepository.Collection.UpdateOneAsync(filter, update);
+            await _noteRepository.UpdateOneAsync(x => x.Id == noteId, update);
 
-            //event notification
-            await _mediator.EntityUpdated(note);
+            //////event notification
+            ////await _mediator.EntityUpdated(note);
 
             //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, note.Id));
+            await _cacheBase.RemoveAsync(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
 
         }
 
         #endregion
 
-        #region Note pictures
-
-        /// <summary>
-        /// Deletes a note picture
-        /// </summary>
-        /// <param name="notePicture">Note picture</param>
-        public virtual async Task DeleteNotePicture(NotePicture notePicture)
-        {
-            if (notePicture == null)
-                throw new ArgumentNullException("notePicture");
-
-            var updatebuilder = Builders<Note>.Update;
-            var update = updatebuilder.Pull(p => p.NotePictures, notePicture);
-            await _noteRepository.Collection.UpdateOneAsync(new BsonDocument("_id", notePicture.NoteId), update);
-
-            //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, notePicture.NoteId));
-
-            //event notification
-            await _mediator.EntityDeleted(notePicture);
-        }
-
+        #region Note pictures       
         /// <summary>
         /// Inserts a note picture
         /// </summary>
         /// <param name="notePicture">Note picture</param>
-        public virtual async Task InsertNotePicture(NotePicture notePicture)
+        /// <param name="noteId">Note ident</param>
+        public virtual async Task InsertNotePicture(NotePicture notePicture, string noteId)
         {
             if (notePicture == null)
-                throw new ArgumentNullException("notePicture");
+                throw new ArgumentNullException(nameof(notePicture));
 
-            var updatebuilder = Builders<Note>.Update;
-            var update = updatebuilder.AddToSet(p => p.NotePictures, notePicture);
-            await _noteRepository.Collection.UpdateOneAsync(new BsonDocument("_id", notePicture.NoteId), update);
+            await _noteRepository.AddToSet(noteId, x => x.NotePictures, notePicture);
 
             //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, notePicture.NoteId));
+            await _cacheBase.RemoveByPrefix(string.Format(CacheKey.NOTES_BY_ID_KEY, noteId));
 
-            //event notification
-            await _mediator.EntityInserted(notePicture);
-        }
-
-        /// <summary>
-        /// Inserts a note tag
-        /// </summary>
-        /// <param name="notePicture">Note picture</param>
-        public virtual async Task InsertNoteTag(NoteTag noteTag)
-        {
-            if (noteTag == null)
-                throw new ArgumentNullException("noteTag");
-
-            var updatebuilder = Builders<Note>.Update;
-            var update = updatebuilder.AddToSet(p => p.NoteTags, noteTag.Name);
-            await _noteRepository.Collection.UpdateOneAsync(new BsonDocument("_id", noteTag.NoteId), update);
-
-            var builder = Builders<NoteTag>.Filter;
-            var filter = builder.Eq(x => x.Id, noteTag.Id);
-            var updateTag = Builders<NoteTag>.Update
-                .Inc(x => x.Count, 1);
-            await _noteTagRepository.Collection.UpdateManyAsync(filter, updateTag);
-
-            //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, noteTag.NoteId));
-
-            //event notification
-            await _mediator.EntityInserted(noteTag);
-        }
-
-        public virtual async Task DeleteNoteTag(NoteTag noteTag)
-        {
-            if (noteTag == null)
-                throw new ArgumentNullException("noteTag");
-
-            var updatebuilder = Builders<Note>.Update;
-            var update = updatebuilder.Pull(p => p.NoteTags, noteTag.Name);
-            await _noteRepository.Collection.UpdateOneAsync(new BsonDocument("_id", noteTag.NoteId), update);
-
-            var builder = Builders<NoteTag>.Filter;
-            var filter = builder.Eq(x => x.Id, noteTag.Id);
-            var updateTag = Builders<NoteTag>.Update
-                .Inc(x => x.Count, -1);
-            await _noteTagRepository.Collection.UpdateManyAsync(filter, updateTag);
-
-            //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, noteTag.NoteId));
-
-            //event notification
-            await _mediator.EntityDeleted(noteTag);
+            //////event notification
+            ////await _mediator.EntityInserted(notePicture);
         }
 
         /// <summary>
         /// Updates a note picture
         /// </summary>
         /// <param name="notePicture">Note picture</param>
-        public virtual async Task UpdateNotePicture(NotePicture notePicture)
+        /// <param name="noteId">Note ident</param>
+        public virtual async Task UpdateNotePicture(NotePicture notePicture, string noteId)
         {
             if (notePicture == null)
-                throw new ArgumentNullException("notePicture");
+                throw new ArgumentNullException(nameof(notePicture));
 
-            var builder = Builders<Note>.Filter;
-            var filter = builder.Eq(x => x.Id, notePicture.NoteId);
-            filter = filter & builder.ElemMatch(x => x.NotePictures, y => y.Id == notePicture.Id);
-            var update = Builders<Note>.Update
-                .Set(x => x.NotePictures.ElementAt(-1).DisplayOrder, notePicture.DisplayOrder)
-                .Set(x => x.NotePictures.ElementAt(-1).MimeType, notePicture.MimeType)
-                .Set(x => x.NotePictures.ElementAt(-1).SeoFilename, notePicture.SeoFilename)
-                .Set(x => x.NotePictures.ElementAt(-1).AltAttribute, notePicture.AltAttribute)
-                .Set(x => x.NotePictures.ElementAt(-1).TitleAttribute, notePicture.TitleAttribute);
-
-            await _noteRepository.Collection.UpdateManyAsync(filter, update);
+            await _noteRepository.UpdateToSet(noteId, x => x.NotePictures, z => z.Id, notePicture.Id, notePicture);
 
             //cache
-            await _cacheManager.RemoveAsync(string.Format(PRODUCTS_BY_ID_KEY, notePicture.NoteId));
+            await _cacheBase.RemoveByPrefix(string.Format(CacheKey.NOTES_BY_ID_KEY, noteId));
 
-            //event notification
-            await _mediator.EntityUpdated(notePicture);
+            //////event notification
+            ////await _mediator.EntityUpdated(notePicture);
         }
+        /// <summary>
+        /// Deletes a note picture
+        /// </summary>
+        /// <param name="notePicture">Note picture</param>
+        /// <param name="noteId">Note ident</param>
+        public virtual async Task DeleteNotePicture(NotePicture notePicture, string noteId)
+        {
+            if (notePicture == null)
+                throw new ArgumentNullException(nameof(notePicture));
 
+            await _noteRepository.PullFilter(noteId, x => x.NotePictures, x => x.Id, notePicture.Id);
+
+            //cache
+            await _cacheBase.RemoveByPrefix(string.Format(CacheKey.NOTES_BY_ID_KEY, noteId));
+
+            //////event notification
+            ////await _mediator.EntityDeleted(notePicture);
+        }
         #endregion
 
         #region Suggested notes
 
-        /// <summary>
-        /// Gets suggested notes for user tags
-        /// </summary>
-        /// <param name="userTagIds">User role ids</param>
-        /// <returns>Notes</returns>
-        public virtual async Task<IList<Note>> GetSuggestedNotes(string[] userTagIds)
-        {
-            return await _cacheManager.GetAsync(string.Format(PRODUCTS_CUSTOMER_TAG, string.Join(",", userTagIds)), async () =>
-            {
-                var query = from cr in _userTagNoteRepository.Table
-                            where userTagIds.Contains(cr.UserTagId)
-                            orderby cr.DisplayOrder
-                            select cr.NoteId;
+        /////// <summary>
+        /////// Gets suggested notes for user tags
+        /////// </summary>
+        /////// <param name="userTagIds">User role ids</param>
+        /////// <returns>Notes</returns>
+        ////public virtual async Task<IList<Note>> GetSuggestedNotes(string[] userTagIds)
+        ////{
+        ////    return await _cacheManager.GetAsync(string.Format(CacheKey.NOTES_CUSTOMER_TAG, string.Join(",", userTagIds)), async () =>
+        ////    {
+        ////        var query = from cr in _userTagNoteRepository.Table
+        ////                    where userTagIds.Contains(cr.UserTagId)
+        ////                    orderby cr.DisplayOrder
+        ////                    select cr.NoteId;
 
-                var noteIds = await query.ToListAsync();
+        ////        var noteIds = query.ToList();
 
-                var notes = new List<Note>();
-                var ids = await GetNotesByIds(noteIds.Distinct().ToArray());
-                foreach (var note in ids)
-                    notes.Add(note);
+        ////        var notes = new List<Note>();
+        ////        var ids = await GetNotesByIds(noteIds.Distinct().ToArray());
+        ////        foreach (var note in ids)
+        ////            notes.Add(note);
 
-                return notes;
-            });
-        }
+        ////        return notes;
+        ////    });
+        ////}
 
         #endregion
 

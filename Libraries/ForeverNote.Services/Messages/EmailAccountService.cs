@@ -178,7 +178,7 @@ namespace ForeverNote.Services.Messages
                 var query = from ea in _emailAccountRepository.Table
                             orderby ea.Id
                             select ea;
-                return query.ToListAsync();
+                return query.ToList();
             });
         }
     }

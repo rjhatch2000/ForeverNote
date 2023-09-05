@@ -1,4 +1,5 @@
 using ForeverNote.Core;
+using ForeverNote.Core.Extensions;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,6 +50,5 @@ namespace ForeverNote.Services.Common
 
             return CommonHelper.To<TPropType>(prop.Value);
         }
-
     }
 }

@@ -1,0 +1,7 @@
+Logo is thanks to CodingWithScott
+
+Bootstrap Icons
+	https://icons.getbootstrap.com/
+
+Admin LTE
+	https://github.com/ColorlibHQ/AdminLTE

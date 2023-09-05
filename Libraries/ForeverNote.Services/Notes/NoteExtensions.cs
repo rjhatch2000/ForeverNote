@@ -24,5 +24,33 @@ namespace ForeverNote.Services.Notes
             bool result = note.NoteTags.FirstOrDefault(pt => pt == noteTagName) != null;
             return result;
         }
+
+        public static IQueryable<Note> Sort(this IQueryable<Note> notes, eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
+        {
+            switch(orderBy)
+            {
+                case eNoteOrderBy.CreatedDateAscending:
+                    return notes.OrderBy(n => n.CreatedOnUtc);
+                case eNoteOrderBy.CreatedDateDescending:
+                    return notes.OrderByDescending(n => n.CreatedOnUtc);
+                case eNoteOrderBy.DisplayOrderAscending:
+                    return notes.OrderBy(n => n.DisplayOrder);
+                case eNoteOrderBy.DisplayOrderDescending:
+                    return notes.OrderByDescending(n => n.DisplayOrder);
+                case eNoteOrderBy.LastViewedOnAscending:
+                    return notes.OrderBy(n => n.LastViewedOn);
+                case eNoteOrderBy.LastViewedOnDescending:
+                    return notes.OrderByDescending(n => n.LastViewedOn);
+                case eNoteOrderBy.TitleAscending:
+                    return notes.OrderBy(n => n.Title);
+                case eNoteOrderBy.TitleDescending:
+                    return notes.OrderByDescending(n => n.Title);
+                case eNoteOrderBy.UpdatedDateAscending:
+                    return notes.OrderBy(n => n.UpdatedOnUtc);
+                case eNoteOrderBy.UpdatedDateDescending:
+                default:
+                    return notes.OrderByDescending(n => n.UpdatedOnUtc);
+            }
+        }
     }
 }

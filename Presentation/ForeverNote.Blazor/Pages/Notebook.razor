@@ -1,0 +1,89 @@
+﻿@page "/notebook/"
+@page "/notebook/{notebookId}"
+@page "/notebook/{notebookId}/{noteId}"
+
+<div class="row">
+    <div class="@NoteListOuterCss">
+        <h4>@(_notebook?.Name)</h4>
+        <button class="btn btn-secondary" @onclick="CreateNote">Create</button>
+        <div class="row">
+            <ForeverNote.Blazor.Shared.Notes.Notes
+                @ref=notes
+                notebookId=@NotebookId
+                OnNoteSelected=UpdateEditNote
+                ContainerCss=@NoteListInnerCss
+            />
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(NoteId))
+    {
+        <div class="col-md-9">
+            <ForeverNote.Blazor.Shared.Notes.NoteEditor
+                NoteId=@NoteId
+                OnUpdated="NoteUpdated"
+                OnDeleted="NoteDeleted"
+            />
+        </div>
+    }
+</div>
+
+@* TODO: The modal doesn't work... so figure it out, yeah? *@
+@* <ForeverNote.Blazor.Shared.Notes.NoteModal
+    NotebookId=NotebookId
+    OnUpdated="NoteUpdated"
+/> *@
+
+@code {
+    private ForeverNote.Blazor.Shared.Notes.Notes notes;
+    // // private ForeverNote.Blazor.Shared.Notes.NoteModal noteModal;
+
+    [Parameter]
+    public string NotebookId { get; set; }
+
+    [Parameter]
+    public string NoteId { get; set; }
+
+    private ForeverNote.Core.Domain.Notebooks.Notebook _notebook;
+
+    [Inject]
+    private Services.NotebookService _notebookService { get; set; }
+
+    [Inject]
+    private Services.NoteService _noteService { get; set; }
+
+    private string NoteListOuterCss => string.IsNullOrEmpty(NoteId) ? "col-md-12" : "col-md-3";
+
+    private string NoteListInnerCss => string.IsNullOrEmpty(NoteId) ? "col-md-3" : "col-md-12";
+
+    private async Task CreateNote(MouseEventArgs args)
+    {
+        // // noteModal.Show();
+        // var newNote = await _noteService.CreateNote(NotebookId);
+        // await notes.RefreshNotes();
+        // NoteId = newNote.Id;
+    }
+
+    private async Task NoteDeleted(string noteId)
+    {
+        NoteId = null;
+        await notes.RefreshNotes();
+    }
+
+    private async Task NoteUpdated(string noteId)
+    {
+        await notes.RefreshNotes();
+    }
+
+    private async Task UpdateEditNote(string noteId)
+    {
+        NoteId = noteId;
+    }
+
+    protected async override void OnParametersSet()
+    {
+        //var nd = new Data.NotebookData()
+        var notebooks = await _notebookService.GetNotebooks();
+        _notebook = notebooks.Where(x => x.Id == NotebookId).FirstOrDefault();
+        StateHasChanged();
+    }
+}

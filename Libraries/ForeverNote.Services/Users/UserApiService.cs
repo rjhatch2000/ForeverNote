@@ -1,8 +1,6 @@
 ﻿using ForeverNote.Core;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Users;
-using ForeverNote.Services.Events;
-using MediatR;
 using MongoDB.Driver.Linq;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,13 +12,11 @@ namespace ForeverNote.Services.Users
         #region Fields
 
         private readonly IRepository<UserApi> _userRepository;
-        private readonly IMediator _mediator;
 
         #endregion
-        public UserApiService(IRepository<UserApi> userRepository, IMediator mediator)
+        public UserApiService(IRepository<UserApi> userRepository)
         {
             _userRepository = userRepository;
-            _mediator = mediator;
         }
         
         /// <summary>
@@ -38,7 +34,7 @@ namespace ForeverNote.Services.Users
         /// <param name="id">id</param>
         public virtual Task<UserApi> GetUserByEmail(string email)
         {
-            return _userRepository.Table.Where(x => x.Email == email.ToLowerInvariant()).FirstOrDefaultAsync();
+            return Task.FromResult(_userRepository.Table.Where(x => x.Email == email.ToLowerInvariant()).FirstOrDefault());
         }
 
         /// <summary>
@@ -47,10 +43,10 @@ namespace ForeverNote.Services.Users
         /// <param name="userApi">User api</param>
         public virtual async Task InsertUserApi(UserApi userApi)
         {
-            await _userRepository.InsertAsync(userApi);
+            _ = await _userRepository.InsertAsync(userApi);
 
-            //event notification
-            await _mediator.EntityInserted(userApi);
+            //////event notification
+            ////await _mediator.EntityInserted(userApi);
         }
 
         /// <summary>
@@ -59,10 +55,10 @@ namespace ForeverNote.Services.Users
         /// <param name="userApi">User api</param>
         public virtual async Task UpdateUserApi(UserApi userApi)
         {
-            await _userRepository.UpdateAsync(userApi);
+            _ = await _userRepository.UpdateAsync(userApi);
 
-            //event notification
-            await _mediator.EntityUpdated(userApi);
+            //////event notification
+            ////await _mediator.EntityUpdated(userApi);
         }
 
         /// <summary>
@@ -71,10 +67,10 @@ namespace ForeverNote.Services.Users
         /// <param name="userApi">User api</param>
         public virtual async Task DeleteUserApi(UserApi userApi)
         {
-            await _userRepository.DeleteAsync(userApi);
+            _ = await _userRepository.DeleteAsync(userApi);
 
-            //event notification
-            await _mediator.EntityDeleted(userApi);
+            //////event notification
+            ////await _mediator.EntityDeleted(userApi);
 
         }
 

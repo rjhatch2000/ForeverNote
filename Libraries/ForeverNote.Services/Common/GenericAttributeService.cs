@@ -1,6 +1,7 @@
 using ForeverNote.Core;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Extensions;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -37,7 +38,7 @@ namespace ForeverNote.Services.Common
         /// <param name="key">Key</param>
         /// <param name="value">Value</param>
         /// <param name="storeId">Store identifier; pass "" if this attribute will be available for all stores</param>
-        public virtual async Task SaveField<TPropType>(BaseEntity entity, string key, TPropType value)
+        public virtual async Task SaveAttribute<TPropType>(BaseEntity entity, string key, TPropType value)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));
@@ -96,7 +97,7 @@ namespace ForeverNote.Services.Common
             }
         }
 
-        public virtual async Task<TPropType> GetFieldsForEntity<TPropType>(BaseEntity entity, string key)
+        public virtual async Task<TPropType> GetAttributesForEntity<TPropType>(BaseEntity entity, string key)
         {
             if (entity == null)
                 throw new ArgumentNullException(nameof(entity));

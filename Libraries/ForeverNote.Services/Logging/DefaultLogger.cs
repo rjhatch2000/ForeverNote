@@ -19,7 +19,6 @@ namespace ForeverNote.Services.Logging
         #region Fields
 
         private readonly IRepository<Log> _logRepository;
-        private readonly IWebHelper _webHelper;
         
         #endregion
         
@@ -29,12 +28,11 @@ namespace ForeverNote.Services.Logging
         /// Ctor
         /// </summary>
         /// <param name="logRepository">Log repository</param>
-        /// <param name="webHelper">Web helper</param>
-        public DefaultLogger(IRepository<Log> logRepository, 
-            IWebHelper webHelper)
+        public DefaultLogger(
+            IRepository<Log> logRepository
+        )
         {
             _logRepository = logRepository;
-            _webHelper = webHelper;
         }
 
         #endregion
@@ -66,7 +64,7 @@ namespace ForeverNote.Services.Logging
             if (log == null)
                 throw new ArgumentNullException("log");
 
-            await _logRepository.DeleteAsync(log);
+            _ = await _logRepository.DeleteAsync(log);
         }
 
         /// <summary>
@@ -74,7 +72,7 @@ namespace ForeverNote.Services.Logging
         /// </summary>
         public virtual async Task ClearLog()
         {
-            await _logRepository.Collection.DeleteManyAsync(new MongoDB.Bson.BsonDocument());
+            await _logRepository.DeleteManyAsync(x => true);
         }
 
         /// <summary>
@@ -91,26 +89,23 @@ namespace ForeverNote.Services.Logging
             string message = "", LogLevel? logLevel = null, 
             int pageIndex = 0, int pageSize = int.MaxValue)
         {
-
-            var builder = Builders<Log>.Filter;
-            var filter = builder.Where(c => true);
+            var query = from p in _logRepository.Table
+                        select p;
 
             if (fromUtc.HasValue)
-                filter = filter & builder.Where(l => fromUtc.Value <= l.CreatedOnUtc);
+                query = query.Where(l => fromUtc.Value <= l.CreatedOnUtc);
             if (toUtc.HasValue)
-                filter = filter & builder.Where(l => toUtc.Value >= l.CreatedOnUtc);
+                query = query.Where(l => toUtc.Value >= l.CreatedOnUtc);
             if (logLevel.HasValue)
             {
-                var logLevelId = (int)logLevel.Value;
-                filter = filter & builder.Where(l => logLevelId == l.LogLevelId);
+                query = query.Where(l => (int)logLevel.Value == l.LogLevelId);
             }
-            if (!String.IsNullOrEmpty(message))
-                filter = filter & builder.Where(l => l.ShortMessage.ToLower().Contains(message.ToLower()) || l.FullMessage.ToLower().Contains(message.ToLower()));
+            if (!string.IsNullOrEmpty(message))
+                query = query.Where(l => l.ShortMessage.ToLower().Contains(message.ToLower()) || l.FullMessage.ToLower().Contains(message.ToLower()));
 
-            var builderSort = Builders<Log>.Sort.Descending(x => x.CreatedOnUtc);
-            var query = _logRepository.Collection;
+            query = query.OrderByDescending(x => x.CreatedOnUtc);
 
-            var logs = await PagedList<Log>.Create(query, filter, builderSort, pageIndex, pageSize);
+            var logs = await PagedList<Log>.Create(query, pageIndex, pageSize);
 
             return logs;
         }
@@ -139,10 +134,10 @@ namespace ForeverNote.Services.Logging
                         where logIds.Contains(l.Id)
                         select l;
 
-            var logItems = await query.ToListAsync();
+            var logItems = query.ToList();
             //sort by passed identifiers
             var sortedLogItems = new List<Log>();
-            foreach (string id in logIds)
+            foreach (var id in logIds)
             {
                 var log = logItems.Find(x => x.Id == id);
                 if (log != null)
@@ -159,23 +154,24 @@ namespace ForeverNote.Services.Logging
         /// <param name="fullMessage">The full message</param>
         /// <param name="user">The user to associate log record with</param>
         /// <returns>A log item</returns>
-        public virtual async Task<Log> InsertLog(LogLevel logLevel, string shortMessage, string fullMessage = "", User user = null)
+        public virtual Task InsertLog(LogLevel logLevel, string shortMessage, string fullMessage = "", User user = null,
+            string ipAddress = default, string pageUrl = default, string referrerUrl = default)
         {
             var log = new Log
             {
                 LogLevelId = (int)logLevel,
                 ShortMessage = shortMessage,
                 FullMessage = fullMessage,
-                IpAddress = _webHelper.GetCurrentIpAddress(),
+                IpAddress = ipAddress,
                 UserId = user!=null ? user.Id : "",
-                PageUrl = _webHelper.GetThisPageUrl(true),
-                ReferrerUrl = _webHelper.GetUrlReferrer(),
+                PageUrl = pageUrl,
+                ReferrerUrl = referrerUrl,
                 CreatedOnUtc = DateTime.UtcNow
             };
 
-            await _logRepository.InsertAsync(log);
+            _ = _logRepository.InsertAsync(log);
 
-            return log;
+            return Task.CompletedTask;
         }
 
         #endregion

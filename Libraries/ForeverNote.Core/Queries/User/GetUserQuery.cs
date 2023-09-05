@@ -1,12 +1,12 @@
 ﻿using ForeverNote.Core.Domain.Users;
-using MediatR;
+////using MediatR;
 using System;
 using System.Linq;
 using System.Linq.Expressions;
 
 namespace ForeverNote.Core.Queries.Users
 {
-    public class GetUserQuery : IRequest<IQueryable<User>>
+    public class GetUserQuery ////: IRequest<IQueryable<User>>
     {
         public DateTime? CreatedFromUtc { get; set; } = null;
 

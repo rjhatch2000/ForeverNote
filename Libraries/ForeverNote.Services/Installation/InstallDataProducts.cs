@@ -12,7 +12,7 @@ namespace ForeverNote.Services.Installation
     {
         protected virtual async Task InstallNotes(string defaultUserEmail)
         {
-            var pictureService = _serviceProvider.GetRequiredService<IPictureService>();
+            ////var pictureService = _serviceProvider.GetRequiredService<IPictureService>();
             var downloadService = _serviceProvider.GetRequiredService<IDownloadService>();
 
             //default user/user
@@ -34,9 +34,8 @@ namespace ForeverNote.Services.Installation
             //TODO: Finish this...
             var noteBuildComputer = new Note
             {
-                Name = "Build your own computer",
-                ShortDescription = "Build it",
-                FullDescription = "<p>Fight back against cluttered workspaces with the stylish DELL Inspiron desktop PC, featuring powerful computing resources and a stunning 20.1-inch widescreen display with stunning XBRITE-HiColor LCD technology. The black IBM zBC12 has a built-in microphone and MOTION EYE camera with face-tracking technology that allows for easy communication with friends and family. And it has a built-in DVD burner and Sony's Movie Store software so you can create a digital entertainment library for personal viewing at your convenience. Easy to setup and even easier to use, this JS-series All-in-One includes an elegantly designed keyboard and a USB mouse.</p>",
+                Title = "Build your own computer",
+                Body = "<p>Fight back against cluttered workspaces with the stylish DELL Inspiron desktop PC, featuring powerful computing resources and a stunning 20.1-inch widescreen display with stunning XBRITE-HiColor LCD technology. The black IBM zBC12 has a built-in microphone and MOTION EYE camera with face-tracking technology that allows for easy communication with friends and family. And it has a built-in DVD burner and Sony's Movie Store software so you can create a digital entertainment library for personal viewing at your convenience. Easy to setup and even easier to use, this JS-series All-in-One includes an elegantly designed keyboard and a USB mouse.</p>",
                 ShowOnHomePage = true,
                 CreatedOnUtc = DateTime.UtcNow,
                 UpdatedOnUtc = DateTime.UtcNow,
@@ -51,7 +50,7 @@ namespace ForeverNote.Services.Installation
             };
             allNotes.Add(noteBuildComputer);
 
-            await _noteRepository.InsertAsync(noteBuildComputer);
+            _ = await _noteRepository.InsertAsync(noteBuildComputer);
 
             #endregion
 

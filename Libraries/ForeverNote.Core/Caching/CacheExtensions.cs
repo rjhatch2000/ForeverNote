@@ -1,3 +1,4 @@
+using ForeverNote.Core.Extensions;
 using System;
 using System.Threading.Tasks;
 

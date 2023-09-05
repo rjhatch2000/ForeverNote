@@ -1,0 +1,113 @@
+﻿@using Radzen;
+@using Radzen.Blazor;
+@using ForeverNote.Core.Models.Extensions;
+
+<button class="btn btn-primary" onclick="ShowDialog">Create</button>
+
+@* <div class="modal fade @showModalClass">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h4 class="modal-title">New Note</h4>
+            <button class="close" type="button" />
+        </div>
+        <div class="modal-body">
+            <input type="text" @bind=@Title class="form-control" />
+            <RadzenHtmlEditor @bind-Value=@Body style="height:400px;">
+                <RadzenHtmlEditorUndo />
+                <RadzenHtmlEditorRedo />
+                <RadzenHtmlEditorSeparator />
+                <RadzenHtmlEditorBold />
+                <RadzenHtmlEditorItalic />
+                <RadzenHtmlEditorUnderline />
+                <RadzenHtmlEditorStrikeThrough />
+                <RadzenHtmlEditorSeparator />
+                <RadzenHtmlEditorColor />
+                <RadzenHtmlEditorBackground />
+                <RadzenHtmlEditorRemoveFormat />
+            </RadzenHtmlEditor>
+        </div>
+    </div>
+    <div class="modal-footer justify-content-between">
+        <button class="btn btn-default" type="button" @onclick=Hide>Close</button>
+        <button class="btn btn-primary" type="button" @onclick=SaveTheNote>Save</button>
+    </div>
+</div>
+ *@
+<style>
+    .rz-html-editor-content {
+        color: black;
+    }
+</style>
+
+@code {
+    [Inject]
+    private Services.NoteService _noteService { get; set; }
+
+    [Inject]
+    private DialogService _dialogService { get; set; }
+
+    //TODO: Create this as a dropdown also...
+    [Parameter]
+    public string NotebookId { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnUpdated { get; set; }
+
+    private string showModalClass = "";
+
+    public void Show()
+    {
+        //TODO: Show the modal
+        showModalClass = "show";
+    }
+
+    public void Hide()
+    {
+        //TODO: Hide the modal
+        showModalClass = "";
+    }
+
+    // // [Parameter]
+    // // public EventCallback<string> OnDeleted { get; set; }
+
+    // // private ForeverNote.Core.Domain.Notes.Note note { get; set; }
+
+    private string Title { get; set; } = "Title";
+    private string Body { get; set; } = "New Note";
+
+    // // private async Task DeleteTheNote(MouseEventArgs args)
+    // // {
+    // //     await _noteService.DeleteNote(NoteId);
+    // //     await OnDeleted.InvokeAsync(NoteId);
+    // // }
+
+    private async Task SaveTheNote(MouseEventArgs args)
+    {
+        var model = new Core.Models.Notes.NoteCreateModel { Title = Title, Body = Body, NotebookId = NotebookId };
+        var note = await _noteService.CreateNote(model);
+        await OnUpdated.InvokeAsync(note.Id);
+        Hide();
+    }
+
+    // // protected async override Task OnParametersSetAsync()
+    // // {
+    // //     note = await _noteService.GetNote(NoteId);
+    // //     Title = note.Title;
+    // //     Body = note.Body;
+    // // }
+
+
+    private async Task ShowDialog()
+    {
+        var result = await _dialogService.OpenAsync("Note", ds =>
+        @<div>
+            <p Style="margin-bottom: 1rem">Confirm?</p>
+            <div class="row">
+                <div class="col-md-12">
+                    <RadzenButton Text="Ok" Click="() => ds.Close(true)" Style="margin-bottom: 10px; width: 150px" />
+                    <RadzenButton Text="Cancel" Click="() => ds.Close(false)" ButtonStyle="ButtonStyle.Secondary"  Style="margin-bottom: 10px; width: 150px"/>
+                </div>
+            </div>
+        </div>);
+    }
+}

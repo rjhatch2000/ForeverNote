@@ -1,4 +1,5 @@
 using ForeverNote.Core.Configuration;
+using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;

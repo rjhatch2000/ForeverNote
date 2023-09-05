@@ -19,7 +19,10 @@ namespace ForeverNote.Services.Messages
         private readonly IDownloadService _downloadService;
         private readonly IMimeMappingService _mimeMappingService;
 
-        public EmailSender(IDownloadService downloadService, IMimeMappingService mimeMappingService)
+        public EmailSender(
+            IDownloadService downloadService,
+            IMimeMappingService mimeMappingService
+        )
         {
             _downloadService = downloadService;
             _mimeMappingService = mimeMappingService;

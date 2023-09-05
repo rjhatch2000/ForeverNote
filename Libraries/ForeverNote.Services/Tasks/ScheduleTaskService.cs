@@ -46,7 +46,7 @@ namespace ForeverNote.Services.Tasks
         /// <returns>Task</returns>
         public virtual Task<ScheduleTask> GetTaskByType(string type)
         {
-            if (String.IsNullOrWhiteSpace(type))
+            if (string.IsNullOrWhiteSpace(type))
                 return null;
 
             var query = _taskRepository.Table;
@@ -54,7 +54,7 @@ namespace ForeverNote.Services.Tasks
             query = query.Where(st => st.Type == type);
             query = query.OrderByDescending(t => t.Id);
 
-            return query.FirstOrDefaultAsync();
+            return Task.FromResult(query.FirstOrDefault());
         }
 
         /// <summary>
@@ -64,7 +64,7 @@ namespace ForeverNote.Services.Tasks
         /// <returns>Tasks</returns>
         public virtual async Task<IList<ScheduleTask>> GetAllTasks()
         {
-            return await _taskRepository.Table.ToListAsync();
+            return _taskRepository.Table.ToList();
         }
 
         /// <summary>
@@ -88,7 +88,7 @@ namespace ForeverNote.Services.Tasks
             if (task == null)
                 throw new ArgumentNullException("task");
 
-            await _taskRepository.UpdateAsync(task);
+            _ = await _taskRepository.UpdateAsync(task);
         }
 
         /// <summary>
@@ -100,7 +100,7 @@ namespace ForeverNote.Services.Tasks
             if (task == null)
                 throw new ArgumentNullException("task");
 
-            await _taskRepository.DeleteAsync(task);
+            _ = await _taskRepository.DeleteAsync(task);
         }
     }
 }

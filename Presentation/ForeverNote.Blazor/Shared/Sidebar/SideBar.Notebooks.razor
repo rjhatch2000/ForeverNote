@@ -1,0 +1,59 @@
+﻿<li class="nav-item @NotebooksMenuCssClass">
+    @*TODO: The anchor and the icon are competing for clicks...*@
+    <a href="/notebook/" class="nav-link">
+        <i class="nav-icon fa-automobile bi-journals"></i>
+        <p>
+            Notebooks
+            <span class="right">
+                <i class="right fas fa-plus" style="z-index:0;" @onclick="() => CreateNotebook()"></i>
+                <i class="right fas fa-angle-left" style="z-index:0;" @onclick="() => ToggleNotebooksMenu()"></i>
+            </span>
+        </p>
+    </a>
+    <ul class="nav nav-treeview">
+        @if (notebooks != null)
+        {
+            @foreach (var notebook in notebooks)
+            {
+                <SideBar_Notebook
+                    Notebook=notebook
+                />
+            }
+        }
+    </ul>
+</li>
+
+<ForeverNote.Blazor.Shared.Notebooks.NotebookModal @ref=_notebookModal />
+
+@code {
+    // // [Parameter]
+    // // public ModalBackdrop ModalBackdrop { get; set; }
+
+    private IList<ForeverNote.Core.Models.Notebooks.NotebookListModel> notebooks;
+
+    private ForeverNote.Blazor.Shared.Notebooks.NotebookModal _notebookModal;
+
+    [Inject]
+    private Services.NotebookService _notebookData { get; set; }
+
+    //TODO: Make this configurable... and the default is true
+    private bool openNotebooksMenu = true;
+
+    private string? NotebooksMenuCssClass => openNotebooksMenu ? " menu-is-opening menu-open" : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        notebooks = await _notebookData.GetNotebookHierarchy();
+    }
+
+    private async Task ToggleNotebooksMenu()
+    {
+        openNotebooksMenu = !openNotebooksMenu;
+    }
+
+    private async Task CreateNotebook()
+    {
+        //TODO: Need to open the notebook modal
+        _notebookModal.Show();
+    }
+}

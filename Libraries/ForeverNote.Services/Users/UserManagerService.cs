@@ -1,13 +1,10 @@
 ﻿using ForeverNote.Core;
-using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain;
 using ForeverNote.Core.Domain.Users;
+using ForeverNote.Core.Extensions;
 using ForeverNote.Services.Localization;
 using ForeverNote.Services.Security;
-using MediatR;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Users
@@ -23,7 +20,6 @@ namespace ForeverNote.Services.Users
         ////private readonly IGroupService _groupService;
         private readonly IEncryptionService _encryptionService;
         private readonly ITranslationService _translationService;
-        private readonly IMediator _mediator;
         ////private readonly IGenericAttributeService _genericAttributeService;
         private readonly IUserHistoryPasswordService _userHistoryPasswordService;
         private readonly UserSettings _userSettings;
@@ -38,7 +34,6 @@ namespace ForeverNote.Services.Users
         /// <param name="groupService">Group service</param>
         /// <param name="encryptionService">Encryption service</param>
         /// <param name="translationService">Translation service</param>
-        /// <param name="mediator">Mediator</param>
         /// <param name="genericAttributeService">GenericAttributes service</param>
         /// <param name="userHistoryPasswordService">History password</param>
         /// <param name="userSettings">User settings</param>
@@ -47,7 +42,6 @@ namespace ForeverNote.Services.Users
             ////IGroupService groupService,
             IEncryptionService encryptionService,
             ITranslationService translationService,
-            IMediator mediator,
             ////IGenericAttributeService genericAttributeService,
             IUserHistoryPasswordService userHistoryPasswordService,
             UserSettings userSettings)
@@ -56,7 +50,6 @@ namespace ForeverNote.Services.Users
             ////_groupService = groupService;
             _encryptionService = encryptionService;
             _translationService = translationService;
-            _mediator = mediator;
             ////_genericAttributeService = genericAttributeService;
             _userHistoryPasswordService = userHistoryPasswordService;
             _userSettings = userSettings;
@@ -77,7 +70,6 @@ namespace ForeverNote.Services.Users
             };
             return oldPassword.Equals(newPwd);
         }
-
 
         /// <summary>
         /// Validate user
@@ -177,9 +169,8 @@ namespace ForeverNote.Services.Users
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
 
-            var user = await _userService.GetUserByEmail(request.Email);
-            if (user == null)
-                throw new ArgumentNullException(nameof(user));
+            var user = await _userService.GetUserByEmail(request.Email)
+                ?? throw new NotFoundException("Email");
 
             switch (request.PasswordFormat)
             {

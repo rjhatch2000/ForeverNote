@@ -64,7 +64,7 @@ namespace ForeverNote.Services.Users
         public virtual async Task<IList<UserAction>> GetUserActions()
         {
             var query = _userActionRepository.Table;
-            return await query.ToListAsync();
+            return query.ToList();
         }
 
         /// <summary>
@@ -121,7 +121,7 @@ namespace ForeverNote.Services.Users
         public virtual async Task<IList<UserActionType>> GetUserActionType()
         {
             var query = _userActionTypeRepository.Table;
-            return await query.ToListAsync();
+            return query.ToList();
         }
 
         public virtual async Task<IPagedList<UserActionHistory>> GetAllUserActionHistory(string userActionId, int pageIndex = 0, int pageSize = 2147483647)

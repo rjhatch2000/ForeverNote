@@ -1,0 +1,18 @@
+Things to check out
+
+TOML - Configuration files
+	https://toml.io/en/
+	https://github.com/toml-lang/toml/wiki
+
+Things to do...
+	[X] Add a field / property to the Notebook to allow it to be "expanded" or not... by default, it's not, but upon expanding, that is the way it is set...
+		[X] Need to save this on toggle...
+	[ ] Need to fix the modal
+		possibly check out Material UI (mui.com) | Thanks GB!
+	[ ] Need to add a way to pin a note...
+
+	Organize some better test notes, and limit them
+	Make the notes it's own container (overflow)
+
+Someday / Maybe
+	Create AdminLTE as a Blazor library thing...

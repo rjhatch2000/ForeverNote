@@ -1,7 +1,5 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Media;
-using ForeverNote.Core.Extensions;
-using MediatR;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,7 +15,6 @@ namespace ForeverNote.Services.Media
 
         private readonly IRepository<Download> _downloadRepository;
         private readonly IStoreFilesContext _storeFilesContext;
-        private readonly IMediator _mediator;
 
         #endregion
 
@@ -29,13 +26,13 @@ namespace ForeverNote.Services.Media
         /// <param name="downloadRepository">Download repository</param>
         /// <param name="storeFilesContext">Store Files Context</param>
         /// <param name="mediator">Mediator</param>
-        public DownloadService(IRepository<Download> downloadRepository,
-            IStoreFilesContext storeFilesContext,
-            IMediator mediator)
+        public DownloadService(
+            IRepository<Download> downloadRepository,
+            IStoreFilesContext storeFilesContext
+        )
         {
             _downloadRepository = downloadRepository;
             _storeFilesContext = storeFilesContext;
-            _mediator = mediator;
         }
 
         #endregion
@@ -99,9 +96,9 @@ namespace ForeverNote.Services.Media
             }
 
             download.DownloadBinary = null;
-            await _downloadRepository.InsertAsync(download);
+            _ = await _downloadRepository.InsertAsync(download);
 
-            await _mediator.EntityInserted(download);
+            ////await _mediator.EntityInserted(download);
         }
 
         /// <summary>
@@ -113,9 +110,9 @@ namespace ForeverNote.Services.Media
             if (download == null)
                 throw new ArgumentNullException(nameof(download));
 
-            await _downloadRepository.UpdateAsync(download);
+            _ = await _downloadRepository.UpdateAsync(download);
 
-            await _mediator.EntityUpdated(download);
+            ////await _mediator.EntityUpdated(download);
         }
 
         /// <summary>
@@ -127,13 +124,13 @@ namespace ForeverNote.Services.Media
             if (download == null)
                 throw new ArgumentNullException(nameof(download));
 
-            await _downloadRepository.DeleteAsync(download);
+            _ = await _downloadRepository.DeleteAsync(download);
 
             //delete from bucket
             if(!string.IsNullOrEmpty(download.DownloadObjectId))
                 await _storeFilesContext.BucketDelete(download.DownloadObjectId);
 
-            await _mediator.EntityDeleted(download);
+            ////await _mediator.EntityDeleted(download);
         }
 
         #endregion

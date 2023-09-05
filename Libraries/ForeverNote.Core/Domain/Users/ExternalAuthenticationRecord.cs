@@ -39,8 +39,5 @@ namespace ForeverNote.Core.Domain.Users
         /// Gets or sets the provider
         /// </summary>
         public string ProviderSystemName { get; set; }
-        
-       
     }
-
 }

@@ -40,12 +40,11 @@ namespace ForeverNote.Services.Messages
             if (popup == null)
                 throw new ArgumentNullException("popup");
 
-            await _popupActiveRepository.InsertAsync(popup);
+            _ = await _popupActiveRepository.InsertAsync(popup);
 
             //event notification
             await _mediator.EntityInserted(popup);
         }
-
 
         public virtual async Task<PopupActive> GetActivePopupByUserId(string userId)
         {
@@ -53,19 +52,19 @@ namespace ForeverNote.Services.Messages
                         where c.UserId == userId
                         orderby c.CreatedOnUtc
                         select c;
-            return await query.FirstOrDefaultAsync();
+            return query.FirstOrDefault();
         }
 
         public virtual async Task MovepopupToArchive(string id, string userId)
         {
-            if (String.IsNullOrEmpty(userId) || String.IsNullOrEmpty(id))
+            if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(id))
                 return;
 
             var query = from c in _popupActiveRepository.Table
                         where c.UserId == userId && c.Id == id
                         select c;
 
-            var popup = await query.FirstOrDefaultAsync();
+            var popup = query.FirstOrDefault();
             if (popup != null)
             {
                 var archiveBanner = new PopupArchive()
@@ -79,11 +78,9 @@ namespace ForeverNote.Services.Messages
                     PopupTypeId = popup.PopupTypeId,
                     Name = popup.Name,
                 };
-                await _popupArchiveRepository.InsertAsync(archiveBanner);
-                await _popupActiveRepository.DeleteAsync(popup);
+                _ = await _popupArchiveRepository.InsertAsync(archiveBanner);
+                _ = await _popupActiveRepository.DeleteAsync(popup);
             }
-
         }
-
     }
 }

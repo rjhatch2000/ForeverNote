@@ -1,15 +1,13 @@
 using ForeverNote.Core.Caching;
+using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
-using ForeverNote.Services.Events;
-using MongoDB.Bson;
+using ForeverNote.Core.Domain.Notes;
 using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MongoDB.Driver.Linq;
-using MediatR;
-using ForeverNote.Core.Domain.Notes;
 
 namespace ForeverNote.Services.Notes
 {
@@ -18,39 +16,37 @@ namespace ForeverNote.Services.Notes
     /// </summary>
     public partial class NoteTagService : INoteTagService
     {
-        #region Constants
+        ////#region Constants
 
-        /// <summary>
-        /// Key for caching
-        /// </summary>
-        /// <remarks>
-        /// </remarks>
-        private const string PRODUCTTAG_COUNT_KEY = "ForeverNote.notetag.count";
+        /////// <summary>
+        /////// Key for caching
+        /////// </summary>
+        /////// <remarks>
+        /////// </remarks>
+        ////private const string PRODUCTTAG_COUNT_KEY = "ForeverNote.notetag.count";
 
-        /// <summary>
-        /// Key for all tags
-        /// </summary>
-        private const string PRODUCTTAG_ALL_KEY = "ForeverNote.notetag.all";
+        /////// <summary>
+        /////// Key for all tags
+        /////// </summary>
+        ////private const string PRODUCTTAG_ALL_KEY = "ForeverNote.notetag.all";
 
+        /////// <summary>
+        /////// Key pattern to clear cache
+        /////// </summary>
+        ////private const string PRODUCTTAG_PATTERN_KEY = "ForeverNote.notetag.";
 
-        /// <summary>
-        /// Key pattern to clear cache
-        /// </summary>
-        private const string PRODUCTTAG_PATTERN_KEY = "ForeverNote.notetag.";
+        /////// <summary>
+        /////// Key pattern to clear cache
+        /////// </summary>        
+        ////private const string PRODUCTS_PATTERN_KEY = "ForeverNote.note.";
 
-        /// <summary>
-        /// Key pattern to clear cache
-        /// </summary>        
-        private const string PRODUCTS_PATTERN_KEY = "ForeverNote.note.";
-
-        #endregion
+        ////#endregion
 
         #region Fields
 
+        private readonly ICacheBase _cacheBase;
         private readonly IRepository<NoteTag> _noteTagRepository;
         private readonly IRepository<Note> _noteRepository;
-        private readonly ICacheManager _cacheManager;
-        private readonly IMediator _mediator;
 
         #endregion
 
@@ -62,15 +58,14 @@ namespace ForeverNote.Services.Notes
         /// <param name="noteTagRepository">Note tag repository</param>
         /// <param name="cacheManager">Cache manager</param>
         /// <param name="mediator">Mediator</param>
-        public NoteTagService(IRepository<NoteTag> noteTagRepository,
-            IRepository<Note> noteRepository,
-            ICacheManager cacheManager,
-            IMediator mediator
+        public NoteTagService(
+            ICacheBase cacheBase,
+            IRepository<NoteTag> noteTagRepository,
+            IRepository<Note> noteRepository
             )
         {
+            _cacheBase = cacheBase;
             _noteTagRepository = noteTagRepository;
-            _cacheManager = cacheManager;
-            _mediator = mediator;
             _noteRepository = noteRepository;
         }
 
@@ -94,16 +89,16 @@ namespace ForeverNote.Services.Notes
         /// <returns>Dictionary of "note tag ID : note count"</returns>
         private async Task<Dictionary<string, int>> GetNoteCount()
         {
-            string key = string.Format(PRODUCTTAG_COUNT_KEY);
-            return await _cacheManager.GetAsync(key, async () =>
+            var key = string.Format(CacheKey.NOTETAG_COUNT_KEY);
+            return await _cacheBase.GetAsync(key, async () =>
              {
                  var query = from pt in _noteTagRepository.Table
                              select pt;
 
                  var dictionary = new Dictionary<string, int>();
-                 foreach (var item in await query.ToListAsync())
+                 foreach (var item in query.ToList())
                      dictionary.Add(item.Id, item.Count);
-                 return dictionary;
+                 return await Task.FromResult(dictionary);
              });
         }
 
@@ -118,20 +113,20 @@ namespace ForeverNote.Services.Notes
         public virtual async Task DeleteNoteTag(NoteTag noteTag)
         {
             if (noteTag == null)
-                throw new ArgumentNullException("noteTag");
+                throw new ArgumentNullException(nameof(noteTag));
 
-            var builder = Builders<Note>.Update;
-            var updatefilter = builder.Pull(x => x.NoteTags, noteTag.Name);
-            await _noteRepository.Collection.UpdateManyAsync(new BsonDocument(), updatefilter);
+            //update note
+            await _noteRepository.Pull(string.Empty, x => x.NoteTags, noteTag.Name);
 
-            await _noteTagRepository.DeleteAsync(noteTag);
+            //delete tag
+            _ = await _noteTagRepository.DeleteAsync(noteTag);
 
             //cache
-            await _cacheManager.RemoveByPrefix(PRODUCTTAG_PATTERN_KEY);
-            await _cacheManager.RemoveByPrefix(PRODUCTS_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTETAG_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityDeleted(noteTag);
+            //////event notification
+            ////await _mediator.EntityDeleted(noteTag);
         }
 
         /// <summary>
@@ -140,10 +135,10 @@ namespace ForeverNote.Services.Notes
         /// <returns>Note tags</returns>
         public virtual async Task<IList<NoteTag>> GetAllNoteTags()
         {
-            return await _cacheManager.GetAsync(PRODUCTTAG_ALL_KEY, async () =>
+            return await _cacheBase.GetAsync(CacheKey.NOTETAG_ALL_KEY, async () =>
             {
                 var query = _noteTagRepository.Table;
-                return await query.ToListAsync();
+                return await Task.FromResult(query.ToList());
             });
         }
 
@@ -168,7 +163,7 @@ namespace ForeverNote.Services.Notes
                         where pt.Name == name
                         select pt;
 
-            return query.FirstOrDefaultAsync();
+            return Task.FromResult(query.FirstOrDefault());
         }
 
         /// <summary>
@@ -178,15 +173,15 @@ namespace ForeverNote.Services.Notes
         public virtual async Task InsertNoteTag(NoteTag noteTag)
         {
             if (noteTag == null)
-                throw new ArgumentNullException("noteTag");
+                throw new ArgumentNullException(nameof(noteTag));
 
-            await _noteTagRepository.InsertAsync(noteTag);
+            _ = await _noteTagRepository.InsertAsync(noteTag);
 
             //cache
-            await _cacheManager.RemoveByPrefix(PRODUCTTAG_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTETAG_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityInserted(noteTag);
+            //////event notification
+            ////await _mediator.EntityInserted(noteTag);
         }
 
         /// <summary>
@@ -196,26 +191,20 @@ namespace ForeverNote.Services.Notes
         public virtual async Task UpdateNoteTag(NoteTag noteTag)
         {
             if (noteTag == null)
-                throw new ArgumentNullException("noteTag");
+                throw new ArgumentNullException(nameof(noteTag));
 
-            var previouse = await GetNoteTagById(noteTag.Id);
+            var previous = await GetNoteTagById(noteTag.Id);
 
-            await _noteTagRepository.UpdateAsync(noteTag);
+            _ = await _noteTagRepository.UpdateAsync(noteTag);
 
-            //update name on notes
-            var filter = new BsonDocument
-            {
-                new BsonElement("NoteTags", previouse.Name)
-            };
-            var update = Builders<Note>.Update
-                .Set(x => x.NoteTags.ElementAt(-1), noteTag.Name);
-            await _noteRepository.Collection.UpdateManyAsync(filter, update);
+            //update on notes
+            await _noteRepository.UpdateToSet(x => x.NoteTags, previous.Name, noteTag.Name);
 
             //cache
-            await _cacheManager.RemoveByPrefix(PRODUCTTAG_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTETAG_PATTERN_KEY);
 
-            //event notification
-            await _mediator.EntityUpdated(noteTag);
+            //////event notification
+            ////await _mediator.EntityUpdated(noteTag);
         }
 
         /// <summary>

@@ -1,0 +1,25 @@
+﻿<Modal @ref=_modal Id="notebook-modal" Title="Create Notebook" OnSaveClick="Save">
+    <Body>
+        something something, one fine body...
+    </Body>
+</Modal>
+
+@code {
+    private Modal _modal;
+
+    public void Show()
+    {
+        _modal.Show();
+    }
+
+    public void Hide()
+    {
+        _modal.Hide();
+    }
+
+    public void Save()
+    {
+        //TODO: Add the save functionality here... then close this puppy, and bubble it up...
+        var xyz = "pdq";
+    }
+}

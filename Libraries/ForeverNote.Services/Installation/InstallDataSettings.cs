@@ -22,11 +22,11 @@ namespace ForeverNote.Services.Installation
         protected virtual async Task InstallSettings(bool installSampleData)
         {
             var _settingService = _serviceProvider.GetRequiredService<ISettingService>();
-            var _pictureService = _serviceProvider.GetRequiredService<IPictureService>();
+            ////var _pictureService = _serviceProvider.GetRequiredService<IPictureService>();
 
             var path = Path.Combine(_hostingEnvironment.WebRootPath, "logo.png");
 
-            var storePictureId = (await _pictureService.InsertPicture(File.ReadAllBytes(path), "image/png", "Logo")).Id;
+            ////var storePictureId = (await _pictureService.InsertPicture(File.ReadAllBytes(path), "image/png", "Logo")).Id;
 
             await _settingService.SaveSetting(new MenuItemSettings {               
             });
