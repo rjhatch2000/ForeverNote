@@ -12,6 +12,7 @@ namespace ForeverNote.Blazor.Services
         {
             public const string NOTEBOOKS = "ForeverNote.Blazor.NotebookData.GetNotebooks";
             public const string HIERARCHY = "ForeverNote.Blazor.NotebookData.GetNotebookHierarchy";
+            public const string SELECT_LIST = "ForeverNote.Blazor.NotebookData.GetNotebookSelectList";
         }
 
         private readonly HttpClient _httpClient;
@@ -41,7 +42,43 @@ namespace ForeverNote.Blazor.Services
             return notebooks;
         }
 
-        public async Task<IList<Core.Domain.Notebooks.Notebook>> GetNotebooks()
+        public async Task<IList<KeyValuePair<string, string>>> GetNotebookSelectList()
+        {
+            var notebooks = await _memoryCache.GetOrCreateAsync<IList<KeyValuePair<string, string>>>(
+                key: CacheKeys.SELECT_LIST,
+                factory: async (cacheEntry) =>
+                {
+                    var kvp = new List<KeyValuePair<string, string>>();
+                    var notebookHiearchy = await GetNotebookHierarchy();
+
+                    kvp.Add(new KeyValuePair<string, string>("", "{root}"));
+
+                    async Task AppendKVP(IList<NotebookListModel> currentLevelNotebooks, string prefix)
+                    {
+                        foreach (var n in currentLevelNotebooks)
+                        {
+                            kvp.Add(new KeyValuePair<string, string>(n.Id, $"{prefix}{n.Name}"));
+                            if (n.Children != null && n.Children.Count > 0)
+                            {
+                                await AppendKVP(n.Children, $"{prefix}&nbsp;&nbsp;"); //TODO: Make this "space" configurable...
+                            }
+                        }
+                    }
+
+                    await AppendKVP(notebookHiearchy, "");
+                    //foreach (var n in notebookHiearchy)
+                    //{
+                    //    kvp.Add(new KeyValuePair<string, string>(n.Id, n.Name));
+                    //}
+
+                    return kvp;
+                }
+            );
+
+            return notebooks;
+        }
+
+    public async Task<IList<Core.Domain.Notebooks.Notebook>> GetNotebooks()
         {
             var notebooks = await _memoryCache.GetOrCreateAsync<IList<Core.Domain.Notebooks.Notebook>>(
                 key: CacheKeys.NOTEBOOKS,
@@ -105,6 +142,7 @@ namespace ForeverNote.Blazor.Services
         {
             _memoryCache.Remove(CacheKeys.NOTEBOOKS);
             _memoryCache.Remove(CacheKeys.HIERARCHY);
-        }
+            _memoryCache.Remove(CacheKeys.SELECT_LIST);
+    }
     }
 }

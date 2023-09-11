@@ -1,0 +1,11 @@
+﻿<ul class="nav flex-column @CSS">
+    @ChildContent
+</ul>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string CSS { get; set; } = "";
+}

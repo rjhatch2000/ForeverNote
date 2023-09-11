@@ -1,0 +1,48 @@
+﻿<div class="form-group">
+    <label for=@Id>@GetTitle()</label>
+    <select class="form-control" id=@Id aria-describedby=@IdHelp @onchange="HandleOnChange">
+        @if (Options != null)
+        {
+            @foreach (var option in Options)
+            {
+                <option value=@option.Key selected="@(option.Key == SelectedValue)">@((MarkupString)(option.Value))</option>
+            }
+        }
+    </select>
+    @if (!string.IsNullOrEmpty(HelpText))
+    {
+        <small id=@IdHelp class="form-text text-muted">@HelpText</small>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+
+    private string IdHelp => $"{Id}Help";
+
+    [Parameter]
+    public string Title { get; set; }
+
+    private string GetTitle()
+    {
+        return Title ?? Id;
+    }
+
+    [Parameter]
+    public IList<KeyValuePair<string, string>> Options { get; set; }
+
+    [Parameter]
+    public string SelectedValue { get; set; }
+
+    private async Task HandleOnChange(ChangeEventArgs args)
+    {
+        SelectedValue = args.Value.ToString();
+
+        //TODO: Don't have this... yet...
+        // await ChildDataChanged.InvokeAsync(data);
+    }
+
+    [Parameter]
+    public string HelpText { get; set; }
+}

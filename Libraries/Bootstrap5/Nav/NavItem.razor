@@ -1,0 +1,12 @@
+﻿@* TODO: Make sure this has additional necessary properties... *@
+<li class="nav-item @CSS">
+    @ChildContent
+</li>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string CSS { get; set; }
+}

@@ -5,3 +5,6 @@ Bootstrap Icons
 
 Admin LTE
 	https://github.com/ColorlibHQ/AdminLTE
+
+Context Menu
+	https://github.com/stavroskasidis/BlazorContextMenu

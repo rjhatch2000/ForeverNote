@@ -1,0 +1,9 @@
+﻿@* TODO: Make some of these as properties... *@
+<footer class="d-flex flex-wrap justify-content-between align-items-center my-4 border-top">
+    @ChildContent
+</footer>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+}

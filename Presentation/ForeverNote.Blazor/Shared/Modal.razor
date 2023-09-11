@@ -1,4 +1,6 @@
-﻿@* TODO: Pull this into it's own generic component *@
+﻿@* TODO: This is having a hard time closing when clicking outside of the "modal" card.. it _may_ have something to do with the following comment as well
+    Is there a way we can make this at the root (IE: <body><modal /></body>), shove it into a singleton, and then make sure it closes?
+*@
 
 @* TODO: Move this CSS outside of here... ALSO... why diesn't admin lte already take care of this? HUH? *@
 <style>
@@ -15,7 +17,10 @@
                 </button>
             </div>
             <div class="modal-body">
-                @Body
+                @if (Body != null)
+                {
+                    @Body
+                }
             </div>
             <div class="modal-footer justify-content-between">
                 <button type="button" class="btn btn-default" @onclick=Hide>Close</button>

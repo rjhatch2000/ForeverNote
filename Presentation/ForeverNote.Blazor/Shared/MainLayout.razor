@@ -2,11 +2,11 @@
 
 <PageTitle>ForeverNote.Blazor</PageTitle>
 
-<div class="wrapper">
-    <TopNavBar />
-    <SideBar />
+<TopNavBar />
+<Container>
+    <FNSideBar />
 
-    <div class="content-wrapper px-3 py-4">
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 flex-shrink-0">
         @*TODO: Come back and look into this breadcrumb item...*@
 @*        <!-- Content Header (Page header) -->
         <section class="content-header">
@@ -26,16 +26,15 @@
             </div><!-- /.container-fluid -->
         </section>*@
 
-        <section class="content">
-            <div class="container-fluid">
+        @* <section class="content">
+            <div class="container-fluid"> *@
                 @Body
-            </div>
-        </section>
-    </div>
+            @* </div>
+        </section> *@
+    </main>
 
-    <Footer />
-</div>
-
+    <FNFooter />
+</Container>
 @* <ModalBackdrop @ref=_modalBackdrop /> *@
 
 @code{

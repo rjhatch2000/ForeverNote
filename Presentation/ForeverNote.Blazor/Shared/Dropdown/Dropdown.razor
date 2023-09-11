@@ -1,0 +1,31 @@
+﻿<div class="dropdown d-inline position-relative">
+    @* <i class="fas fa-pencil" style="z-index:1000;" @onclick=ToggleNotebookContextDropdown></i> *@
+    <div class="d-inline" @onclick=ToggleDropdown>
+        @DropdownToggle
+    </div>
+    <div class="dropdown-menu @CssClass @ContextMenuDropDownCssClass position-absolute top-10 end-0">
+        @DropdownItems
+    </div>
+</div>
+
+
+@code {
+    [Parameter]
+    public RenderFragment DropdownToggle { get; set; }
+
+    [Parameter]
+    public RenderFragment DropdownItems { get; set; }
+
+    [Parameter]
+    public string CssClass { get; set; }
+
+    //TODO: Need a way to toggle...
+    private async Task ToggleDropdown()
+    {
+        ContextMenuDropDownShow = !ContextMenuDropDownShow;
+    }
+    private bool ContextMenuDropDownShow = false;
+
+    private string ContextMenuDropDownCssClass => ContextMenuDropDownShow ? "show" : "";
+
+}

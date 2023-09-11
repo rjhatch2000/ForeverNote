@@ -1,0 +1,15 @@
+﻿@* TODO: Make sure this has additional necessary properties... *@
+<a class="nav-link d-flex align-items-center gap-2 @CSS" href="@Href">
+    @ChildContent
+</a>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string CSS { get; set; }
+
+    [Parameter]
+    public string Href { get; set; } = "#";
+}

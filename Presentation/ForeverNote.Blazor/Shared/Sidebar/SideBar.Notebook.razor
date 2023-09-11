@@ -1,18 +1,46 @@
 ﻿@using ForeverNote.Core.Models.Extensions;
 @using ForeverNote.Blazor.Services;
 
-<li class="nav-item @NotebookMenuCssClass">
+<NavItem CSS="@NotebookMenuCssClass">
     @* <a href="/notebook/@Notebook.Id" class="nav-link"> *@
-    <NavLink href="@($"/notebook/{Notebook.Id}")" class="nav-link">
-        <i class="bi bi-journal nav-icon"></i>
-        <p>
+    @* <i class="bi bi-journal nav-icon"></i> *@
+    <div class="w-100 d-flex justify-content-between">
+        <NavLink Href="@($"/notebook/{Notebook.Id}")" CSS="nav-link">
+            <BootstrapIcon IconName="journal" />
             @Notebook.Name (@Notebook.NoteCount)
-            @if (Notebook?.Children?.Count > 0)
-            {
-                <i class="right fas fa-angle-left" @onclick="() => ToggleNotebookMenu()"></i>
-            }
-        </p>
-    </NavLink>
+        </NavLink>
+        @* TODO: Make this so if I click it, it doesn't automatically select the notebook *@
+        <div class="float-end gap-3  my-auto pe-2">
+            @* <div class="dropdown d-inline">
+                <i class="fas fa-pencil" style="z-index:1000;" @onclick=ToggleNotebookContextDropdown></i>
+                <div class="dropdown-menu dropdown-menu-right @ContextMenuDropDownCssClass" style2="border:1px solid black;z-index:1000;opacity:.8;background-color:#454d55 ">
+                    <btn class="dropdown-item" @onclick="() => DisplayEditNotebookModal(Notebook.Id)">Edit</btn>
+                    <btn class="dropdown-item" @onclick="() => DisplayCreateNotebookModal(Notebook.Id)">Add Child Notebook</btn>
+                    <div class="dropdown-divider"></div>
+                    <btn class="dropdown-item">Add Note</btn>
+                  
+                </div>
+            </div> *@
+
+            @* @if (Notebook?.Children?.Count > 0)
+            { *@
+            <FontAwesome IconName=@ArrowCssClass CSS="@(Notebook?.Children?.Count > 0 ? "" : "invisible")" OnClick="ToggleNotebookMenu" />
+            @* <i class=" d-inline right fas fa-angle-left" style="z-index:0;" @onclick="() => ToggleNotebookMenu()"></i> *@
+            @* } *@
+
+            <ForeverNote.Blazor.Shared.Dropdown.Dropdown CssClass="dropdown-menu-end">
+                <DropdownToggle>
+                    <FontAwesome IconName="pencil" />
+                </DropdownToggle>
+                <DropdownItems>
+                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemButton OnClick="() => DisplayEditNotebookModal(Notebook.Id)" Title="Edit" />
+                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemButton OnClick="() => DisplayCreateNotebookModal(Notebook.Id)" Title="Add Child Notebook" />
+                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemDivider />
+                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemButton Title="Add Note" />
+                </DropdownItems>
+            </ForeverNote.Blazor.Shared.Dropdown.Dropdown>
+        </div>
+    </div>
     @* </a> *@
     @if (Notebook?.Children.Count > 0)
     {
@@ -21,22 +49,31 @@
             {
                 <SideBar_Notebook
                     Notebook=childNotebook
+                    OnDisplayCreateNotebook="DisplayCreateNotebookModal"
                 />
             }
         </ul>
     }
-</li>
+</NavItem>
 
 @code {
     [Inject]
     private NotebookService _notebookService { get; set; }
 
-    [ParameterAttribute]
+    [Parameter]
     public ForeverNote.Core.Models.Notebooks.NotebookListModel Notebook { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDisplayCreateNotebook { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDisplayEditNotebook { get; set; }
 
     // // private bool openNotebookMenu => Notebook.NavigationExpanded;
 
-    private string? NotebookMenuCssClass => Notebook.NavigationExpanded ? " menu-is-opening menu-open" : null;
+    private string? NotebookMenuCssClass => Notebook.NavigationExpanded ? " show" : null;
+    private string? ArrowCssClass => Notebook.NavigationExpanded ? "angle-down" : "angle-left";
+
 
     private async Task ToggleNotebookMenu()
     {
@@ -47,5 +84,16 @@
         var notebookDb = (await _notebookService.GetNotebook(Notebook.Id)).ToUpdateModel();
         notebookDb.NavigationExpanded = Notebook.NavigationExpanded;
         await _notebookService.UpdateNotebook(notebookDb);
+    }
+
+    private void DisplayCreateNotebookModal(string id)
+    {
+        OnDisplayCreateNotebook.InvokeAsync(id);
+    }
+
+    private void DisplayEditNotebookModal(string id)
+    {
+        Console.WriteLine($"Editing the notebook... {id}");
+        OnDisplayEditNotebook.InvokeAsync(id);
     }
 }

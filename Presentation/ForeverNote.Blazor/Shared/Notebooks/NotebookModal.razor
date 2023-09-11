@@ -1,14 +1,65 @@
-﻿<Modal @ref=_modal Id="notebook-modal" Title="Create Notebook" OnSaveClick="Save">
+﻿@using ForeverNote.Blazor.Services;
+@using ForeverNote.Core.Domain.Notebooks;
+@using ForeverNote.Core.Models.Extensions;
+
+<Modal @ref=_modal Id="notebook-modal" Title="@ModalTitle" OnSaveClick="Save">
     <Body>
-        something something, one fine body...
+        <ModalFormSelect @ref=_parentNotebook Id="ParentNotebook" Options=@notebooks SelectedValue=@_notebook.ParentNotebookId />
+        <ModalFormInput @ref=_name Id="Name" Type="ModalFormInput.eModalInputType.text" Value=@_notebook.Name />
+        <ModalFormTextArea @ref=_description Id="Description" Value=@_notebook.Description />
+        @* <ModalFormInput @ref=_pageSize Id="PageSize" Type="ModalFormInput.eModalInputType.text" Title="Page Size" /> *@
+        @*
+        Picture (someday / todo)
+        *@
     </Body>
 </Modal>
 
 @code {
-    private Modal _modal;
+    [Inject]
+    private NotebookService _notebookService { get; set; }
 
-    public void Show()
+    [Parameter]
+    public EventCallback<Notebook> OnNotebookCreated { get; set; }
+
+    [Parameter]
+    public EventCallback<Notebook> OnNotebookEdited { get; set; }
+
+    [Parameter]
+    public bool IsEdit { get; set; } = false;
+
+    private string ModalTitle => (IsEdit ? "Edit" : "Create") + " Notebook";
+
+    // private string selectedParentNotebookId;
+    private IList<KeyValuePair<string, string>> notebooks;
+
+    private Modal _modal;
+    private ModalFormSelect _parentNotebook;
+    private ModalFormInput _name;
+    private ModalFormTextArea _description;
+    private ModalFormInput _pageSize;
+
+    private Notebook _notebook = new Notebook();
+
+    public async Task Create(string parentNotebookId)
     {
+        this.IsEdit = false;
+        this.notebooks = await _notebookService.GetNotebookSelectList();
+
+        this._notebook = new Notebook { ParentNotebookId = parentNotebookId };
+
+        // this.selectedParentNotebookId = parentNotebookId;
+
+        _modal.Show();
+    }
+
+    public async Task Edit(string notebookId)
+    {
+        this.IsEdit = true;
+        this.notebooks = await _notebookService.GetNotebookSelectList();
+
+        this._notebook = await _notebookService.GetNotebook(notebookId);
+        // this.selectedParentNotebookId = _notebook.ParentNotebookId;
+
         _modal.Show();
     }
 
@@ -17,9 +68,32 @@
         _modal.Hide();
     }
 
-    public void Save()
+    public async Task Save()
     {
-        //TODO: Add the save functionality here... then close this puppy, and bubble it up...
-        var xyz = "pdq";
+        if (!IsEdit)
+        {
+            var notebook = await _notebookService.CreateNotebook(new Core.Models.Notebooks.NotebookCreateModel
+                {
+                    Name = _name.Value,
+                    Description = _description.Value,
+                    ParentNotebookId = _parentNotebook.SelectedValue
+                });
+            await OnNotebookCreated.InvokeAsync(notebook);
+        }
+        else
+        {
+            _notebook.Name = _name.Value;
+            _notebook.Description = _description.Value;
+            _notebook.ParentNotebookId = _parentNotebook.SelectedValue;
+            await _notebookService.UpdateNotebook(_notebook.ToUpdateModel());
+            //TODO: Finish this part out...
+            //     await _notebookService.UpdateNotebook(new Core.Models.Notebooks.NotebookUpdateModel
+            //     {
+                
+            //     })
+            await OnNotebookEdited.InvokeAsync(_notebook);
+        }
+
+        Hide();
     }
 }

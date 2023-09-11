@@ -1,11 +1,52 @@
-﻿<li class="nav-item @NotebooksMenuCssClass">
-    @*TODO: The anchor and the icon are competing for clicks...*@
+﻿@* TODO: Move this to the site.css... *@
+<style>
+    li.nav-item > ul.nav {
+        padding-left: 25px
+    }
+
+    li.nav-item > ul.nav-treeview {
+        display:none;
+    }
+
+    li.nav-item.show > ul.nav-treeview {
+        display: block;
+    }
+</style>
+
+<NavItem CSS="@NotebooksMenuCssClass">
+    <div class="w-100 d-flex justify-content-between">
+        <NavLink Href="/notebook/">
+            <BootstrapIcon IconName="journals" />
+            <div class="">
+                Notebooks
+            </div>
+        </NavLink>
+        <div class="gap-3 my-auto pe-2">
+            <FontAwesome IconName="@ArrowCssClass" CSS="pe-1" OnClick="ToggleNotebooksMenu" />
+            <FontAwesome IconName="plus" OnClick="CreateNotebook" Title="Add Notebook at root" />
+        </div>
+    </div>
+    @if (notebooks != null)
+    {
+        <Nav CSS="nav-treeview">
+            @foreach (var notebook in notebooks)
+            {
+                <SideBar_Notebook Notebook=notebook
+                                  OnDisplayCreateNotebook=CreateChildNotebook
+                                  OnDisplayEditNotebook=EditNotebook />
+            }
+        </Nav>
+    }
+</NavItem>
+@*TODO: The anchor and the icon are competing for clicks...*@
+@*
+<li class="nav-item @NotebooksMenuCssClass">
     <a href="/notebook/" class="nav-link">
         <i class="nav-icon fa-automobile bi-journals"></i>
         <p>
             Notebooks
             <span class="right">
-                <i class="right fas fa-plus" style="z-index:0;" @onclick="() => CreateNotebook()"></i>
+                <i class="right fas fa-plus" style="z-index:0;" @onclick="() => CreateNotebook()" title="Add Notebook at root"></i>
                 <i class="right fas fa-angle-left" style="z-index:0;" @onclick="() => ToggleNotebooksMenu()"></i>
             </span>
         </p>
@@ -17,13 +58,17 @@
             {
                 <SideBar_Notebook
                     Notebook=notebook
+                    OnDisplayCreateNotebook=CreateChildNotebook
+                    OnDisplayEditNotebook=EditNotebook
                 />
             }
         }
     </ul>
 </li>
-
-<ForeverNote.Blazor.Shared.Notebooks.NotebookModal @ref=_notebookModal />
+*@
+<ForeverNote.Blazor.Shared.Notebooks.NotebookModal @ref=_notebookModal
+                                                   OnNotebookCreated=NotebookUpdated
+                                                   OnNotebookEdited=NotebookUpdated />
 
 @code {
     // // [Parameter]
@@ -33,13 +78,20 @@
 
     private ForeverNote.Blazor.Shared.Notebooks.NotebookModal _notebookModal;
 
+    private async Task NotebookUpdated()
+    {
+        notebooks = await _notebookData.GetNotebookHierarchy();
+        StateHasChanged();
+    }
+
     [Inject]
     private Services.NotebookService _notebookData { get; set; }
 
     //TODO: Make this configurable... and the default is true
     private bool openNotebooksMenu = true;
 
-    private string? NotebooksMenuCssClass => openNotebooksMenu ? " menu-is-opening menu-open" : null;
+    private string? NotebooksMenuCssClass => openNotebooksMenu ? "show" : "";
+    private string? ArrowCssClass => openNotebooksMenu ? "angle-down" : "angle-left";
 
     protected override async Task OnInitializedAsync()
     {
@@ -51,9 +103,20 @@
         openNotebooksMenu = !openNotebooksMenu;
     }
 
+    private async Task CreateChildNotebook(string id)
+    {
+        await _notebookModal.Create(id);
+    }
+
+    // TODO: Child notebooks aren't being displayed
+    private async Task EditNotebook(string id)
+    {
+        await _notebookModal.Edit(id);
+    }
+
     private async Task CreateNotebook()
     {
         //TODO: Need to open the notebook modal
-        _notebookModal.Show();
+        await _notebookModal.Create("");
     }
 }
