@@ -3,6 +3,7 @@
     <textarea class="form-control" id=@Id aria-describedby=@IdHelp @oninput="HandleOnChange">
         @Value
     </textarea>
+    Value: '@Value'
     @if (!string.IsNullOrEmpty(HelpText))
     {
         <small id=@IdHelp class="form-text text-muted">@HelpText</small>
@@ -36,4 +37,10 @@
 
     [Parameter]
     public string HelpText { get; set; }
+
+    public void ClearValue()
+    {
+        Value = "";
+        StateHasChanged();
+    }
 }

@@ -4,21 +4,42 @@ TOML - Configuration files
 	https://toml.io/en/
 	https://github.com/toml-lang/toml/wiki
 
+Bugs
+	[X] All notes don't have the "IsDeleted" flag set; so none of them are showing in the notes.razor
+		NOTE: There is a "RunOnce" that I put in the services.service to execute some code; but it needs to be ran ONCE, and then commented out...
+	[ ] When Adding / Deleting a note, the notebook count needs to be updated...
+	[X] When deleting a note, it sets the "delete" flag
+	[X] On Pin/Unpin of notes, I don't want it to reflect a update change...
+
+Bootstrap
+	[ ] Add Cards
+		[ ] Notes list needs to have this
+
 Things to do...
+	[ ] Sidebar Update "Shortcuts" to "Pinned" (and update icon as well);
+		[ ] get the pinned notes
+		[ ] include the notebook breadcrumb to the list model for display...
 	[X] Add a field / property to the Notebook to allow it to be "expanded" or not... by default, it's not, but upon expanding, that is the way it is set...
 		[X] Need to save this on toggle...
 	[X] Add a Notebook w/Parent
-	[ ] Add a context menu for the Notebook navigation
+	[X] Add a context menu for the Notebook navigation
 		[X] Edit
 		[X] Add Child
-		[ ] Add Note //Soon-ish...
+		[X] Add Note //Soon-ish...
+	[ ] Add a "Delete" to a note that does a soft delete
+		[X] Note editor
+		[X] Make sure it's not displayed in public
+		[ ] Make sure it's not part of the notebook count
+		[ ] Make sure it's displayed in Trash
+			[ ] When deleting from trash, it deletes it permanently
+		[ ] Add a count to the trash can...
 	[ ] Create a light/dark toggle (idea from GB)
-	[ ] Need to fix the modal
-		possibly check out Material UI (mui.com) | Thanks GB!
-	[ ] Need to add a way to pin a note...
+	[X] Need to fix the modal
+	[X] Need to add a way to pin a note...
 
 	Organize some better test notes, and limit them
 	Make the notes it's own container (overflow)
 
 Someday / Maybe
 	Create AdminLTE as a Blazor library thing...
+	Check out Material UI (mui.com) | Thanks GB!

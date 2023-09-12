@@ -1,13 +1,12 @@
-﻿<div class="dropdown d-inline position-relative">
-    @* <i class="fas fa-pencil" style="z-index:1000;" @onclick=ToggleNotebookContextDropdown></i> *@
+﻿@* TODO: Need to make sure this is generic enough for everything *@
+<div class="dropdown d-inline position-relative">
     <div class="d-inline" @onclick=ToggleDropdown>
         @DropdownToggle
     </div>
-    <div class="dropdown-menu @CssClass @ContextMenuDropDownCssClass position-absolute top-10 end-0">
+    <div class="dropdown-menu @CssClass @ContextMenuDropDownCssClass position-absolute top-10 end-0" @onclick=ToggleDropdown>
         @DropdownItems
     </div>
 </div>
-
 
 @code {
     [Parameter]
@@ -19,7 +18,6 @@
     [Parameter]
     public string CssClass { get; set; }
 
-    //TODO: Need a way to toggle...
     private async Task ToggleDropdown()
     {
         ContextMenuDropDownShow = !ContextMenuDropDownShow;

@@ -78,7 +78,7 @@ namespace ForeverNote.Blazor.Services
             return notebooks;
         }
 
-    public async Task<IList<Core.Domain.Notebooks.Notebook>> GetNotebooks()
+        public async Task<IList<Core.Domain.Notebooks.Notebook>> GetNotebooks()
         {
             var notebooks = await _memoryCache.GetOrCreateAsync<IList<Core.Domain.Notebooks.Notebook>>(
                 key: CacheKeys.NOTEBOOKS,
@@ -111,7 +111,7 @@ namespace ForeverNote.Blazor.Services
 
             // Convert the response into a Note
             var notebook = JsonConvert.DeserializeObject<ForeverNote.Core.Domain.Notebooks.Notebook>(await newNotebookResponse.Content.ReadAsStringAsync());
-            
+
             ClearCache();
 
             // Return the note
@@ -132,7 +132,7 @@ namespace ForeverNote.Blazor.Services
             ////.GetFromJsonAsync<ForeverNote.Core.Domain.Notes.Note>(
             ////    requestUri: $"api/Note/GetNoteById/{noteId}"
             ////);
-            
+
             ClearCache();
 
             return model.ToEntity();
@@ -143,6 +143,6 @@ namespace ForeverNote.Blazor.Services
             _memoryCache.Remove(CacheKeys.NOTEBOOKS);
             _memoryCache.Remove(CacheKeys.HIERARCHY);
             _memoryCache.Remove(CacheKeys.SELECT_LIST);
-    }
+        }
     }
 }

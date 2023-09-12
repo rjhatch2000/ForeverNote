@@ -7,6 +7,13 @@
         <div class="col-md-12">
             <button class="btn btn-primary" @onclick=SaveTheNote>Save</button>
             <button class="btn btn-danger" @onclick=DeleteTheNote>Delete</button>
+            <button class="btn btn-info @PinIconCSS" CSS="" @onclick=ToggleTheNotePin>
+                <BootstrapIcon IconName="pin" />
+            </button>
+            <button class="btn btn-info @UnpinIconCSS" CSS="" @onclick=ToggleTheNotePin>
+                <BootstrapIcon IconName="pin-fill" />
+            </button>
+            Deleted: @note.IsDeleted
         </div>
     </div>
     <div class="row">
@@ -48,15 +55,25 @@
     [Parameter]
     public EventCallback<string> OnDeleted { get; set; }
 
-    private ForeverNote.Core.Domain.Notes.Note note { get; set; }
+    private string PinIconCSS => note.ShowOnHomePage ? "d-none" : "";
+    private string UnpinIconCSS => note.ShowOnHomePage ? "" : "d-none";
+
+    private ForeverNote.Core.Domain.Notes.Note note { get; set; } = new Core.Domain.Notes.Note();
 
     private string Title { get; set; } = "Title";
     private string Body { get; set; } = "New Note";
 
     private async Task DeleteTheNote(MouseEventArgs args)
     {
-        await _noteService.DeleteNote(NoteId);
+        await _noteService.SoftDeleteNote(NoteId);
         await OnDeleted.InvokeAsync(NoteId);
+    }
+
+    private async Task ToggleTheNotePin(MouseEventArgs args)
+    {
+        note.ShowOnHomePage = !note.ShowOnHomePage;
+        await _noteService.UpdateNotePinStatus(note.ToModel());
+        await OnUpdated.InvokeAsync(note.Id);
     }
 
     private async Task SaveTheNote(MouseEventArgs args)

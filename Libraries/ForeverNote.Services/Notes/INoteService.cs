@@ -62,7 +62,8 @@ namespace ForeverNote.Services.Notes
         Task<IList<Note>> GetNotesByNotebook(
             string notebookId,
             bool isRecursive = true,
-            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
+            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending,
+            bool showDeleted = false
         );
 
         /// <summary>
@@ -75,7 +76,7 @@ namespace ForeverNote.Services.Notes
         /// Updates the note
         /// </summary>
         /// <param name="note">Note</param>
-        Task UpdateNote(Note note);
+        Task UpdateNote(Note note, bool updateUpdatedOnField = true);
 
         /////// <summary>
         /////// Updates most view on the note

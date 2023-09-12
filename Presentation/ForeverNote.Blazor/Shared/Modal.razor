@@ -12,9 +12,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h4 class="modal-title">@Title</h4>
-                <button type="button" class="close" @onclick="Hide"aria-label="Close">
-                    <span aria-hidden="true">×</span>
-                </button>
+                <button type="button" class="btn-close" @onclick="Hide" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 @if (Body != null)
@@ -23,7 +21,7 @@
                 }
             </div>
             <div class="modal-footer justify-content-between">
-                <button type="button" class="btn btn-default" @onclick=Hide>Close</button>
+                <button type="button" class="btn btn-secondary" @onclick=Hide>Close</button>
                 @if (IsSaveEnabled)
                 {
                     <button type="button" class="btn btn-primary" @onclick=Save>Save changes</button>

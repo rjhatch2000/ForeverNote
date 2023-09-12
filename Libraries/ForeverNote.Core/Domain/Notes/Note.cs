@@ -22,6 +22,8 @@ namespace ForeverNote.Core.Domain.Notes
             Locales = new List<LocalizedProperty>();
         }
 
+        public bool IsDeleted { get; set; }
+
         /// <summary>
         /// Gets or sets the Notebook Id
         /// </summary>

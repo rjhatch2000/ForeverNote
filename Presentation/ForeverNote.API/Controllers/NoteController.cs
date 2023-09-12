@@ -129,6 +129,25 @@ namespace ForeverNote.API.Controllers
             return Ok(model);
         }
 
+        [SwaggerOperation(summary: "Update a Notes Pinned Status", OperationId = "UpdateNotePinStatus")]
+        [HttpPut]
+        [ProducesResponseType((int)HttpStatusCode.Forbidden)]
+        [ProducesResponseType((int)HttpStatusCode.OK)]
+        [ProducesResponseType((int)HttpStatusCode.BadRequest)]
+        [ProducesResponseType((int)HttpStatusCode.NotFound)]
+        public async Task<IActionResult> UpdateNotePinStatus([FromBody] NoteUpdateModel model)
+        {
+            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
+
+            await _noteService.UpdateNote(model.ToEntity(), false);
+
+            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
+            ////if (!note.Any()) return NotFound();
+
+            ////model = await _mediator.Send(new UpdateNoteCommand() { Model = model });
+            return Ok(model);
+        }
+
         ////[SwaggerOperation(summary: "Update entity in Note (delta)", OperationId = "UpdateNotePatch")]
         ////[HttpPatch]
         ////[ProducesResponseType((int)HttpStatusCode.Forbidden)]
@@ -147,6 +166,25 @@ namespace ForeverNote.API.Controllers
         ////    await _mediator.Send(new UpdateNoteCommand() { Model = nb });
         ////    return Ok();
         ////}
+
+        [SwaggerOperation(summary: "Soft Delete entity from Note", OperationId = "SoftDeleteNote")]
+        [HttpDelete]
+        [ProducesResponseType((int)HttpStatusCode.Forbidden)]
+        [ProducesResponseType((int)HttpStatusCode.OK)]
+        [ProducesResponseType((int)HttpStatusCode.NotFound)]
+        public async Task<IActionResult> SoftDeleteNote(string key)
+        {
+            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
+
+            var note = await _noteService.GetNoteById(key);
+            note.IsDeleted = true;
+            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
+            ////if (!note.Any()) return NotFound();
+
+            ////await _mediator.Send(new DeleteNoteCommand() { Model = note.FirstOrDefault() });
+            await _noteService.UpdateNote(note, false);
+            return Ok();
+        }
 
         [SwaggerOperation(summary: "Delete entity from Note", OperationId = "DeleteNote")]
         [HttpDelete]

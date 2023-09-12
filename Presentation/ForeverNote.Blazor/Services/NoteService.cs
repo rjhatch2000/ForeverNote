@@ -9,14 +9,16 @@ namespace ForeverNote.Blazor.Services
     public class NoteService
     {
         private readonly HttpClient _httpClient;
+        private readonly NotebookService _notebookService;
 
         public NoteService(
-            HttpClient httpClient
+            HttpClient httpClient,
+            NotebookService notebookService
         )
         {
             _httpClient = httpClient;
+            _notebookService = notebookService;
         }
-
 
         public async Task<IList<NoteCardModel>> GetNoteCards(
             string notebookId,
@@ -45,6 +47,23 @@ namespace ForeverNote.Blazor.Services
             return note;
         }
 
+        public async Task SoftDeleteNote(string noteId)
+        {
+            // Send the request, and get the response
+            var newNoteResponse = await _httpClient
+                .DeleteAsync(
+                    requestUri: $"api/Note/SoftDeleteNote?key={noteId}"
+                );
+
+            _notebookService.ClearCache();
+            //// Convert the response into a Note
+            //var note = JsonConvert.DeserializeObject<ForeverNote.Core.Domain.Notes.Note>(await newNoteResponse.Content.ReadAsStringAsync());
+
+            //// Return the note
+            //return note;
+
+        }
+
         public async Task DeleteNote(string noteId)
         {
             // Send the request, and get the response
@@ -53,6 +72,7 @@ namespace ForeverNote.Blazor.Services
                     requestUri: $"api/Note/DeleteNote?key={noteId}"
                 );
 
+            _notebookService.ClearCache();
             //// Convert the response into a Note
             //var note = JsonConvert.DeserializeObject<ForeverNote.Core.Domain.Notes.Note>(await newNoteResponse.Content.ReadAsStringAsync());
 
@@ -73,6 +93,8 @@ namespace ForeverNote.Blazor.Services
             // Convert the response into a Note
             var note = JsonConvert.DeserializeObject< ForeverNote.Core.Domain.Notes.Note>( await newNoteResponse.Content.ReadAsStringAsync());
 
+            _notebookService.ClearCache();
+         
             // Return the note
             return note;
         }
@@ -91,6 +113,24 @@ namespace ForeverNote.Blazor.Services
                 ////.GetFromJsonAsync<ForeverNote.Core.Domain.Notes.Note>(
                 ////    requestUri: $"api/Note/GetNoteById/{noteId}"
                 ////);
+
+            return model.ToEntity();
+        }
+
+        public async Task<ForeverNote.Core.Domain.Notes.Note> UpdateNotePinStatus(NoteUpdateModel model)
+        {
+            //if (string.IsNullOrEmpty(noteId))
+            //    return null;
+
+            //var req = _httpClient
+            var noteResponse = await _httpClient
+                .PutAsJsonAsync<NoteUpdateModel>(
+                    requestUri: $"api/Note/UpdateNotePinStatus",
+                    value: model
+                );
+            ////.GetFromJsonAsync<ForeverNote.Core.Domain.Notes.Note>(
+            ////    requestUri: $"api/Note/GetNoteById/{noteId}"
+            ////);
 
             return model.ToEntity();
         }

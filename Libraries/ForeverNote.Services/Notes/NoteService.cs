@@ -108,9 +108,22 @@ namespace ForeverNote.Services.Notes
             ////_noteTagRepository = noteTagRepository;
             ////_workContext = workContext;
             ////_catalogSettings = catalogSettings;
+            ///
+            //RunOnce().Wait();
         }
 
         #endregion
+
+        private async Task RunOnce()
+        {
+            ////var notes = _noteRepository.Table.ToList();
+
+            ////foreach ( Note note in notes )
+            ////{
+            ////    note.IsDeleted = false;
+            ////    await UpdateNote(note, false);
+            ////}
+        }
 
         #region Methods
 
@@ -215,7 +228,8 @@ namespace ForeverNote.Services.Notes
         public virtual async Task<IList<Note>> GetNotesByNotebook(
             string notebookId,
             bool isRecursive = true,
-            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
+            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending,
+            bool showDeleted = false
         )
         {
             var notebooks = (await _notebookService.GetAllNotebooksByParentNotebookId(notebookId, isRecursive))
@@ -230,7 +244,9 @@ namespace ForeverNote.Services.Notes
                         select p;
             */
 
-            var query = _noteRepository.Table.Where(n => notebooks.Any(x => x == n.NotebookId));
+            var query = _noteRepository.Table
+                .Where(n => notebooks.Any(x => x == n.NotebookId))
+                .Where(n => n.IsDeleted == showDeleted);
             ////var query = _noteRepository.Table.Where(n => n.NotebookId == notebookId);
 
             ////_noteRepository.Table.
@@ -261,7 +277,10 @@ namespace ForeverNote.Services.Notes
         /// Updates the note
         /// </summary>
         /// <param name="note">Note</param>
-        public virtual async Task UpdateNote(Note note)
+        public virtual async Task UpdateNote(
+            Note note,
+            bool updateUpdatedOnField = true
+        )
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
@@ -270,6 +289,7 @@ namespace ForeverNote.Services.Notes
             var builder = Builders<Note>.Filter;
             var filter = builder.Eq(x => x.Id, note.Id);
             var update = UpdateBuilder<Note>.Create()
+                .Set(x => x.IsDeleted, note.IsDeleted)
                 .Set(x => x.AdminComment, note.AdminComment)
                 .Set(x => x.AllowBackInStockSubscriptions, note.AllowBackInStockSubscriptions)
                 .Set(x => x.CreatedOnUtc, note.CreatedOnUtc)
@@ -295,7 +315,12 @@ namespace ForeverNote.Services.Notes
                 .Set(x => x.SubjectToAcl, note.SubjectToAcl)
                 .Set(x => x.UnitId, note.UnitId)
                 .Set(x => x.GenericAttributes, note.GenericAttributes)
-                .Set(x => x.UpdatedOnUtc, DateTime.UtcNow);
+                //.Set(x => x.UpdatedOnUtc, DateTime.UtcNow)
+                
+                ;
+
+            if (updateUpdatedOnField)
+                _ = update.Set(x => x.UpdatedOnUtc, DateTime.UtcNow);
 
             await _noteRepository.UpdateOneAsync(x => x.Id == note.Id, update);
 
@@ -335,7 +360,9 @@ namespace ForeverNote.Services.Notes
             //notebooks.Add(await _notebookService.GetNotebookById(notebookId));
             notebooks.Add(notebookId);
 
-            var query = _noteRepository.Table.Where(n => notebooks.Any(x => x == n.NotebookId));
+            var query = _noteRepository.Table
+                .Where(n => notebooks.Any(x => x == n.NotebookId))
+                .Where(n => !n.IsDeleted);
 
             ////category filtering
             ////if (notebookIds != null && notebookIds.Any())

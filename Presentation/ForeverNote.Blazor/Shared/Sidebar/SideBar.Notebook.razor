@@ -2,57 +2,44 @@
 @using ForeverNote.Blazor.Services;
 
 <NavItem CSS="@NotebookMenuCssClass">
-    @* <a href="/notebook/@Notebook.Id" class="nav-link"> *@
-    @* <i class="bi bi-journal nav-icon"></i> *@
     <div class="w-100 d-flex justify-content-between">
         <NavLink Href="@($"/notebook/{Notebook.Id}")" CSS="nav-link">
             <BootstrapIcon IconName="journal" />
             @Notebook.Name (@Notebook.NoteCount)
         </NavLink>
-        @* TODO: Make this so if I click it, it doesn't automatically select the notebook *@
         <div class="float-end gap-3  my-auto pe-2">
-            @* <div class="dropdown d-inline">
-                <i class="fas fa-pencil" style="z-index:1000;" @onclick=ToggleNotebookContextDropdown></i>
-                <div class="dropdown-menu dropdown-menu-right @ContextMenuDropDownCssClass" style2="border:1px solid black;z-index:1000;opacity:.8;background-color:#454d55 ">
-                    <btn class="dropdown-item" @onclick="() => DisplayEditNotebookModal(Notebook.Id)">Edit</btn>
-                    <btn class="dropdown-item" @onclick="() => DisplayCreateNotebookModal(Notebook.Id)">Add Child Notebook</btn>
-                    <div class="dropdown-divider"></div>
-                    <btn class="dropdown-item">Add Note</btn>
-                  
-                </div>
-            </div> *@
+            <FontAwesome IconName=@ArrowCssClass CSS="@ArrowCssClassInvisible" OnClick="ToggleNotebookMenu" />
 
-            @* @if (Notebook?.Children?.Count > 0)
-            { *@
-            <FontAwesome IconName=@ArrowCssClass CSS="@(Notebook?.Children?.Count > 0 ? "" : "invisible")" OnClick="ToggleNotebookMenu" />
-            @* <i class=" d-inline right fas fa-angle-left" style="z-index:0;" @onclick="() => ToggleNotebookMenu()"></i> *@
-            @* } *@
-
-            <ForeverNote.Blazor.Shared.Dropdown.Dropdown CssClass="dropdown-menu-end">
+            @* TODO: Figure out a way to collapse previously opened ones, when a new one is opened. *@
+            @* DFlux recommends a service singleton to handle all dropdown toggles to close previous ones... DFlux recommends #3 *@
+            @* https://chrissainty.com/3-ways-to-communicate-between-components-in-blazor/ *@
+            <Dropdown CssClass="dropdown-menu-end">
                 <DropdownToggle>
                     <FontAwesome IconName="pencil" />
                 </DropdownToggle>
                 <DropdownItems>
-                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemButton OnClick="() => DisplayEditNotebookModal(Notebook.Id)" Title="Edit" />
-                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemButton OnClick="() => DisplayCreateNotebookModal(Notebook.Id)" Title="Add Child Notebook" />
-                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemDivider />
-                    <ForeverNote.Blazor.Shared.Dropdown.DropdownItemButton Title="Add Note" />
+                    <DropdownItemButton OnClick="() => DisplayEditNotebookModal(Notebook.Id)" Title="Edit" />
+                    <DropdownItemButton OnClick="() => DisplayCreateNotebookModal(Notebook.Id)" Title="Add Child Notebook" />
+                    <DropdownItemDivider />
+                    <DropdownItemButton OnClick="() => DisplayCreateNoteModal(Notebook.Id)" Title="Add Note" />
                 </DropdownItems>
-            </ForeverNote.Blazor.Shared.Dropdown.Dropdown>
+            </Dropdown>
         </div>
     </div>
-    @* </a> *@
+
     @if (Notebook?.Children.Count > 0)
     {
-        <ul class="nav nav-treeview">
+        <Nav CSS="nav nav-treeview">
             @foreach (var childNotebook in Notebook.Children)
             {
                 <SideBar_Notebook
                     Notebook=childNotebook
                     OnDisplayCreateNotebook="DisplayCreateNotebookModal"
+                    OnDisplayEditNotebook=DisplayEditNotebookModal
+                    OnDisplayCreateNote="DisplayCreateNoteModal"
                 />
             }
-        </ul>
+        </Nav>
     }
 </NavItem>
 
@@ -69,10 +56,12 @@
     [Parameter]
     public EventCallback<string> OnDisplayEditNotebook { get; set; }
 
-    // // private bool openNotebookMenu => Notebook.NavigationExpanded;
+    [Parameter]
+    public EventCallback<string> OnDisplayCreateNote { get; set; }
 
     private string? NotebookMenuCssClass => Notebook.NavigationExpanded ? " show" : null;
     private string? ArrowCssClass => Notebook.NavigationExpanded ? "angle-down" : "angle-left";
+    private string? ArrowCssClassInvisible => Notebook?.Children?.Count > 0 ? "" : "invisible";
 
 
     private async Task ToggleNotebookMenu()
@@ -95,5 +84,10 @@
     {
         Console.WriteLine($"Editing the notebook... {id}");
         OnDisplayEditNotebook.InvokeAsync(id);
+    }
+
+    private void DisplayCreateNoteModal(string id)
+    {
+        OnDisplayCreateNote.InvokeAsync(id);
     }
 }

@@ -33,7 +33,8 @@
             {
                 <SideBar_Notebook Notebook=notebook
                                   OnDisplayCreateNotebook=CreateChildNotebook
-                                  OnDisplayEditNotebook=EditNotebook />
+                                  OnDisplayEditNotebook=EditNotebook
+                                  OnDisplayCreateNote=CreateNote/>
             }
         </Nav>
     }
@@ -66,10 +67,14 @@
     </ul>
 </li>
 *@
-<ForeverNote.Blazor.Shared.Notebooks.NotebookModal @ref=_notebookModal
-                                                   OnNotebookCreated=NotebookUpdated
-                                                   OnNotebookEdited=NotebookUpdated />
-
+<ForeverNote.Blazor.Shared.Notebooks.NotebookModal
+    @ref=_notebookModal
+    OnNotebookCreated=NotebookUpdated
+    OnNotebookEdited=NotebookUpdated />
+    
+<ForeverNote.Blazor.Shared.Notes.NoteModal
+    @ref=_noteModal
+    OnNoteCreated=NoteUpdated/>
 @code {
     // // [Parameter]
     // // public ModalBackdrop ModalBackdrop { get; set; }
@@ -77,8 +82,15 @@
     private IList<ForeverNote.Core.Models.Notebooks.NotebookListModel> notebooks;
 
     private ForeverNote.Blazor.Shared.Notebooks.NotebookModal _notebookModal;
+    private ForeverNote.Blazor.Shared.Notes.NoteModal _noteModal;
 
     private async Task NotebookUpdated()
+    {
+        notebooks = await _notebookData.GetNotebookHierarchy();
+        StateHasChanged();
+    }
+
+    private async Task NoteUpdated()
     {
         notebooks = await _notebookData.GetNotebookHierarchy();
         StateHasChanged();
@@ -103,12 +115,16 @@
         openNotebooksMenu = !openNotebooksMenu;
     }
 
+    private async Task CreateNote(string notebookId)
+    {
+        await _noteModal.Create(notebookId);
+    }
+
     private async Task CreateChildNotebook(string id)
     {
         await _notebookModal.Create(id);
     }
 
-    // TODO: Child notebooks aren't being displayed
     private async Task EditNotebook(string id)
     {
         await _notebookModal.Edit(id);
