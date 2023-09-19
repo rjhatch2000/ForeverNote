@@ -7,19 +7,19 @@
         <div class="col-md-12">
             <button class="btn btn-primary" @onclick=SaveTheNote>Save</button>
             <button class="btn btn-danger" @onclick=DeleteTheNote>Delete</button>
+            <button class="btn btn-warning @UndeleteCSS" @onclick=UndeleteTheNote>Undelete</button>
             <button class="btn btn-info @PinIconCSS" CSS="" @onclick=ToggleTheNotePin>
                 <BootstrapIcon IconName="pin" />
             </button>
             <button class="btn btn-info @UnpinIconCSS" CSS="" @onclick=ToggleTheNotePin>
                 <BootstrapIcon IconName="pin-fill" />
             </button>
-            Deleted: @note.IsDeleted
         </div>
     </div>
     <div class="row">
         <div class="col-md-12">
-            <input type="text" @bind=@Title class="form-control" />
-            <RadzenHtmlEditor @bind-Value=@Body style="height:400px;">
+            <input type="text" @bind=@Title class="form-control" readonly="@IsReadOnly" />
+            <RadzenHtmlEditor @bind-Value=@Body style="height:400px;" Disabled=IsReadOnly>
                 <RadzenHtmlEditorUndo />
                 <RadzenHtmlEditorRedo />
                 <RadzenHtmlEditorSeparator />
@@ -55,8 +55,15 @@
     [Parameter]
     public EventCallback<string> OnDeleted { get; set; }
 
+    [Parameter]
+    public bool IsTrash { get; set; } = false;
+
+    [Parameter]
+    public bool IsReadOnly { get; set; } = false;
+
     private string PinIconCSS => note.ShowOnHomePage ? "d-none" : "";
     private string UnpinIconCSS => note.ShowOnHomePage ? "" : "d-none";
+    private string UndeleteCSS => IsTrash ? "" : "d-none";
 
     private ForeverNote.Core.Domain.Notes.Note note { get; set; } = new Core.Domain.Notes.Note();
 
@@ -65,7 +72,21 @@
 
     private async Task DeleteTheNote(MouseEventArgs args)
     {
-        await _noteService.SoftDeleteNote(NoteId);
+        if (!IsTrash)
+            await _noteService.SoftDeleteNote(NoteId);
+        else
+            await _noteService.DeleteNote(NoteId);
+        await OnDeleted.InvokeAsync(NoteId);
+    }
+
+    private async Task UndeleteTheNote(MouseEventArgs args)
+    {
+        // if (!IsTrash)
+        //     await _noteService.SoftDeleteNote(NoteId);
+        // else
+        //     await _noteService.DeleteNote(NoteId);
+        note.IsDeleted = false;
+        await _noteService.SaveNote(note.ToModel());
         await OnDeleted.InvokeAsync(NoteId);
     }
 

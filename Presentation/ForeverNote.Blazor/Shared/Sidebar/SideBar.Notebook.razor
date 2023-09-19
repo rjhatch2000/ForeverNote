@@ -3,9 +3,9 @@
 
 <NavItem CSS="@NotebookMenuCssClass">
     <div class="w-100 d-flex justify-content-between">
-        <NavLink Href="@($"/notebook/{Notebook.Id}")" CSS="nav-link">
+        <NavLink Href="@($"/notebook/{Notebook.Id}")" CSS="nav-link text-truncate d-inline-block" Title=@Notebook.Name>
             <BootstrapIcon IconName="journal" />
-            @Notebook.Name (@Notebook.NoteCount)
+            (@Notebook.NoteCount) @Notebook.Name
         </NavLink>
         <div class="float-end gap-3  my-auto pe-2">
             <FontAwesome IconName=@ArrowCssClass CSS="@ArrowCssClassInvisible" OnClick="ToggleNotebookMenu" />

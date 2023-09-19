@@ -1,4 +1,7 @@
-﻿@* TODO: Need to make sure this is generic enough for everything *@
+﻿@inject Bootstrap5.Services.BootstrapAppState _appState;
+@implements IDisposable
+
+@* TODO: Need to make sure this is generic enough for everything *@
 <div class="dropdown d-inline position-relative">
     <div class="d-inline" @onclick=ToggleDropdown>
         @DropdownToggle
@@ -9,6 +12,20 @@
 </div>
 
 @code {
+    // [Parameter]
+    private string _internalId;// this.GetHashCode().ToString();
+
+    protected override void OnInitialized()
+    {
+        _internalId = Guid.NewGuid().ToString();
+        _appState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        _appState.OnChange -= StateHasChanged;
+    }
+
     [Parameter]
     public RenderFragment DropdownToggle { get; set; }
 
@@ -20,10 +37,18 @@
 
     private async Task ToggleDropdown()
     {
-        ContextMenuDropDownShow = !ContextMenuDropDownShow;
+        // // ContextMenuDropDownShow = !ContextMenuDropDownShow;
+        if (_appState.SelectedDropDownId == _internalId)
+            _appState.SetDropDown("");
+        else
+            _appState.SetDropDown(_internalId);
     }
-    private bool ContextMenuDropDownShow = false;
+    // // private bool ContextMenuDropDownShow = false;
 
-    private string ContextMenuDropDownCssClass => ContextMenuDropDownShow ? "show" : "";
+    private string ContextMenuDropDownCssClass => 
+        // // ContextMenuDropDownShow && 
+        _appState.SelectedDropDownId == _internalId
+            ? "show"
+            : "";
 
 }

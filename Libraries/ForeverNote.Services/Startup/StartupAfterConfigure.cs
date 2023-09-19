@@ -95,6 +95,7 @@ namespace ForeverNote.Services.Startup
             // Notes
             _ = services.AddScoped<INoteService, NoteService>();
             _ = services.AddScoped<INoteTagService, NoteTagService>();
+            _ = services.AddScoped<ITrashService, TrashService>();
 
             // Security
             _ = services.AddScoped<IEncryptionService, EncryptionService>();

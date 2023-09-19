@@ -1,0 +1,17 @@
+﻿@inject Services.TrashService _trashService;
+
+<NavItem>
+    <NavLink Href="/Trash">
+        <BootstrapIcon IconName="trash" />
+        Trash (@trashCount)
+    </NavLink>
+</NavItem>
+
+@code {
+    int trashCount = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        trashCount = await _trashService.GetCount();
+    }
+}

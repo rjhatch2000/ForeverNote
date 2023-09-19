@@ -1,4 +1,5 @@
-﻿@using ForeverNote.Blazor.Services;
+﻿@inject Bootstrap5.Services.BootstrapAppState _appState;
+@using ForeverNote.Blazor.Services;
 @using ForeverNote.Core.Domain.Notes;
 @using ForeverNote.Core.Models.Extensions;
 @using Radzen;
@@ -64,8 +65,8 @@
     [Parameter]
     public EventCallback<Note> OnNoteEdited { get; set; }
 
-    [Parameter]
-    public bool IsEdit { get; set; } = false;
+    // [Parameter]
+    private bool IsEdit { get; set; } = false;
 
     private string ModalTitle => (IsEdit ? "Edit" : "Create") + " Note";
 
@@ -81,7 +82,7 @@
 
     public async Task Create(string parentNotebookId)
     {
-        this.IsEdit = false;
+        // // this.IsEdit = false;
         this.notebooks = await _notebookService.GetNotebookSelectList();
 
         this._note = new Note { NotebookId = parentNotebookId, Title = "", Body = "" };
@@ -93,15 +94,15 @@
         _modal.Show();
     }
 
-    public async Task Edit(string noteId)
-    {
-        this.IsEdit = true;
-        this.notebooks = await _notebookService.GetNotebookSelectList();
+    // // public async Task Edit(string noteId)
+    // // {
+    // //     this.IsEdit = true;
+    // //     this.notebooks = await _notebookService.GetNotebookSelectList();
 
-        this._note = await _noteService.GetNote(noteId);
+    // //     this._note = await _noteService.GetNote(noteId);
 
-        _modal.Show();
-    }
+    // //     _modal.Show();
+    // // }
 
     public void Hide()
     {
@@ -110,8 +111,8 @@
 
     public async Task Save()
     {
-        if (!IsEdit)
-        {
+        // // if (!IsEdit)
+        // // {
             var note = await _noteService.CreateNote(new Core.Models.Notes.NoteCreateModel
                 {
                     NotebookId = _notebook.SelectedValue,
@@ -119,16 +120,16 @@
                     Body = _body.Value,
                 });
             await OnNoteCreated.InvokeAsync(note);
-        }
-        else
-        {
-            _note.Title = _title.Value;
-            _note.Body = _body.Value;
-            _note.NotebookId = _notebook.SelectedValue;
-            await _noteService.SaveNote(_note.ToModel());
+        // // }
+        // // else
+        // // {
+        // //     _note.Title = _title.Value;
+        // //     _note.Body = _body.Value;
+        // //     _note.NotebookId = _notebook.SelectedValue;
+        // //     await _noteService.SaveNote(_note.ToModel());
 
-            await OnNoteEdited.InvokeAsync(_note);
-        }
+        // //     await OnNoteEdited.InvokeAsync(_note);
+        // // }
 
         Hide();
     }

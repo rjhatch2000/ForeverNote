@@ -23,6 +23,8 @@ namespace ForeverNote.Core.Models.Notes
         /// </summary>
         public string Body { get; set; }
 
+        public bool IsDeleted { get; set; }
+
         /// <summary>
         /// Gets or sets the admin comment
         /// </summary>

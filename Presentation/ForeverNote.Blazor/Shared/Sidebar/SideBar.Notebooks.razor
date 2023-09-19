@@ -1,4 +1,8 @@
-﻿@* TODO: Move this to the site.css... *@
+﻿@* @inject Services.NotebookService _notebookService; *@
+@inject Services.AppState _appState;
+@implements IDisposable
+
+@* TODO: Move this to the site.css... *@
 <style>
     li.nav-item > ul.nav {
         padding-left: 25px
@@ -15,7 +19,7 @@
 
 <NavItem CSS="@NotebooksMenuCssClass">
     <div class="w-100 d-flex justify-content-between">
-        <NavLink Href="/notebook/">
+        <NavLink Href="/notebook/" CSS="d-flex align-items-center nav-link">
             <BootstrapIcon IconName="journals" />
             <div class="">
                 Notebooks
@@ -26,10 +30,10 @@
             <FontAwesome IconName="plus" OnClick="CreateNotebook" Title="Add Notebook at root" />
         </div>
     </div>
-    @if (notebooks != null)
+    @if (_appState.NotebookHierarchy != null)
     {
         <Nav CSS="nav-treeview">
-            @foreach (var notebook in notebooks)
+            @foreach (var notebook in _appState.NotebookHierarchy)
             {
                 <SideBar_Notebook Notebook=notebook
                                   OnDisplayCreateNotebook=CreateChildNotebook
@@ -39,34 +43,7 @@
         </Nav>
     }
 </NavItem>
-@*TODO: The anchor and the icon are competing for clicks...*@
-@*
-<li class="nav-item @NotebooksMenuCssClass">
-    <a href="/notebook/" class="nav-link">
-        <i class="nav-icon fa-automobile bi-journals"></i>
-        <p>
-            Notebooks
-            <span class="right">
-                <i class="right fas fa-plus" style="z-index:0;" @onclick="() => CreateNotebook()" title="Add Notebook at root"></i>
-                <i class="right fas fa-angle-left" style="z-index:0;" @onclick="() => ToggleNotebooksMenu()"></i>
-            </span>
-        </p>
-    </a>
-    <ul class="nav nav-treeview">
-        @if (notebooks != null)
-        {
-            @foreach (var notebook in notebooks)
-            {
-                <SideBar_Notebook
-                    Notebook=notebook
-                    OnDisplayCreateNotebook=CreateChildNotebook
-                    OnDisplayEditNotebook=EditNotebook
-                />
-            }
-        }
-    </ul>
-</li>
-*@
+
 <ForeverNote.Blazor.Shared.Notebooks.NotebookModal
     @ref=_notebookModal
     OnNotebookCreated=NotebookUpdated
@@ -74,30 +51,49 @@
     
 <ForeverNote.Blazor.Shared.Notes.NoteModal
     @ref=_noteModal
-    OnNoteCreated=NoteUpdated/>
+    OnNoteCreated=NoteCreated/>
+
 @code {
+
+    // // protected override void OnInitialized()
+    // // {
+    // //     // _internalId = Guid.NewGuid().ToString();
+    // //     _appState.OnNotebooksChanged += StateHasChanged;
+    // // }
+
+    // // public void Dispose()
+    // // {
+    // //     _appState.OnNotebooksChanged -= StateHasChanged;
+    // // }
+
     // // [Parameter]
     // // public ModalBackdrop ModalBackdrop { get; set; }
 
-    private IList<ForeverNote.Core.Models.Notebooks.NotebookListModel> notebooks;
+    // // private IList<ForeverNote.Core.Models.Notebooks.NotebookListModel> notebooks;
 
     private ForeverNote.Blazor.Shared.Notebooks.NotebookModal _notebookModal;
     private ForeverNote.Blazor.Shared.Notes.NoteModal _noteModal;
 
     private async Task NotebookUpdated()
     {
-        notebooks = await _notebookData.GetNotebookHierarchy();
-        StateHasChanged();
+        // // _appState.SetUpdateNotebooks(true);
+        await _appState.UpdateNotebooksAsync();
+        // // notebooks = await _notebookService.GetNotebookHierarchy();
+        // StateHasChanged();
     }
 
-    private async Task NoteUpdated()
+    private async Task NoteCreated()
     {
-        notebooks = await _notebookData.GetNotebookHierarchy();
-        StateHasChanged();
+        await _appState.UpdateNotebooksAsync();
+        // // _appState.SetUpdateNotebooks(true);
+        // // _notebookService.ClearCache();
+        // // notebooks = await _notebookService.GetNotebookHierarchy();
+
+        // // StateHasChanged();
     }
 
-    [Inject]
-    private Services.NotebookService _notebookData { get; set; }
+    // [Inject]
+    // private Services.NotebookService _notebookService { get; set; }
 
     //TODO: Make this configurable... and the default is true
     private bool openNotebooksMenu = true;
@@ -107,7 +103,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        notebooks = await _notebookData.GetNotebookHierarchy();
+        // // notebooks = await _notebookService.GetNotebookHierarchy();
+        await _appState.UpdateNotebooksAsync();
+        _appState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        _appState.OnChange -= StateHasChanged;
     }
 
     private async Task ToggleNotebooksMenu()
@@ -132,7 +135,6 @@
 
     private async Task CreateNotebook()
     {
-        //TODO: Need to open the notebook modal
         await _notebookModal.Create("");
     }
 }

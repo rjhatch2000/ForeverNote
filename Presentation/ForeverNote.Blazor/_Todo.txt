@@ -7,13 +7,34 @@ TOML - Configuration files
 Bugs
 	[X] All notes don't have the "IsDeleted" flag set; so none of them are showing in the notes.razor
 		NOTE: There is a "RunOnce" that I put in the services.service to execute some code; but it needs to be ran ONCE, and then commented out...
+	[ ] Notes - Create Modal has previous note.body;
+		Reproduce steps:
+			In a notebook, click the Create button, and add a note
+			Click the create button again. The Title is cleared, but the body still contains the 1st body
 	[ ] When Adding / Deleting a note, the notebook count needs to be updated...
+		[ ] I think this is a good place to use the AppState (like Dflux recommended)
+		[ ] Notes. When clicking "Add Note" from notebooks dropdown, the count next to notebook updates, but the notes list does not...
+		[ ] Notes: When clicking "Create" button above note list (when in notebook view), the list updates, but the notebook count does not...
 	[X] When deleting a note, it sets the "delete" flag
 	[X] On Pin/Unpin of notes, I don't want it to reflect a update change...
+	[X] Sidebar Notebooks; Move note count to left
+	[x] Sidebar Notebooks; Have it so that the text "disappears" so it doesn't wrap. make sure it doesn't push the icons. Example is the Electronics123 category (Inbox / Shopping / Department / Target / Electronics123)
+		[ ] New problem... the icons on the right are pushing now...
 
 Bootstrap
 	[ ] Add Cards
 		[ ] Notes list needs to have this
+
+MVP
+	[X] Sidebar Trash
+	[X] Trash Note List
+		[X] Hard Delete
+		[X] Readonly
+		[X] Undelete
+	[ ] Add ability to add Images... THIS might be the very next thing to a mostly MVP item, as I can then keep track of my bugs / items within there!!!
+	[ ] Ability to have "RunOnce"; using reflection / interface, it can call the Invoke, which will allow it to run...
+	[ ] JWT / API authentication
+	[ ] Find a good .razor code organization, and implement it... WHILE THE CODE IS STILL NOT HUGE!!!
 
 Things to do...
 	[ ] Sidebar Update "Shortcuts" to "Pinned" (and update icon as well);
@@ -26,20 +47,20 @@ Things to do...
 		[X] Edit
 		[X] Add Child
 		[X] Add Note //Soon-ish...
-	[ ] Add a "Delete" to a note that does a soft delete
+	[X] Add a "Delete" to a note that does a soft delete
 		[X] Note editor
 		[X] Make sure it's not displayed in public
-		[ ] Make sure it's not part of the notebook count
-		[ ] Make sure it's displayed in Trash
-			[ ] When deleting from trash, it deletes it permanently
-		[ ] Add a count to the trash can...
+		[X] Make sure it's not part of the notebook count
+		[X] Make sure it's displayed in Trash
+			[X] When deleting from trash, it deletes it permanently
+		[X] Add a count to the trash can...
 	[ ] Create a light/dark toggle (idea from GB)
 	[X] Need to fix the modal
 	[X] Need to add a way to pin a note...
+	[ ] Have ability to Delete a notebook (add to drop down); if there are notes in there, have a modal display to either mass move the notes, or (soft) delete them
 
 	Organize some better test notes, and limit them
 	Make the notes it's own container (overflow)
 
 Someday / Maybe
-	Create AdminLTE as a Blazor library thing...
 	Check out Material UI (mui.com) | Thanks GB!

@@ -29,25 +29,38 @@ namespace ForeverNote.Blazor.Services
 
         public async Task<IList<Core.Models.Notebooks.NotebookListModel>> GetNotebookHierarchy()
         {
-            var notebooks = await _memoryCache.GetOrCreateAsync<IList<Core.Models.Notebooks.NotebookListModel>>(
-                key: CacheKeys.HIERARCHY,
-                factory: async (cacheEntry) =>
-                {
-                    var notebooks = await _httpClient.GetFromJsonAsync<Core.Models.Notebooks.NotebookListModel[]>("api/Notebook/GetNotebookHierarchy");
+            ////var notebooks = await _memoryCache.GetOrCreateAsync<IList<Core.Models.Notebooks.NotebookListModel>>(
+            ////    key: CacheKeys.HIERARCHY,
+            ////    factory: async (cacheEntry) =>
+            ////    {
+            ///
+            try
+            {
+                Console.WriteLine("ATTN: Getting the notebook hierarchy...");
+                var msg = await _httpClient.GetAsync("api/Notebook/GetNotebookHierarchy");
+                Console.WriteLine("ATTN: Got the notebook hierarchy...");
+                var msg2 = "";
+            }
+            catch(Exception e)
+            {
+                Console.WriteLine("ATTN: Error getting the notebook hierarchy...");
+                Console.WriteLine(e.Message);
+            }
+            var notebooks = await _httpClient.GetFromJsonAsync<Core.Models.Notebooks.NotebookListModel[]>("api/Notebook/GetNotebookHierarchy");
 
                     return notebooks.ToList();
-                }
-            );
+            ////    }
+            ////);
 
-            return notebooks;
+            ////return notebooks;
         }
 
         public async Task<IList<KeyValuePair<string, string>>> GetNotebookSelectList()
         {
-            var notebooks = await _memoryCache.GetOrCreateAsync<IList<KeyValuePair<string, string>>>(
-                key: CacheKeys.SELECT_LIST,
-                factory: async (cacheEntry) =>
-                {
+            ////var notebooks = await _memoryCache.GetOrCreateAsync<IList<KeyValuePair<string, string>>>(
+            ////    key: CacheKeys.SELECT_LIST,
+            ////    factory: async (cacheEntry) =>
+            ////    {
                     var kvp = new List<KeyValuePair<string, string>>();
                     var notebookHiearchy = await GetNotebookHierarchy();
 
@@ -72,25 +85,25 @@ namespace ForeverNote.Blazor.Services
                     //}
 
                     return kvp;
-                }
-            );
+            ////    }
+            ////);
 
-            return notebooks;
+            ////return notebooks;
         }
 
         public async Task<IList<Core.Domain.Notebooks.Notebook>> GetNotebooks()
         {
-            var notebooks = await _memoryCache.GetOrCreateAsync<IList<Core.Domain.Notebooks.Notebook>>(
-                key: CacheKeys.NOTEBOOKS,
-                factory: async (cacheEntry) =>
-                {
+            ////var notebooks = await _memoryCache.GetOrCreateAsync<IList<Core.Domain.Notebooks.Notebook>>(
+            ////    key: CacheKeys.NOTEBOOKS,
+            ////    factory: async (cacheEntry) =>
+            ////    {
                     var notebooks = await _httpClient.GetFromJsonAsync<Core.Domain.Notebooks.Notebook[]>("api/Notebook/GetNotebooks");
 
                     return notebooks.ToList();
-                }
-            );
+            ////    }
+            ////);
 
-            return notebooks;
+            ////return notebooks;
         }
 
         public async Task<Core.Domain.Notebooks.Notebook> GetNotebook(string notebookId)

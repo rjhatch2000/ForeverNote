@@ -1,5 +1,6 @@
 ﻿@* TODO: Make sure this has additional necessary properties... *@
-<a class="nav-link d-flex align-items-center gap-2 @CSS" href="@Href">
+@* Removed: "d-flex align-items-center" from class *@
+<a class="nav-link gap-2 @CSS" href="@Href" title="@Title">
     @ChildContent
 </a>
 
@@ -12,4 +13,7 @@
 
     [Parameter]
     public string Href { get; set; } = "#";
+
+    [Parameter]
+    public string Title { get; set; } = "";
 }

@@ -1,0 +1,88 @@
+﻿@page "/Trash"
+@* TODO: Will need to figure out how to set the noteId in the URL *@
+@* @page "/Trash/{noteId}" *@
+
+@* @using ForeverNote.Core.Domain.Notes; *@
+@* @inject Services.NotebookService _notebookService
+@inject Services.NoteService _noteService
+@inject Services.TrashService _trashService *@
+
+<div class="row">
+    <div class="@NoteListOuterCss">
+        <h4>Trash</h4>
+        <div class="row">
+            <ForeverNote.Blazor.Shared.Notes.Notes
+                @ref=notes
+                IsTrash=true
+                OnNoteSelected=SelectNoteCard
+                ContainerCss=@NoteListInnerCss
+            />
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(NoteId))
+    {
+        <div class="col-md-9">
+            @* TODO: NoteEditor should have a property to "Undelete" as well... *@
+            @* TODO: NoteEditor should have a property for "ReadOnly"... *@
+            @* Removed: OnUpdated="NoteUpdated" *@
+            <ForeverNote.Blazor.Shared.Notes.NoteEditor
+                NoteId=@NoteId
+                OnDeleted="NoteDeleted"
+                IsTrash=true
+                IsReadOnly=true
+            />
+        </div>
+    }
+</div>
+
+@code {
+    private ForeverNote.Blazor.Shared.Notes.Notes notes;
+
+    // [Parameter]
+    // public string NotebookId { get; set; }
+
+    // [Parameter]
+    public string NoteId { get; set; }
+
+    private string NoteListOuterCss => "col-md-3"; //TODO: string.IsNullOrEmpty(NoteId) ? "col-md-12" : "col-md-3";
+
+    private string NoteListInnerCss => "col-md-12"; //TODO: string.IsNullOrEmpty(NoteId) ? "col-md-3" : "col-md-12";
+
+    // private async Task CreateNote(MouseEventArgs args)
+    // {
+    //     await _noteModal.Create(NotebookId);
+    //     // // noteModal.Show();
+    //     // var newNote = await _noteService.CreateNote(NotebookId);
+    //     // await notes.RefreshNotes();
+    //     // NoteId = newNote.Id;
+    // }
+
+    private async Task NoteDeleted(string noteId)
+    {
+        NoteId = null;
+        await notes.RefreshNotes();
+    }
+
+    // private async Task NoteCreated(Note note)
+    // {
+    //     await notes.RefreshNotes();
+    // }
+
+    // private async Task NoteUpdated(string noteId)
+    // {
+    //     await notes.RefreshNotes();
+    // }
+
+    private async Task SelectNoteCard(string noteId)
+    {
+        NoteId = noteId;
+    }
+
+    // protected async override void OnParametersSet()
+    // {
+    //     // //var nd = new Data.NotebookData()
+    //     // // var notebooks = await _notebookService.GetNotebooks();
+    //     // // _notebook = notebooks.Where(x => x.Id == NotebookId).FirstOrDefault();
+    //     // StateHasChanged();
+    // }
+}

@@ -1,6 +1,9 @@
 ﻿@using ForeverNote.Core.Models.Notes;
 @using ForeverNote.Services.Notes;
 
+@inject Services.NoteService _noteService;
+@inject Services.TrashService _trashService;
+
 @foreach (var note in notes)
 {
     <div class="@ContainerCss">
@@ -14,8 +17,8 @@
 
 @code {
 
-    [Inject]
-    private Services.NoteService _noteService { get; set; }
+    [Parameter]
+    public bool IsTrash { get; set; } = false;
 
     [Parameter]
     public string NotebookId { get; set; }
@@ -28,6 +31,9 @@
 
     private async Task<IList<NoteCardModel>> GetNotes()
     {
+        if (IsTrash)
+            return await _trashService.GetNoteCards();
+
         return await _noteService.GetNoteCards(
             notebookId: NotebookId,
             isRecursive: true, //TODO: Make this a setting based on the notebook... overridden by the customer preferences...
