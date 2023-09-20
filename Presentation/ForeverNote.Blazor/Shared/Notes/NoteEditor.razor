@@ -1,6 +1,8 @@
 ﻿@using Radzen;
 @using Radzen.Blazor;
 @using ForeverNote.Core.Models.Extensions;
+@using ForeverNote.Blazor.Services;
+@inject NoteWrapper _noteWrapper
 
 <div class="col-md-12">
     <div class="row">
@@ -43,9 +45,6 @@
 </style>
 
 @code {
-    [Inject]
-    private Services.NoteService _noteService { get; set; }
-
     [Parameter]
     public string NoteId { get; set; }
 
@@ -73,27 +72,23 @@
     private async Task DeleteTheNote(MouseEventArgs args)
     {
         if (!IsTrash)
-            await _noteService.SoftDeleteNote(NoteId);
+            await _noteWrapper.SoftDeleteNote(NoteId);
         else
-            await _noteService.DeleteNote(NoteId);
+            await _noteWrapper.DeleteNote(NoteId);
         await OnDeleted.InvokeAsync(NoteId);
     }
 
     private async Task UndeleteTheNote(MouseEventArgs args)
     {
-        // if (!IsTrash)
-        //     await _noteService.SoftDeleteNote(NoteId);
-        // else
-        //     await _noteService.DeleteNote(NoteId);
         note.IsDeleted = false;
-        await _noteService.SaveNote(note.ToModel());
+        await _noteWrapper.SaveNote(note);
         await OnDeleted.InvokeAsync(NoteId);
     }
 
     private async Task ToggleTheNotePin(MouseEventArgs args)
     {
         note.ShowOnHomePage = !note.ShowOnHomePage;
-        await _noteService.UpdateNotePinStatus(note.ToModel());
+        await _noteWrapper.SaveNote(note, updateUpdatedOnField: false);
         await OnUpdated.InvokeAsync(note.Id);
     }
 
@@ -101,13 +96,13 @@
     {
         note.Title = Title;
         note.Body = Body;
-        await _noteService.SaveNote(note.ToModel());
+        await _noteWrapper.SaveNote(note);
         await OnUpdated.InvokeAsync(note.Id);
     }
 
     protected async override Task OnParametersSetAsync()
     {
-        note = await _noteService.GetNote(NoteId);
+        note = await _noteWrapper.GetNote(NoteId);
         Title = note.Title;
         Body = note.Body;
     }

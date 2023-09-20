@@ -7,7 +7,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Services\DataHolder.cs" />
+    <Compile Remove="Services\**" />
+    <Content Remove="Services\**" />
+    <EmbeddedResource Remove="Services\**" />
+    <None Remove="Services\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Services\AppState.cs" />
+    <Compile Include="Services\NotebookWrapper.cs" />
+    <Compile Include="Services\NoteWrapper.cs" />
+    <Compile Include="Services\TrashWrapper.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -18,6 +28,7 @@
     <ProjectReference Include="..\..\Libraries\Bootstrap5\Bootstrap5.csproj" />
     <ProjectReference Include="..\..\Libraries\ForeverNote.Core\ForeverNote.Core.csproj" />
     <ProjectReference Include="..\..\Libraries\ForeverNote.Services\ForeverNote.Services.csproj" />
+    <ProjectReference Include="..\ForeverNote.API\ForeverNote.API.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,5 @@
-﻿<div class="col-md-12">
+﻿@using ForeverNote.Core.Models.Notes;
+<div class="col-md-12">
     <div class="card card-primary @GetCardCss" @onclick=HandleNoteCardSelected>
         <div class="card-header">
             @Note?.Title
@@ -11,10 +12,10 @@
 
 @code {
     [Parameter]
-    public ForeverNote.Core.Models.Notes.NoteCardModel Note { get; set; }
+    public NoteCardModel Note { get; set; }
 
     [Parameter]
-    public EventCallback<ForeverNote.Core.Models.Notes.NoteCardModel> OnNoteCardSelected { get; set; }
+    public EventCallback<NoteCardModel> OnNoteCardSelected { get; set; }
 
     [Parameter]
     public bool IsSelected { get; set; }

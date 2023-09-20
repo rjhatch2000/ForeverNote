@@ -31,6 +31,7 @@
         </div>
     </div>
     @if (_appState.NotebookHierarchy != null)
+    @* @if (notebooks != null) *@
     {
         <Nav CSS="nav-treeview">
             @foreach (var notebook in _appState.NotebookHierarchy)
@@ -77,23 +78,20 @@
     private async Task NotebookUpdated()
     {
         // // _appState.SetUpdateNotebooks(true);
-        await _appState.UpdateNotebooksAsync();
+        await _appState.UpdateNotebooksAsync(false);
         // // notebooks = await _notebookService.GetNotebookHierarchy();
         // StateHasChanged();
     }
 
     private async Task NoteCreated()
     {
-        await _appState.UpdateNotebooksAsync();
+        await _appState.UpdateNotebooksAsync(false);
         // // _appState.SetUpdateNotebooks(true);
         // // _notebookService.ClearCache();
         // // notebooks = await _notebookService.GetNotebookHierarchy();
 
         // // StateHasChanged();
     }
-
-    // [Inject]
-    // private Services.NotebookService _notebookService { get; set; }
 
     //TODO: Make this configurable... and the default is true
     private bool openNotebooksMenu = true;
@@ -103,8 +101,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // // notebooks = await _notebookService.GetNotebookHierarchy();
-        await _appState.UpdateNotebooksAsync();
+        // notebooks = await _notebookService.GetNotebookHierarchy();
+        await _appState.UpdateNotebooksAsync(true);
         _appState.OnChange += StateHasChanged;
     }
 

@@ -46,10 +46,10 @@
     private ForeverNote.Core.Domain.Notebooks.Notebook _notebook;
 
     [Inject]
-    private Services.NotebookService _notebookService { get; set; }
+    private Services.NotebookWrapper _notebookService { get; set; }
 
     [Inject]
-    private Services.NoteService _noteService { get; set; }
+    private Services.NoteWrapper _noteService { get; set; }
 
     private string NoteListOuterCss => "col-md-3"; //TODO: string.IsNullOrEmpty(NoteId) ? "col-md-12" : "col-md-3";
 
@@ -85,7 +85,8 @@
         NoteId = noteId;
     }
 
-    protected async override void OnParametersSet()
+    // // protected async override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         //var nd = new Data.NotebookData()
         var notebooks = await _notebookService.GetNotebooks();

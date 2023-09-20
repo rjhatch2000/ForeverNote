@@ -1,8 +1,8 @@
 ﻿@using ForeverNote.Core.Models.Notes;
 @using ForeverNote.Services.Notes;
 
-@inject Services.NoteService _noteService;
-@inject Services.TrashService _trashService;
+@inject Services.NoteWrapper _noteService;
+@inject Services.TrashWrapper _trashService;
 
 @foreach (var note in notes)
 {

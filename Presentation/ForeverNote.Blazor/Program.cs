@@ -1,4 +1,7 @@
+using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.Blazor.Services;
+
+using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,29 +11,48 @@ builder.Services.AddServerSideBlazor();
 builder.Services.AddMemoryCache();
 ////builder.Services.AddSingleton<DataHolder>();
 
+//BEGIN GN
+//add configuration
+builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
+
+builder.Services.AddMediator();
+
+builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
+{
+    _ = config.SetBasePath(hostingContext.HostingEnvironment.ContentRootPath);
+    _ = config.AddJsonFile("App_Data/appsettings.json", optional: false, reloadOnChange: true);
+    _ = config.AddEnvironmentVariables();
+    if (args != null)
+    {
+        _ = config.AddCommandLine(args);
+        var settings = config.Build();
+        var appsettings = settings["appsettings"];
+        var param = settings["Directory"];
+        if (!string.IsNullOrEmpty(appsettings) && !string.IsNullOrEmpty(param))
+            _ = config.AddJsonFile($"App_Data/{param}/appsettings.json", optional: false, reloadOnChange: true);
+    }
+});
+
+//////create logger
+////Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(builder.Configuration).CreateLogger();
+
+//add services
+ForeverNote.Core.Infrastructure.StartupBase.ConfigureServices(builder.Services, builder.Configuration);
+
+//END GN
+
+// begin API Service DI
+builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
+// end API
+
+// begin blazor services
 builder.Services.AddScoped<Bootstrap5.Services.BootstrapAppState>();
-builder.Services.AddScoped<AppState>();
 
-builder.Services.AddScoped<NotebookService>();
-builder.Services.AddHttpClient<NotebookService>(client =>
-{
-    //TODO: Make this configurable
-    client.BaseAddress = new Uri("https://localhost:7110/");
-});
-
-builder.Services.AddScoped<NoteService>();
-builder.Services.AddHttpClient<NoteService>(client =>
-{
-    //TODO: Make this configurable
-    client.BaseAddress = new Uri("https://localhost:7110/");
-});
-
-builder.Services.AddScoped<TrashService>();
-builder.Services.AddHttpClient<TrashService>(client =>
-{
-    //TODO: Make this configurable
-    client.BaseAddress = new Uri("https://localhost:7110/");
-});
+builder.Services.AddScoped<NotebookWrapper>();
+builder.Services.AddScoped<NoteWrapper>();
+builder.Services.AddScoped<TrashWrapper>();
+builder.Services.AddScoped<AppState>(); //TODO: Make singleton?
+// end blazor services
 
 var app = builder.Build();
 

@@ -1,5 +1,7 @@
 ﻿@using ForeverNote.Core.Models.Extensions;
+@using ForeverNote.Core.Models.Notebooks;
 @using ForeverNote.Blazor.Services;
+@inject NotebookWrapper _notebookWrapper
 
 <NavItem CSS="@NotebookMenuCssClass">
     <div class="w-100 d-flex justify-content-between">
@@ -44,11 +46,8 @@
 </NavItem>
 
 @code {
-    [Inject]
-    private NotebookService _notebookService { get; set; }
-
     [Parameter]
-    public ForeverNote.Core.Models.Notebooks.NotebookListModel Notebook { get; set; }
+    public NotebookListModel Notebook { get; set; }
 
     [Parameter]
     public EventCallback<string> OnDisplayCreateNotebook { get; set; }
@@ -63,16 +62,15 @@
     private string? ArrowCssClass => Notebook.NavigationExpanded ? "angle-down" : "angle-left";
     private string? ArrowCssClassInvisible => Notebook?.Children?.Count > 0 ? "" : "invisible";
 
-
     private async Task ToggleNotebookMenu()
     {
         // Update the current notebook view model
         Notebook.NavigationExpanded = !Notebook.NavigationExpanded;
 
         // Get it from the database, and update it there...
-        var notebookDb = (await _notebookService.GetNotebook(Notebook.Id)).ToUpdateModel();
+        var notebookDb = await _notebookWrapper.GetNotebook(Notebook.Id);
         notebookDb.NavigationExpanded = Notebook.NavigationExpanded;
-        await _notebookService.UpdateNotebook(notebookDb);
+        await _notebookWrapper.UpdateNotebook(notebookDb);
     }
 
     private void DisplayCreateNotebookModal(string id)

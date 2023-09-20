@@ -1,20 +1,36 @@
-﻿namespace ForeverNote.Blazor.Services
+﻿using Microsoft.Extensions.Caching.Memory;
+
+namespace ForeverNote.Blazor.Services
 {
     // https://chrissainty.com/3-ways-to-communicate-between-components-in-blazor/
     public class AppState
     {
-        private readonly NotebookService _notebookService;
+        private readonly NotebookWrapper _notebookWrapper;
+        private readonly TrashWrapper _trashWrapper;
 
         public AppState(
-            NotebookService notebookService
+            NotebookWrapper notebookWrapper,
+            TrashWrapper trashWrapper
         )
         {
-            _notebookService = notebookService;
+            _notebookWrapper = notebookWrapper;
+            _trashWrapper = trashWrapper;
         }
 
         // Global
         public event Action OnChange;
         private void NotifyStateChanged() => OnChange?.Invoke();
+
+        ////private string _catFact = null;
+        ////public string CatFact
+        ////{
+        ////    get
+        ////    {
+        ////        if (string.IsNullOrEmpty(_catFact))
+        ////            _catFact = _notebookWrapper.GetCatFact().Result;
+        ////        return _catFact;
+        ////    }
+        ////}
 
         #region Notebooks
 
@@ -24,7 +40,7 @@
             get
             {
                 if (_notebookSelectList == null)
-                    _notebookSelectList = _notebookService.GetNotebookSelectList().Result;
+                    _notebookSelectList = _notebookWrapper.GetNotebookSelectList().Result;
                 return _notebookSelectList;
             }
         }
@@ -35,7 +51,7 @@
             get
             {
                 if (_notebooks == null)
-                    _notebooks = _notebookService.GetNotebooks().Result;
+                    _notebooks = _notebookWrapper.GetNotebooks().Result;
                 return _notebooks;
             }
         }
@@ -45,18 +61,33 @@
             get
             {
                 if (_notebookHierarchy == null)
-                    _notebookHierarchy = _notebookService.GetNotebookHierarchy().Result;
+                    _notebookHierarchy = _notebookWrapper.GetNotebookHierarchy().Result;
                 return _notebookHierarchy;
             }
         }
 
-        public async Task UpdateNotebooksAsync()
+        private int _trashCount = -1;
+        public int TrashCount
         {
-            _notebookService.ClearCache();
+            get
+            {
+                if (_trashCount < 0)
+                    _trashCount = _trashWrapper.GetCount().Result;
+                return _trashCount;
+            }
+        }
+
+        public async Task UpdateNotebooksAsync(bool updateTrash)
+        {
+            ////_catFact = await _notebookWrapper.GetCatFact();
+            _notebookWrapper.ClearCache();
             
-            _notebookSelectList = await _notebookService.GetNotebookSelectList();
-            _notebooks = await _notebookService.GetNotebooks();
-            _notebookHierarchy = await _notebookService.GetNotebookHierarchy();
+            _notebookSelectList = await _notebookWrapper.GetNotebookSelectList();
+            _notebooks = await _notebookWrapper.GetNotebooks();
+            _notebookHierarchy = await _notebookWrapper.GetNotebookHierarchy();
+
+            if (updateTrash)
+                _trashCount = await _trashWrapper.GetCount();
 
             NotifyStateChanged();
         }

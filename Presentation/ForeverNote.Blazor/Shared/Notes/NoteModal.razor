@@ -1,9 +1,11 @@
-﻿@inject Bootstrap5.Services.BootstrapAppState _appState;
-@using ForeverNote.Blazor.Services;
+﻿@using ForeverNote.Blazor.Services;
 @using ForeverNote.Core.Domain.Notes;
 @using ForeverNote.Core.Models.Extensions;
 @using Radzen;
 @using Radzen.Blazor;
+@inject Bootstrap5.Services.BootstrapAppState _bootstrapAppState;
+@inject AppState _appState;
+@inject NoteWrapper _noteWrapper;
 
 <Modal @ref=_modal Id="note-modal" Title="@ModalTitle" OnSaveClick="Save">
     <Body>
@@ -17,36 +19,6 @@
     </Body>
 </Modal>
 
-
-@* <div class="modal fade @showModalClass">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h4 class="modal-title">New Note</h4>
-            <button class="close" type="button" />
-        </div>
-        <div class="modal-body">
-            <input type="text" @bind=@Title class="form-control" />
-            <RadzenHtmlEditor @bind-Value=@Body style="height:400px;">
-                <RadzenHtmlEditorUndo />
-                <RadzenHtmlEditorRedo />
-                <RadzenHtmlEditorSeparator />
-                <RadzenHtmlEditorBold />
-                <RadzenHtmlEditorItalic />
-                <RadzenHtmlEditorUnderline />
-                <RadzenHtmlEditorStrikeThrough />
-                <RadzenHtmlEditorSeparator />
-                <RadzenHtmlEditorColor />
-                <RadzenHtmlEditorBackground />
-                <RadzenHtmlEditorRemoveFormat />
-            </RadzenHtmlEditor>
-        </div>
-    </div>
-    <div class="modal-footer justify-content-between">
-        <button class="btn btn-default" type="button" @onclick=Hide>Close</button>
-        <button class="btn btn-primary" type="button" @onclick=SaveTheNote>Save</button>
-    </div>
-</div>
- *@
 <style>
     .rz-html-editor-content {
         color: black;
@@ -54,23 +26,14 @@
 </style>
 
 @code {
-    [Inject]
-    private NoteService _noteService { get; set; }
-    [Inject]
-    private NotebookService _notebookService { get; set; }
-
     [Parameter]
     public EventCallback<Note> OnNoteCreated { get; set; }
 
     [Parameter]
     public EventCallback<Note> OnNoteEdited { get; set; }
 
-    // [Parameter]
-    private bool IsEdit { get; set; } = false;
+    private string ModalTitle => "Create Note";
 
-    private string ModalTitle => (IsEdit ? "Edit" : "Create") + " Note";
-
-    // private string selectedParentNotebookId;
     private IList<KeyValuePair<string, string>> notebooks;
 
     private Modal _modal;
@@ -82,27 +45,14 @@
 
     public async Task Create(string parentNotebookId)
     {
-        // // this.IsEdit = false;
-        this.notebooks = await _notebookService.GetNotebookSelectList();
+        this.notebooks = _appState.NotebookSelectList;
 
         this._note = new Note { NotebookId = parentNotebookId, Title = "", Body = "" };
-        // this._body = new ModalFormTextArea();
-        // this._body.ClearValue();
 
         StateHasChanged();
 
         _modal.Show();
     }
-
-    // // public async Task Edit(string noteId)
-    // // {
-    // //     this.IsEdit = true;
-    // //     this.notebooks = await _notebookService.GetNotebookSelectList();
-
-    // //     this._note = await _noteService.GetNote(noteId);
-
-    // //     _modal.Show();
-    // // }
 
     public void Hide()
     {
@@ -111,25 +61,13 @@
 
     public async Task Save()
     {
-        // // if (!IsEdit)
-        // // {
-            var note = await _noteService.CreateNote(new Core.Models.Notes.NoteCreateModel
-                {
-                    NotebookId = _notebook.SelectedValue,
-                    Title = _title.Value,
-                    Body = _body.Value,
-                });
-            await OnNoteCreated.InvokeAsync(note);
-        // // }
-        // // else
-        // // {
-        // //     _note.Title = _title.Value;
-        // //     _note.Body = _body.Value;
-        // //     _note.NotebookId = _notebook.SelectedValue;
-        // //     await _noteService.SaveNote(_note.ToModel());
-
-        // //     await OnNoteEdited.InvokeAsync(_note);
-        // // }
+        var note = await _noteWrapper.CreateNote(new Core.Models.Notes.NoteCreateModel
+            {
+                NotebookId = _notebook.SelectedValue,
+                Title = _title.Value,
+                Body = _body.Value,
+            });
+        await OnNoteCreated.InvokeAsync(note);
 
         Hide();
     }
