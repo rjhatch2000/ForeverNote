@@ -10,16 +10,16 @@ using ForeverNote.Core.Domain.Security;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Infrastructure;
 using ForeverNote.Core.Infrastructure.Configuration;
+using ForeverNote.Core.Infrastructure.Migrations;
 using ForeverNote.Services.Authentication;
 using ForeverNote.Services.Common;
 using ForeverNote.Services.Configuration;
-using ForeverNote.Services.Infrastructure;
 using ForeverNote.Services.Installation;
 using ForeverNote.Services.Localization;
 using ForeverNote.Services.Logging;
-using ForeverNote.Services.Marketing;
 using ForeverNote.Services.Media;
 using ForeverNote.Services.Messages;
+using ForeverNote.Services.Migrations;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
 using ForeverNote.Services.Security;
@@ -31,10 +31,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
-using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace ForeverNote.Services.Startup
 {
@@ -53,6 +51,8 @@ namespace ForeverNote.Services.Startup
 
             ////// Configuration
             ////services.AddScoped<ISettingService, SettingService>();
+
+            RegisterInstallService(services);
 
             // Authentication
             RegisterAuthentication(services, configuration);
@@ -204,6 +204,19 @@ namespace ForeverNote.Services.Startup
             ////{
             ////    serviceCollection.AddSingleton<ICacheBase, RabbitMqMessageCacheManager>();
             ////}
+        }
+
+        private void RegisterInstallService(IServiceCollection serviceCollection)
+        {
+            ////var databaseInstalled = DataSettingsManager.DatabaseIsInstalled();
+            ////if (!databaseInstalled)
+            ////{
+            ////    //installation service
+            ////    ////_ = serviceCollection.AddScoped<IInstallationLocalizedService, InstallationLocalizedService>();
+            ////    _ = serviceCollection.AddScoped<IInstallationService, InstallationService>();
+            ////}
+
+            _ = serviceCollection.AddScoped<IMigrationProcess, MigrationProcess>();
         }
 
         //TODO: Make sure this is more dynamic, AKA using the .AddSettings() extension

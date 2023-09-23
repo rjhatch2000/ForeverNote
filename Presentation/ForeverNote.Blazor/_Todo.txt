@@ -26,15 +26,22 @@ Bootstrap
 		[ ] Notes list needs to have this
 
 MVP
+	[X] Ability to have "RunOnce"; using reflection / interface, it can call the Invoke, which will allow it to run...
+		AKA... migrations...
 	[X] Sidebar Trash
 	[X] Trash Note List
 		[X] Hard Delete
 		[X] Readonly
 		[X] Undelete
+	[ ] Authentication / Logging in
+		[ ] JWT / API authentication (needed for API)
 	[ ] Add ability to add Images... THIS might be the very next thing to a mostly MVP item, as I can then keep track of my bugs / items within there!!!
-	[ ] Ability to have "RunOnce"; using reflection / interface, it can call the Invoke, which will allow it to run...
-	[ ] JWT / API authentication
+	[ ] ISettings
+		Dynamically injected...
 	[ ] Find a good .razor code organization, and implement it... WHILE THE CODE IS STILL NOT HUGE!!!
+	[ ] Installation Service...
+	[ ] Unit TESTS
+		[ ] Selenium tests?
 
 Things to do...
 	[ ] Sidebar Update "Shortcuts" to "Pinned" (and update icon as well);

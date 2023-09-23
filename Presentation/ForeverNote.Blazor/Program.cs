@@ -2,6 +2,7 @@ using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.Blazor.Services;
 
 using MassTransit;
+using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,12 @@ builder.Services.AddMemoryCache();
 
 //BEGIN GN
 //add configuration
+builder.Host.UseDefaultServiceProvider((_, options) =>
+{
+    options.ValidateScopes = false;
+    options.ValidateOnBuild = false;
+});
+
 builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
 
 builder.Services.AddMediator();
@@ -37,7 +44,7 @@ builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
 ////Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(builder.Configuration).CreateLogger();
 
 //add services
-ForeverNote.Core.Infrastructure.StartupBase.ConfigureServices(builder.Services, builder.Configuration);
+StartupBase.ConfigureServices(builder.Services, builder.Configuration);
 
 //END GN
 
@@ -72,5 +79,8 @@ app.UseRouting();
 
 app.MapBlazorHub();
 app.MapFallbackToPage("/_Host");
+
+//request pipeline
+StartupBase.ConfigureRequestPipeline(app, builder.Environment);
 
 app.Run();
