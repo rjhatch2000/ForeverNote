@@ -1,6 +1,5 @@
 using ForeverNote.Core;
 using ForeverNote.Core.Domain.Catalog;
-using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Domain.Notes;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -65,6 +64,21 @@ namespace ForeverNote.Services.Notes
             eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending,
             bool showDeleted = false
         );
+
+        /// <summary>
+        /// Gets Pinned notes across all notebooks
+        /// </summary>
+        /// <param name="orderBy"></param>
+        /// <returns></returns>
+        Task<IList<Note>> GetPinnedNotes(
+            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
+        );
+
+        /// <summary>
+        /// Gets Pinned note count across all notebooks
+        /// </summary>
+        /// <returns></returns>
+        Task<int> GetPinnedNoteCount();
 
         /// <summary>
         /// Inserts a note

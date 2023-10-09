@@ -1,0 +1,49 @@
+﻿@page "/Pinned"
+@* TODO: Will need to figure out how to set the noteId in the URL *@
+@* @page "/Trash/{noteId}" *@
+
+<div class="row">
+    <div class="@NoteListOuterCss">
+        <h4>Pinned</h4>
+        <div class="row">
+            <ForeverNote.Blazor.Shared.Notes.Notes
+                @ref=notes
+                IsPinned=true
+                OnNoteSelected=SelectNoteCard
+                ContainerCss=@NoteListInnerCss
+            />
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(NoteId))
+    {
+        <div class="col-md-9">
+            <ForeverNote.Blazor.Shared.Notes.NoteEditor
+                NoteId=@NoteId
+                OnDeleted="NoteDeleted"
+                IsReadOnly=false
+            />
+        </div>
+    }
+</div>
+
+@code {
+    private ForeverNote.Blazor.Shared.Notes.Notes notes;
+
+    // [Parameter]
+    public string NoteId { get; set; }
+
+    private string NoteListOuterCss => "col-md-3";
+
+    private string NoteListInnerCss => "col-md-12";
+
+    private async Task NoteDeleted(string noteId)
+    {
+        NoteId = null;
+        await notes.RefreshNotes();
+    }
+
+    private async Task SelectNoteCard(string noteId)
+    {
+        NoteId = noteId;
+    }
+}

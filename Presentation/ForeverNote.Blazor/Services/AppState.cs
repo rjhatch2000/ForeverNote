@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
-
+//TODO: Anywhere I use this, I think I need the IDisposable implementation
 namespace ForeverNote.Blazor.Services
 {
     // https://chrissainty.com/3-ways-to-communicate-between-components-in-blazor/

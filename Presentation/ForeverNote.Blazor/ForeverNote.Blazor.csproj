@@ -32,6 +32,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="Shared\Sidebar\SideBar.Pinned.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
     <Content Update="wwwroot\css\adminlte.css">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>

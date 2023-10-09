@@ -3,6 +3,7 @@ using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Models.Notebooks;
 using ForeverNote.Services.Notebooks;
+using ForeverNote.Services.Notes;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace ForeverNote.Blazor.Services
@@ -19,16 +20,19 @@ namespace ForeverNote.Blazor.Services
         private readonly IMemoryCache _memoryCache;
         private readonly INotebookService _notebookService;
         private readonly INotebookFactory _notebookFactory;
+        private readonly INoteService _noteService;
 
         public NotebookWrapper(
             IMemoryCache memoryCache,
             INotebookService notebookService,
-            INotebookFactory notebookFactory
+            INotebookFactory notebookFactory,
+            INoteService noteService
         )
         {
             _memoryCache = memoryCache;
             _notebookService = notebookService;
             _notebookFactory = notebookFactory;
+            _noteService = noteService;
         }
 
         public async Task<IList<NotebookListModel>> GetNotebookHierarchy()
@@ -91,12 +95,16 @@ namespace ForeverNote.Blazor.Services
             );
 
             return notebooks;
-
         }
 
         public async Task<Notebook> GetNotebook(string notebookId)
         {
             return await _notebookService.GetNotebookById(notebookId);
+        }
+
+        public async Task<int> GetPinnedNotebookCount()
+        {
+            return await _noteService.GetPinnedNoteCount();
         }
 
         public async Task<Notebook> CreateNotebook(NotebookCreateModel model)

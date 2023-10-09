@@ -20,6 +20,9 @@ Bugs
 	[X] Sidebar Notebooks; Move note count to left
 	[x] Sidebar Notebooks; Have it so that the text "disappears" so it doesn't wrap. make sure it doesn't push the icons. Example is the Electronics123 category (Inbox / Shopping / Department / Target / Electronics123)
 		[ ] New problem... the icons on the right are pushing now...
+	[ ] Note Editor | Notebook List setting as "{root}"
+		Reproduce Steps:
+			When viewing the notebook "Shopping" (with 4 notes of different notebooks), if you click the notes, they display / select the correct notebook the first time, but on subsequent selections, they are being set to "{root}".
 
 Bootstrap
 	[ ] Add Cards
@@ -45,7 +48,7 @@ MVP
 
 Things to do...
 	[ ] Sidebar Update "Shortcuts" to "Pinned" (and update icon as well);
-		[ ] get the pinned notes
+		[x] get the pinned notes
 		[ ] include the notebook breadcrumb to the list model for display...
 	[X] Add a field / property to the Notebook to allow it to be "expanded" or not... by default, it's not, but upon expanding, that is the way it is set...
 		[X] Need to save this on toggle...

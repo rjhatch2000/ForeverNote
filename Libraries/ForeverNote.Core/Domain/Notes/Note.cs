@@ -1,6 +1,7 @@
 using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Localization;
 using ForeverNote.Core.Extensions;
+using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
 
@@ -9,6 +10,7 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// Represents a note
     /// </summary>
+    [BsonIgnoreExtraElements]
     public partial class Note : BaseEntity, ILocalizedEntity
     {
 
@@ -61,6 +63,7 @@ namespace ForeverNote.Core.Domain.Notes
         /// </summary>
         public string AdminComment { get; set; }
 
+        //TODO: Rename this to be "IsPinned"
         /// <summary>
         /// Gets or sets a value indicating whether to show the note on home page
         /// </summary>
@@ -227,5 +230,14 @@ namespace ForeverNote.Core.Domain.Notes
             get { return _noteTags ?? (_noteTags = new List<string>()); }
             protected set { _noteTags = value; }
         }
+
+        /*
+         * TODO: This field existed at one point;
+         * adding in [BsonIgnoreExtraElements] attribute to THIS class (not the base class) allowed it
+         * to not error on the page.
+         * HOWEVER... I would like a way to remove it from the database, probably through a migration effort
+         * https://stackoverflow.com/questions/6851933/how-to-remove-a-field-completely-from-a-mongodb-document
+         */
+        ////public bool TestBool { get; set; }
     }
 }

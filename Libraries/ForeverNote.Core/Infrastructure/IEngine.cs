@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Generic;
+using System;
 
 namespace ForeverNote.Core.Infrastructure
 {
@@ -13,13 +15,23 @@ namespace ForeverNote.Core.Infrastructure
     /// </summary>
     public interface IEngine
     {
-        /// <summary>
-        /// Initialize engine
-        /// </summary>
-        /// <param name="services">Collection of service descriptors</param>
-        /// <param name="configuration">Configuration root of the application</param>
-        void Initialize(IServiceCollection services, IConfiguration configuration);
+        /////// <summary>
+        /////// ConfigureContainer is where you can register things directly
+        /////// with Autofac. This runs after ConfigureServices so the things
+        /////// here will override registrations made in ConfigureServices.
+        /////// </summary>
+        /////// <param name="builder"></param>
+        /////// <param name="configuration"></param>
+        ////void ConfigureContainer(ContainerBuilder builder, IConfiguration configuration);
 
+        //TODO: This is also in nop
+        /// <summary>
+        /// Configure HTTP request pipeline
+        /// </summary>
+        /// <param name="application">Builder for configuring an application's request pipeline</param>
+        void ConfigureRequestPipeline(IApplicationBuilder application);
+
+        //TODO: This is also in nop
         /// <summary>
         /// Add and configure services
         /// </summary>
@@ -28,19 +40,44 @@ namespace ForeverNote.Core.Infrastructure
         /// <returns>Service provider</returns>
         void ConfigureServices(IServiceCollection services, IConfiguration configuration);
 
-        /// <summary>
-        /// Configure HTTP request pipeline
-        /// </summary>
-        /// <param name="application">Builder for configuring an application's request pipeline</param>
-        void ConfigureRequestPipeline(IApplicationBuilder application);
+        /////// <summary>
+        /////// Initialize engine
+        /////// </summary>
+        /////// <param name="services">Collection of service descriptors</param>
+        /////// <param name="configuration">Configuration root of the application</param>
+        ////void Initialize(IServiceCollection services, IConfiguration configuration);
+
+
+        //The following are from nopcommerce
 
         /// <summary>
-        /// ConfigureContainer is where you can register things directly
-        /// with Autofac. This runs after ConfigureServices so the things
-        /// here will override registrations made in ConfigureServices.
+        /// Resolve dependency
         /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="configuration"></param>
-        void ConfigureContainer(ContainerBuilder builder, IConfiguration configuration);
+        /// <param name="scope">Scope</param>
+        /// <typeparam name="T">Type of resolved service</typeparam>
+        /// <returns>Resolved service</returns>
+        T Resolve<T>(IServiceScope scope = null) where T : class;
+
+        /// <summary>
+        /// Resolve dependency
+        /// </summary>
+        /// <param name="type">Type of resolved service</param>
+        /// <param name="scope">Scope</param>
+        /// <returns>Resolved service</returns>
+        object Resolve(Type type, IServiceScope scope = null);
+
+        /// <summary>
+        /// Resolve dependencies
+        /// </summary>
+        /// <typeparam name="T">Type of resolved services</typeparam>
+        /// <returns>Collection of resolved services</returns>
+        IEnumerable<T> ResolveAll<T>();
+
+        /// <summary>
+        /// Resolve unregistered service
+        /// </summary>
+        /// <param name="type">Type of service</param>
+        /// <returns>Resolved service</returns>
+        object ResolveUnregistered(Type type);
     }
 }

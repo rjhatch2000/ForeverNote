@@ -1,0 +1,19 @@
+﻿@inject Services.NotebookWrapper _notebookWrapper;
+
+<NavItem>
+    <NavLink Href="/Pinned">
+        <BootstrapIcon IconName="star-fill" />
+        Pinned (@pinnedCount)
+    </NavLink>
+</NavItem>
+
+@code {
+    //TODO: Figure out the pinned count
+    int pinnedCount = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        //TODO: Make this so it ties in with the AppService so the count is across sessions... (aka, when I pin/unpin, the count should update automatically)
+        pinnedCount = await _notebookWrapper.GetPinnedNotebookCount();
+    }
+}

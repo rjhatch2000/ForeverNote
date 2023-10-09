@@ -9,6 +9,7 @@
             }
         }
     </select>
+    <div class="TODO DELETE">Selected Value: @SelectedValue</div>
     @if (!string.IsNullOrEmpty(HelpText))
     {
         <small id=@IdHelp class="form-text text-muted">@HelpText</small>
@@ -45,4 +46,15 @@
 
     [Parameter]
     public string HelpText { get; set; }
+
+    protected async override Task OnParametersSetAsync()
+    {
+        var id = Id;
+        var title = Title;
+        var options = Options;
+        var selectedValue = SelectedValue;
+
+        var xyz = "pdq";
+        StateHasChanged();
+    }
 }

@@ -36,7 +36,5 @@ namespace ForeverNote.Core.Domain.Notes
         /// Gets or sets the "title" attribute for "img" HTML element. If empty, then a default rule will be used (e.g. note name)
         /// </summary>
         public string TitleAttribute { get; set; }
-
     }
-
 }

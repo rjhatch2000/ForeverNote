@@ -38,6 +38,19 @@ namespace ForeverNote.Blazor.Services
             return noteCards;
         }
 
+        public async Task<IList<NoteCardModel>> GetPinnedNoteCards(
+            //eNoteOrderBy orderBy //TODO: Make this a default
+        )
+        {
+            var notes = await _noteService.GetPinnedNotes(
+                eNoteOrderBy.UpdatedDateDescending
+            );
+
+            var noteCards = notes.Select(x => x.ToListModel()).ToList();
+
+            return noteCards;
+        }
+
         public async Task<Note> GetNote(string noteId)
         {
             if (string.IsNullOrEmpty(noteId))

@@ -24,5 +24,15 @@ namespace ForeverNote.Core
         {
         }
 
+        /// <summary>
+        /// Initializes a new instance of the Exception class with a specified error message.
+        /// </summary>
+        /// <param name="message">The message that describes the error.</param>
+        /// <param name="innerException">The inner exception</param>
+        public ForeverNoteException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
+
     }
 }

@@ -1,8 +1,8 @@
 ﻿@using ForeverNote.Core.Models.Notes;
 @using ForeverNote.Services.Notes;
 
-@inject Services.NoteWrapper _noteService;
-@inject Services.TrashWrapper _trashService;
+@inject Services.NoteWrapper _noteWrapper;
+@inject Services.TrashWrapper _trashWrapper;
 
 @foreach (var note in notes)
 {
@@ -21,6 +21,9 @@
     public bool IsTrash { get; set; } = false;
 
     [Parameter]
+    public bool IsPinned { get; set; } = false;
+
+    [Parameter]
     public string NotebookId { get; set; }
 
     [Parameter]
@@ -32,9 +35,12 @@
     private async Task<IList<NoteCardModel>> GetNotes()
     {
         if (IsTrash)
-            return await _trashService.GetNoteCards();
+            return await _trashWrapper.GetNoteCards();
 
-        return await _noteService.GetNoteCards(
+        if (IsPinned)
+            return await _noteWrapper.GetPinnedNoteCards();
+
+        return await _noteWrapper.GetNoteCards(
             notebookId: NotebookId,
             isRecursive: true, //TODO: Make this a setting based on the notebook... overridden by the customer preferences...
             orderBy: eNoteOrderBy.UpdatedDateDescending

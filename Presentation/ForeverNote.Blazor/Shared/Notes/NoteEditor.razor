@@ -2,6 +2,9 @@
 @using Radzen.Blazor;
 @using ForeverNote.Core.Models.Extensions;
 @using ForeverNote.Blazor.Services;
+@using ForeverNote.Services.Notes;
+
+@inject AppState _appState;
 @inject NoteWrapper _noteWrapper
 
 <div class="col-md-12">
@@ -20,6 +23,7 @@
     </div>
     <div class="row">
         <div class="col-md-12">
+            <ModalFormSelect @ref=_notebook Id="Notebook" Options=@notebooks SelectedValue=@NotebookId />
             <input type="text" @bind=@Title class="form-control" readonly="@IsReadOnly" />
             <RadzenHtmlEditor @bind-Value=@Body style="height:400px;" Disabled=IsReadOnly>
                 <RadzenHtmlEditorUndo />
@@ -60,12 +64,16 @@
     [Parameter]
     public bool IsReadOnly { get; set; } = false;
 
+    private ModalFormSelect _notebook;
+
     private string PinIconCSS => note.ShowOnHomePage ? "d-none" : "";
     private string UnpinIconCSS => note.ShowOnHomePage ? "" : "d-none";
     private string UndeleteCSS => IsTrash ? "" : "d-none";
+    private IList<KeyValuePair<string, string>> notebooks;
 
     private ForeverNote.Core.Domain.Notes.Note note { get; set; } = new Core.Domain.Notes.Note();
 
+    private string NotebookId { get; set; } = "";
     private string Title { get; set; } = "Title";
     private string Body { get; set; } = "New Note";
 
@@ -94,10 +102,17 @@
 
     private async Task SaveTheNote(MouseEventArgs args)
     {
+        //// await note.UpdateTitleAsync(Title);
         note.Title = Title;
         note.Body = Body;
+        note.NotebookId = _notebook.SelectedValue;
         await _noteWrapper.SaveNote(note);
         await OnUpdated.InvokeAsync(note.Id);
+    }
+
+    protected async override Task OnInitializedAsync()
+    {
+        this.notebooks = _appState.NotebookSelectList;
     }
 
     protected async override Task OnParametersSetAsync()
@@ -105,5 +120,6 @@
         note = await _noteWrapper.GetNote(NoteId);
         Title = note.Title;
         Body = note.Body;
+        NotebookId = note.NotebookId;
     }
 }

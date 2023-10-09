@@ -255,6 +255,34 @@ namespace ForeverNote.Services.Notes
         }
 
         /// <summary>
+        /// Get notes by Notebook
+        /// </summary>
+        /// <param name="notebookId">Notebook identifier</param>
+        /// <returns>Notes</returns>
+        public virtual async Task<IList<Note>> GetPinnedNotes(
+            eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
+        )
+        {
+            var query = _noteRepository.Table
+                .Where(n => n.ShowOnHomePage && !n.IsDeleted);
+
+            return await Task.FromResult(query.Sort(orderBy).ToList());
+        }
+
+        /// <summary>
+        /// Get notes by Notebook
+        /// </summary>
+        /// <param name="notebookId">Notebook identifier</param>
+        /// <returns>Notes</returns>
+        public virtual async Task<int> GetPinnedNoteCount()
+        {
+            var query = _noteRepository.Table
+                .Where(n => n.ShowOnHomePage && !n.IsDeleted);
+
+            return await Task.FromResult(query.Count());
+        }
+
+        /// <summary>
         /// Inserts a note
         /// </summary>
         /// <param name="note">Note</param>
@@ -305,6 +333,7 @@ namespace ForeverNote.Services.Notes
                 .Set(x => x.MarkAsNew, note.MarkAsNew)
                 .Set(x => x.MarkAsNewStartDateTimeUtc, note.MarkAsNewStartDateTimeUtc)
                 .Set(x => x.MarkAsNewEndDateTimeUtc, note.MarkAsNewEndDateTimeUtc)
+                .Set(x => x.NotebookId, note.NotebookId)
                 .Set(x => x.Title, note.Title)
                 .Set(x => x.OnSale, note.OnSale)
                 .Set(x => x.RecurringCycleLength, note.RecurringCycleLength)
