@@ -6,3 +6,4 @@ Presentation/ForeverNote.GN.Web/App_Data/DataProtectionKeys/
 /Presentation/ForeverNote.API/ForeverNote.API.csproj.user
 /.gitignore
 Presentation/ForeverNote.React/
+*.csproj.user

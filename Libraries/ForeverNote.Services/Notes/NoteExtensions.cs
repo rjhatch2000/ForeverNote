@@ -1,7 +1,6 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,14 +39,15 @@ namespace ForeverNote.Services.Notes
         /// <param name="note">Note</param>
         /// <returns>Result</returns>
         public static async Task SoftDeleteAsync(
-            this Note note,
-            IServiceProvider serviceProvider //TODO : Pull this out, and put into the body, yeah?
+            this Note note
         )
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
 
-            await serviceProvider.GetRequiredService<IRepository<Note>>()
+            var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
+
+            await noteRepository
                 .UpdateField(
                     id: note.Id,
                     expression: x => x.IsDeleted,
@@ -94,14 +94,15 @@ namespace ForeverNote.Services.Notes
         /// <returns>Result</returns>
         public static async Task UpdateBodyAsync(
             this Note note,
-            string newBody,
-            IServiceProvider serviceProvider //TODO : Pull this out, and put into the body, yeah?
+            string newBody
         )
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
 
-            await serviceProvider.GetRequiredService<IRepository<Note>>()
+            var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
+
+            await noteRepository
                 .UpdateField(
                     id: note.Id,
                     expression: x => x.Body,
@@ -117,14 +118,15 @@ namespace ForeverNote.Services.Notes
         /// <returns>Result</returns>
         public static async Task UpdateNotebookAsync(
             this Note note,
-            string newNotebookId,
-            IServiceProvider serviceProvider //TODO : Pull this out, and put into the body, yeah?
+            string newNotebookId
         )
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
 
-            await serviceProvider.GetRequiredService<IRepository<Note>>()
+            var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
+          
+            await noteRepository
                 .UpdateField(
                     id: note.Id,
                     expression: x => x.NotebookId,
@@ -141,7 +143,6 @@ namespace ForeverNote.Services.Notes
         public static async Task UpdateTitleAsync(
             this Note note,
             string newTitle
-            //IServiceProvider serviceProvider //TODO : Pull this out, and put into the body, yeah?
         )
         {
             if (note == null)
@@ -149,7 +150,6 @@ namespace ForeverNote.Services.Notes
 
             var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
 
-            //await serviceProvider.GetRequiredService<IRepository<Note>>()
             await noteRepository
                 .UpdateField(
                     id: note.Id,

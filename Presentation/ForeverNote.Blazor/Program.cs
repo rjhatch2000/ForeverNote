@@ -1,6 +1,6 @@
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.Blazor.Services;
-
+using ForeverNote.Services.Infrastructure;
 using MassTransit;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
 
@@ -61,7 +61,14 @@ builder.Services.AddScoped<TrashWrapper>();
 builder.Services.AddScoped<AppState>(); //TODO: Make singleton?
 // end blazor services
 
+//load application settings
+builder.Services.ConfigureApplicationSettings(builder);
+            
+//add services to the application and configure service provider
+builder.Services.ConfigureApplicationServices(builder);
+
 var app = builder.Build();
+app.ConfigureRequestPipeline();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

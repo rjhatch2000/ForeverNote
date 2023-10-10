@@ -23,6 +23,7 @@
     </div>
     <div class="row">
         <div class="col-md-12">
+            @* TODO: Make these fields do a real-time update, instead of a Save Button... *@
             <ModalFormSelect @ref=_notebook Id="Notebook" Options=@notebooks SelectedValue=@NotebookId />
             <input type="text" @bind=@Title class="form-control" readonly="@IsReadOnly" />
             <RadzenHtmlEditor @bind-Value=@Body style="height:400px;" Disabled=IsReadOnly>
