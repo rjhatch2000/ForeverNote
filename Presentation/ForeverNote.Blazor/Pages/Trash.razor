@@ -1,4 +1,8 @@
 ﻿@page "/Trash"
+@using ForeverNote.Blazor.Services;
+@using ForeverNote.Core.Domain.Notes;
+@inject NoteWrapper _noteWrapper;
+
 @* TODO: Will need to figure out how to set the noteId in the URL *@
 @* @page "/Trash/{noteId}" *@
 
@@ -14,11 +18,11 @@
             />
         </div>
     </div>
-    @if (!string.IsNullOrEmpty(NoteId))
+    @if (Note != null)
     {
         <div class="col-md-9">
             <ForeverNote.Blazor.Shared.Notes.NoteEditor
-                NoteId=@NoteId
+                Note=@Note
                 OnDeleted="NoteDeleted"
                 IsTrash=true
                 IsReadOnly=true
@@ -31,7 +35,7 @@
     private ForeverNote.Blazor.Shared.Notes.Notes notes;
 
     // [Parameter]
-    public string NoteId { get; set; }
+    public Note Note { get; set; }
 
     private string NoteListOuterCss => "col-md-3";
 
@@ -39,12 +43,12 @@
 
     private async Task NoteDeleted(string noteId)
     {
-        NoteId = null;
+        Note = null;
         await notes.RefreshNotes();
     }
 
     private async Task SelectNoteCard(string noteId)
     {
-        NoteId = noteId;
+        Note = await _noteWrapper.GetNote(noteId);
     }
 }

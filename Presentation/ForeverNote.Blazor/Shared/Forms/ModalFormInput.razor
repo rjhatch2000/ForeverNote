@@ -1,6 +1,13 @@
 ﻿<div class="form-group">
-    <label for=@Id>@GetTitle()</label>
-    <input type=@Type class="form-control" id=@Id aria-describedby=@IdHelp @bind-value=@Value>
+    <label for=@Id class="@ShowLabelCss">@GetTitle()</label>
+    <input
+        type=@Type
+        class="form-control"
+        id=@Id aria-describedby=@IdHelp
+        value="@Value"
+        @onchange=HandleOnChange
+        readonly=@IsReadonly
+    >
     @if (!string.IsNullOrEmpty(HelpText))
     {
         <small id=@IdHelp class="form-text text-muted">@HelpText</small>
@@ -21,7 +28,14 @@
     private string IdHelp => $"{Id}Help";
 
     [Parameter]
+    public bool ShowLabel { get; set; } = true;
+    public string ShowLabelCss => ShowLabel ? "" : "d-none";
+
+    [Parameter]
     public string Title { get; set; }
+
+    [Parameter]
+    public bool IsReadonly { get; set; } = false;
 
     private string GetTitle()
     {
@@ -36,4 +50,13 @@
 
     [Parameter]
     public string HelpText { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnChanged { get; set; }
+
+    private async Task HandleOnChange(ChangeEventArgs args)
+    {
+        Value = args.Value.ToString();
+        await OnChanged.InvokeAsync(Value);
+    }
 }

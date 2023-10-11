@@ -1,19 +1,22 @@
-﻿@inject Services.NotebookWrapper _notebookWrapper;
+﻿@using ForeverNote.Blazor.Services;
+@implements IDisposable
+@inject AppState _appState;
 
 <NavItem>
     <NavLink Href="/Pinned">
         <BootstrapIcon IconName="star-fill" />
-        Pinned (@pinnedCount)
+        Pinned (@_appState.PinnedCount)
     </NavLink>
 </NavItem>
 
 @code {
-    //TODO: Figure out the pinned count
-    int pinnedCount = 0;
-
     protected override async Task OnInitializedAsync()
     {
-        //TODO: Make this so it ties in with the AppService so the count is across sessions... (aka, when I pin/unpin, the count should update automatically)
-        pinnedCount = await _notebookWrapper.GetPinnedNotebookCount();
+        _appState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        _appState.OnChange -= StateHasChanged;
     }
 }

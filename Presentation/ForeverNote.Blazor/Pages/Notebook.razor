@@ -1,6 +1,6 @@
 ﻿@page "/notebook/"
 @page "/notebook/{notebookId}"
-@page "/notebook/{notebookId}/{noteId}"
+@* @page "/notebook/{notebookId}/{noteId}" *@
 @using ForeverNote.Core.Domain.Notes;
 
 <div class="row">
@@ -16,11 +16,11 @@
             />
         </div>
     </div>
-    @if (!string.IsNullOrEmpty(NoteId))
+    @if (Note != null)
     {
         <div class="col-md-9">
             <ForeverNote.Blazor.Shared.Notes.NoteEditor
-                NoteId=@NoteId
+                Note=@Note
                 OnUpdated="NoteUpdated"
                 OnDeleted="NoteDeleted"
             />
@@ -37,11 +37,13 @@
     private ForeverNote.Blazor.Shared.Notes.Notes notes;
     private ForeverNote.Blazor.Shared.Notes.NoteModal _noteModal;
 
+    private Note Note { get; set; }
+
     [Parameter]
     public string NotebookId { get; set; }
 
-    [Parameter]
-    public string NoteId { get; set; }
+    // [Parameter]
+    // public string NoteId { get; set; }
 
     private ForeverNote.Core.Domain.Notebooks.Notebook _notebook;
 
@@ -49,7 +51,7 @@
     private Services.NotebookWrapper _notebookService { get; set; }
 
     [Inject]
-    private Services.NoteWrapper _noteService { get; set; }
+    private Services.NoteWrapper _noteService { get; set; } //TODO: Find where the "Wrapper" has the name of "Service"
 
     private string NoteListOuterCss => "col-md-3"; //TODO: string.IsNullOrEmpty(NoteId) ? "col-md-12" : "col-md-3";
 
@@ -66,7 +68,7 @@
 
     private async Task NoteDeleted(string noteId)
     {
-        NoteId = null;
+        Note = null;
         await notes.RefreshNotes();
     }
 
@@ -82,7 +84,7 @@
 
     private async Task UpdateEditNote(string noteId)
     {
-        NoteId = noteId;
+        Note = await _noteService.GetNote(noteId);
     }
 
     // // protected async override void OnParametersSet()

@@ -14,6 +14,27 @@ namespace ForeverNote.Services.Notes
     {
         //TODO: Add methods here like "SoftDelete" or "UpdateTitle" or "UpdateBody" etc that will make the transactions smaller / more manageable...
 
+        #region Delete
+
+        /// <summary>
+        /// Delete the note (Hard Delete)
+        /// </summary>
+        /// <param name="note">Note</param>
+        /// <returns>Result</returns>
+        public static async Task DeleteAsync(
+            this Note note
+        )
+        {
+            if (note == null)
+                throw new ArgumentNullException(nameof(note));
+
+            var noteService = EngineContext.Current.Resolve<INoteService>();
+
+            await noteService.DeleteNote(note);
+        }
+
+        #endregion
+
         /// <summary>
         /// Indicates whether a note tag exists
         /// </summary>
@@ -32,7 +53,8 @@ namespace ForeverNote.Services.Notes
             return result;
         }
 
-        //TODO: Test...
+        #region Soft Delete
+
         /// <summary>
         /// Mark the note as deleted (Soft Delete)
         /// </summary>
@@ -54,6 +76,10 @@ namespace ForeverNote.Services.Notes
                     value: true)
                 ;
         }
+
+        #endregion
+
+        #region Sort
 
         public static IQueryable<Note> Sort(
             this IQueryable<Note> notes,
@@ -86,8 +112,66 @@ namespace ForeverNote.Services.Notes
             }
         }
 
+        #endregion
+
+        #region Soft Delete
+
         /// <summary>
-        /// Mark the note as deleted (Soft Delete)
+        /// Mark the note as not deleted (Soft Delete)
+        /// </summary>
+        /// <param name="note">Note</param>
+        /// <returns>Result</returns>
+        public static async Task UnDeleteAsync(
+            this Note note
+        )
+        {
+            if (note == null)
+                throw new ArgumentNullException(nameof(note));
+
+            var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
+
+            await noteRepository
+                .UpdateField(
+                    id: note.Id,
+                    expression: x => x.IsDeleted,
+                    value: false)
+                ;
+        }
+
+        #endregion
+
+        #region Soft Delete
+
+        /// <summary>
+        /// Toggles the Show On Homepage Pin status
+        /// </summary>
+        /// <param name="note">Note</param>
+        /// <returns>Result</returns>
+        public static async Task ToggleShowOnHomePageAsync(
+            this Note note
+        )
+        {
+            if (note == null)
+                throw new ArgumentNullException(nameof(note));
+
+            var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
+
+            note.ShowOnHomePage = !note.ShowOnHomePage;
+
+            await noteRepository
+                .UpdateField(
+                    id: note.Id,
+                    expression: x => x.ShowOnHomePage,
+                    value: note.ShowOnHomePage)
+                ;
+        }
+
+        #endregion
+
+        #region Update Body
+
+        /// <summary>
+        /// Update the Note Body
         /// </summary>
         /// <param name="note">Note</param>
         /// <param name="newBody">The new body of the note</param>
@@ -110,8 +194,12 @@ namespace ForeverNote.Services.Notes
                 ;
         }
 
+        #endregion
+
+        #region Update Notebook
+
         /// <summary>
-        /// Mark the note as deleted (Soft Delete)
+        /// Update the note's notebook
         /// </summary>
         /// <param name="note">Note</param>
         /// <param name="newNotebookId">The new notebook identifier of the note</param>
@@ -134,8 +222,12 @@ namespace ForeverNote.Services.Notes
                 ;
         }
 
+        #endregion
+
+        #region Update Title
+
         /// <summary>
-        /// Mark the note as deleted (Soft Delete)
+        /// Updates the note's title
         /// </summary>
         /// <param name="note">Note</param>
         /// <param name="newTitle">The new title of the note</param>
@@ -157,5 +249,7 @@ namespace ForeverNote.Services.Notes
                     value: newTitle)
                 ;
         }
+
+        #endregion
     }
 }

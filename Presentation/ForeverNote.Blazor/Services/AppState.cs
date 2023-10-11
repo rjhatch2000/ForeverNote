@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Caching.Memory;
-//TODO: Anywhere I use this, I think I need the IDisposable implementation
+﻿//TODO: Anywhere I use this, I think I need the IDisposable implementation
 namespace ForeverNote.Blazor.Services
 {
     // https://chrissainty.com/3-ways-to-communicate-between-components-in-blazor/
@@ -21,16 +20,48 @@ namespace ForeverNote.Blazor.Services
         public event Action OnChange;
         private void NotifyStateChanged() => OnChange?.Invoke();
 
-        ////private string _catFact = null;
-        ////public string CatFact
-        ////{
-        ////    get
-        ////    {
-        ////        if (string.IsNullOrEmpty(_catFact))
-        ////            _catFact = _notebookWrapper.GetCatFact().Result;
-        ////        return _catFact;
-        ////    }
-        ////}
+        #region [Public] Update Sidebar
+
+        public async Task UpdateSidebar(
+            bool pinned = false,
+            bool notebooks = false,
+            bool trash = false
+        )
+        {
+            if (pinned)
+                await UpdatePinnedCountAsync();
+
+            if (notebooks)
+                await UpdateNotebooksAsync();
+
+            if (trash)
+                await UpdateTrashCountAsync();
+
+            NotifyStateChanged();
+        }
+
+        #endregion
+
+        #region Pinned Count
+
+        private int _pinnedCount = -1;
+        public int PinnedCount
+        {
+            get
+            {
+                if (_pinnedCount < 0)
+                    _pinnedCount = _notebookWrapper.GetPinnedNotebookCount().Result;
+                return _pinnedCount;
+            }
+        }
+
+        private async Task UpdatePinnedCountAsync()
+        {
+            _pinnedCount = await _notebookWrapper.GetPinnedNotebookCount();
+            NotifyStateChanged();
+        }
+
+        #endregion
 
         #region Notebooks
 
@@ -57,7 +88,8 @@ namespace ForeverNote.Blazor.Services
         }
 
         private IList<Core.Models.Notebooks.NotebookListModel> _notebookHierarchy = null;
-        public IList<Core.Models.Notebooks.NotebookListModel> NotebookHierarchy {
+        public IList<Core.Models.Notebooks.NotebookListModel> NotebookHierarchy
+        {
             get
             {
                 if (_notebookHierarchy == null)
@@ -65,6 +97,19 @@ namespace ForeverNote.Blazor.Services
                 return _notebookHierarchy;
             }
         }
+
+        private async Task UpdateNotebooksAsync()
+        {
+            _notebookWrapper.ClearCache();
+
+            _notebookSelectList = await _notebookWrapper.GetNotebookSelectList();
+            _notebooks = await _notebookWrapper.GetNotebooks();
+            _notebookHierarchy = await _notebookWrapper.GetNotebookHierarchy();
+        }
+
+        #endregion
+
+        #region Trash Count
 
         private int _trashCount = -1;
         public int TrashCount
@@ -77,19 +122,9 @@ namespace ForeverNote.Blazor.Services
             }
         }
 
-        public async Task UpdateNotebooksAsync(bool updateTrash)
+        private async Task UpdateTrashCountAsync()
         {
-            ////_catFact = await _notebookWrapper.GetCatFact();
-            _notebookWrapper.ClearCache();
-            
-            _notebookSelectList = await _notebookWrapper.GetNotebookSelectList();
-            _notebooks = await _notebookWrapper.GetNotebooks();
-            _notebookHierarchy = await _notebookWrapper.GetNotebookHierarchy();
-
-            if (updateTrash)
-                _trashCount = await _trashWrapper.GetCount();
-
-            NotifyStateChanged();
+            _trashCount = await _trashWrapper.GetCount();
         }
 
         #endregion

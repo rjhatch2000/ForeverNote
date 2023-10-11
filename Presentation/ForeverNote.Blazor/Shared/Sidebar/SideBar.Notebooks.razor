@@ -1,5 +1,4 @@
-﻿@* @inject Services.NotebookService _notebookService; *@
-@inject Services.AppState _appState;
+﻿@inject Services.AppState _appState;
 @implements IDisposable
 
 @* TODO: Move this to the site.css... *@
@@ -56,41 +55,17 @@
 
 @code {
 
-    // // protected override void OnInitialized()
-    // // {
-    // //     // _internalId = Guid.NewGuid().ToString();
-    // //     _appState.OnNotebooksChanged += StateHasChanged;
-    // // }
-
-    // // public void Dispose()
-    // // {
-    // //     _appState.OnNotebooksChanged -= StateHasChanged;
-    // // }
-
-    // // [Parameter]
-    // // public ModalBackdrop ModalBackdrop { get; set; }
-
-    // // private IList<ForeverNote.Core.Models.Notebooks.NotebookListModel> notebooks;
-
     private ForeverNote.Blazor.Shared.Notebooks.NotebookModal _notebookModal;
     private ForeverNote.Blazor.Shared.Notes.NoteModal _noteModal;
 
     private async Task NotebookUpdated()
     {
-        // // _appState.SetUpdateNotebooks(true);
-        await _appState.UpdateNotebooksAsync(false);
-        // // notebooks = await _notebookService.GetNotebookHierarchy();
-        // StateHasChanged();
+        await _appState.UpdateSidebar(notebooks: true);
     }
 
     private async Task NoteCreated()
     {
-        await _appState.UpdateNotebooksAsync(false);
-        // // _appState.SetUpdateNotebooks(true);
-        // // _notebookService.ClearCache();
-        // // notebooks = await _notebookService.GetNotebookHierarchy();
-
-        // // StateHasChanged();
+        await _appState.UpdateSidebar(notebooks: true);
     }
 
     //TODO: Make this configurable... and the default is true
@@ -101,8 +76,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // notebooks = await _notebookService.GetNotebookHierarchy();
-        await _appState.UpdateNotebooksAsync(true);
         _appState.OnChange += StateHasChanged;
     }
 

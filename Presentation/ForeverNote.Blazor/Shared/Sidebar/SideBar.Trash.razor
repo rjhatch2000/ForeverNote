@@ -1,17 +1,22 @@
-﻿@inject Services.TrashWrapper _trashService;
+﻿@using ForeverNote.Blazor.Services;
+@implements IDisposable
+@inject AppState _appState;
 
 <NavItem>
     <NavLink Href="/Trash">
         <BootstrapIcon IconName="trash" />
-        Trash (@trashCount)
+        Trash (@_appState.TrashCount)
     </NavLink>
 </NavItem>
 
 @code {
-    int trashCount = 0;
-
     protected override async Task OnInitializedAsync()
     {
-        trashCount = await _trashService.GetCount();
+        _appState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        _appState.OnChange -= StateHasChanged;
     }
 }

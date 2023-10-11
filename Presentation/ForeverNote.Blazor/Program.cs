@@ -58,7 +58,7 @@ builder.Services.AddScoped<Bootstrap5.Services.BootstrapAppState>();
 builder.Services.AddScoped<NotebookWrapper>();
 builder.Services.AddScoped<NoteWrapper>();
 builder.Services.AddScoped<TrashWrapper>();
-builder.Services.AddScoped<AppState>(); //TODO: Make singleton?
+builder.Services.AddSingleton<AppState>();
 // end blazor services
 
 //load application settings
