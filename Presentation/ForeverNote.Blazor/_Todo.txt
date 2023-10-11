@@ -7,22 +7,23 @@ TOML - Configuration files
 Bugs
 	[X] All notes don't have the "IsDeleted" flag set; so none of them are showing in the notes.razor
 		NOTE: There is a "RunOnce" that I put in the services.service to execute some code; but it needs to be ran ONCE, and then commented out...
-	[ ] Notes - Create Modal has previous note.body;
+	[X] Notes - Create Modal has previous note.body;
 		Reproduce steps:
 			In a notebook, click the Create button, and add a note
 			Click the create button again. The Title is cleared, but the body still contains the 1st body
-	[ ] When Adding / Deleting a note, the notebook count needs to be updated...
-		[ ] I think this is a good place to use the AppState (like Dflux recommended)
-		[ ] Notes. When clicking "Add Note" from notebooks dropdown, the count next to notebook updates, but the notes list does not...
-		[ ] Notes: When clicking "Create" button above note list (when in notebook view), the list updates, but the notebook count does not...
+	[X] When Adding / Deleting a note, the notebook count needs to be updated...
+		[X] I think this is a good place to use the AppState (like Dflux recommended)
+		[X] Notes. When clicking "Add Note" from notebooks dropdown, the count next to notebook updates, but the notes list does not...
+		[X] Notes: When clicking "Create" button above note list (when in notebook view), the list updates, but the notebook count does not...
 	[X] When deleting a note, it sets the "delete" flag
 	[X] On Pin/Unpin of notes, I don't want it to reflect a update change...
 	[X] Sidebar Notebooks; Move note count to left
 	[x] Sidebar Notebooks; Have it so that the text "disappears" so it doesn't wrap. make sure it doesn't push the icons. Example is the Electronics123 category (Inbox / Shopping / Department / Target / Electronics123)
 		[ ] New problem... the icons on the right are pushing now...
-	[ ] Note Editor | Notebook List setting as "{root}"
+	[?] Note Editor | Notebook List setting as "{root}"
 		Reproduce Steps:
 			When viewing the notebook "Shopping" (with 4 notes of different notebooks), if you click the notes, they display / select the correct notebook the first time, but on subsequent selections, they are being set to "{root}".
+		I think this is now solved... unable to reproduce on laptop
 
 Bootstrap
 	[ ] Add Cards
@@ -39,12 +40,14 @@ MVP
 	[ ] Authentication / Logging in
 		[ ] JWT / API authentication (needed for API)
 	[ ] Add ability to add Images... THIS might be the very next thing to a mostly MVP item, as I can then keep track of my bugs / items within there!!!
+		https://code-maze.com/upload-files-drag-drop-paste-blazor/
 	[ ] ISettings
 		Dynamically injected...
 	[ ] Find a good .razor code organization, and implement it... WHILE THE CODE IS STILL NOT HUGE!!!
 	[ ] Installation Service...
 	[ ] Unit TESTS
 		[ ] Selenium tests?
+	[ ] Audio Recorder https://github.com/arvinboggs/AudioRecorder
 
 Things to do...
 	[ ] Sidebar Update "Shortcuts" to "Pinned" (and update icon as well);

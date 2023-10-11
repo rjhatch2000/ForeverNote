@@ -56,7 +56,7 @@ namespace ForeverNote.Blazor.Services
             if (string.IsNullOrEmpty(noteId))
                 return null;
 
-            var note = await _noteService.GetNoteById(noteId);
+            var note = await _noteService.GetNoteById(noteId, true);
 
             return note;
         }

@@ -1,9 +1,13 @@
 ﻿<div class="form-group">
-    <label for=@Id>@GetTitle()</label>
-    <textarea class="form-control" id=@Id aria-describedby=@IdHelp @oninput="HandleOnChange">
+    <label for=@Id class="@ShowLabelCSS">@GetTitle()</label>
+    <textarea
+        class="form-control"
+        id=@Id
+        aria-describedby=@IdHelp
+        @oninput="HandleOnChange"
+    >
         @Value
     </textarea>
-    Value: '@Value'
     @if (!string.IsNullOrEmpty(HelpText))
     {
         <small id=@IdHelp class="form-text text-muted">@HelpText</small>
@@ -23,6 +27,10 @@
     {
         return Title ?? Id;
     }
+
+    [Parameter]
+    public bool ShowLabel { get; set; } = true;
+    private string ShowLabelCSS => ShowLabel ? "" : "d-none";
 
     [Parameter]
     public string Value { get; set; }

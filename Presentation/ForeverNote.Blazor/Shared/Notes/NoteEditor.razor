@@ -1,9 +1,9 @@
-﻿@using ForeverNote.Core.Domain.Notes;
+﻿@using ForeverNote.Blazor.Services;
+@using ForeverNote.Core.Domain.Notes;
+@using ForeverNote.Core.Models.Extensions;
+@using ForeverNote.Services.Notes;
 @using Radzen;
 @using Radzen.Blazor;
-@using ForeverNote.Core.Models.Extensions;
-@using ForeverNote.Blazor.Services;
-@using ForeverNote.Services.Notes;
 
 @implements IDisposable
 
@@ -13,10 +13,8 @@
 <div class="col-md-12">
     <div class="row">
         <div class="col-md-12">
-            @* <button class="btn btn-primary" @onclick=SaveTheNote>Save</button> *@
             <button class="btn btn-danger" @onclick=DeleteTheNote>Delete</button>
             <button class="btn btn-warning @UndeleteCSS" @onclick=UndeleteTheNote>Undelete</button>
-            @* TODO: The Pin/Unpin need to respect the IsReadonly flag... as it can be triggered when it's deleted... *@
             <button
                 class="btn btn-info @PinIconCSS"
                 CSS=""
@@ -54,45 +52,20 @@
                 OnChanged="UpdateTitle"
                 IsReadonly=IsReadOnly
             />
-            <RadzenHtmlEditor
+            <ModalWYSIWYG
                 Value=@Note.Body
+                ShowLabel=false
                 ValueChanged="UpdateBody"
-                style="height:400px;"
-                Disabled=IsReadOnly
-            >
-                <RadzenHtmlEditorUndo />
-                <RadzenHtmlEditorRedo />
-                <RadzenHtmlEditorSeparator />
-                <RadzenHtmlEditorBold />
-                <RadzenHtmlEditorItalic />
-                <RadzenHtmlEditorUnderline />
-                <RadzenHtmlEditorStrikeThrough />
-                <RadzenHtmlEditorSeparator />
-                <RadzenHtmlEditorColor />
-                <RadzenHtmlEditorBackground />
-                <RadzenHtmlEditorRemoveFormat />
-            </RadzenHtmlEditor>
+                IsReadOnly=IsReadOnly
+            />
         </div>
     </div>
 </div>
 
-<style>
-    .rz-html-editor-content {
-        color: black;
-    }
-</style>
-
 @code {
-    // [Parameter]
-    // public string NoteId { get; set; }
+    // Parameters
     [Parameter]
     public Note Note { get; set; }
-
-    [Parameter]
-    public EventCallback<string> OnUpdated { get; set; }
-
-    [Parameter]
-    public EventCallback<string> OnDeleted { get; set; }
 
     [Parameter]
     public bool IsTrash { get; set; } = false;
@@ -100,6 +73,14 @@
     [Parameter]
     public bool IsReadOnly { get; set; } = false;
 
+    // Events
+    [Parameter]
+    public EventCallback<string> OnUpdated { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDeleted { get; set; }
+
+    // Private properties
     private ModalFormSelect _notebook;
     private ModalFormInput _title;
 
@@ -108,9 +89,11 @@
     private string UndeleteCSS => IsTrash ? "" : "d-none";
     private IList<KeyValuePair<string, string>> notebooks;
 
+    // Private Methods
     private async Task UpdateNotebookId(string newNotebookId)
     {
         await Note.UpdateNotebookAsync(newNotebookId);
+        await _appState.UpdateSidebar(notebooks: true);
         await OnUpdated.InvokeAsync(Note.Id);
     }
 
@@ -128,7 +111,6 @@
 
     private async Task DeleteTheNote(MouseEventArgs args)
     {
-        //TODO: Here we need to update the sidebar stuffs...
         if (!IsTrash)
         {
             await Note.SoftDeleteAsync();
@@ -149,7 +131,6 @@
 
     private async Task UndeleteTheNote(MouseEventArgs args)
     {
-        //TODO: Here we need to update the sidebar stuffs...
         await Note.UnDeleteAsync();
         await _appState.UpdateSidebar(
             pinned: Note.ShowOnHomePage,
@@ -161,7 +142,6 @@
 
     private async Task ToggleTheNotePin(MouseEventArgs args)
     {
-        //TODO: Need to update the Pin sidebar
         await Note.ToggleShowOnHomePageAsync();
         await _appState.UpdateSidebar(
             pinned: true
@@ -169,16 +149,7 @@
         await OnUpdated.InvokeAsync(Note.Id);
     }
 
-    // // private async Task SaveTheNote(MouseEventArgs args)
-    // // {
-    // //     //// await note.UpdateTitleAsync(Title);
-    // //     // // Note.Title = Title;
-    // //     // // Note.Body = Body;
-    // //     // // Note.NotebookId = _notebook.SelectedValue;
-    // //     await _noteWrapper.SaveNote(Note);
-    // //     await OnUpdated.InvokeAsync(Note.Id);
-    // // }
-
+    // Blazor overrides
     protected async override Task OnInitializedAsync()
     {
         this.notebooks = _appState.NotebookSelectList;

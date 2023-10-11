@@ -12,7 +12,7 @@ namespace ForeverNote.Services.Notes
     /// </summary>
     public static class NoteExtensions
     {
-        //TODO: Add methods here like "SoftDelete" or "UpdateTitle" or "UpdateBody" etc that will make the transactions smaller / more manageable...
+        //TODO: upon saving a note's properties (via extensions), I should ALSO update the timestamp... or at least have the option to update it, yeah?
 
         #region Delete
 

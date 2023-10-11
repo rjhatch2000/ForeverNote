@@ -1,8 +1,9 @@
-﻿@using ForeverNote.Core.Models.Notes;
+﻿@using ForeverNote.Blazor.Services;
+@using ForeverNote.Core.Models.Notes;
 @using ForeverNote.Services.Notes;
 
-@inject Services.NoteWrapper _noteWrapper;
-@inject Services.TrashWrapper _trashWrapper;
+@inject NoteWrapper _noteWrapper;
+@inject TrashWrapper _trashWrapper;
 
 @foreach (var note in notes)
 {

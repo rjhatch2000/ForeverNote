@@ -1,14 +1,22 @@
 ﻿@page "/notebook/"
 @page "/notebook/{notebookId}"
 @* @page "/notebook/{notebookId}/{noteId}" *@
+
+@using ForeverNote.Blazor.Services;
+@using ForeverNote.Blazor.Shared.Notes
 @using ForeverNote.Core.Domain.Notes;
+
+@implements IDisposable;
+
+@inject AppState _appState;
+@inject NoteWrapper _noteWrapper;
 
 <div class="row">
     <div class="@NoteListOuterCss">
-        <h4>@(_notebook?.Name)</h4>
+        <h4>@(_appState.GetNotebookName(NotebookId))</h4>
         <button class="btn btn-secondary" @onclick="CreateNote">Create</button>
         <div class="row">
-            <ForeverNote.Blazor.Shared.Notes.Notes
+            <Notes
                 @ref=notes
                 notebookId=@NotebookId
                 OnNoteSelected=UpdateEditNote
@@ -19,7 +27,7 @@
     @if (Note != null)
     {
         <div class="col-md-9">
-            <ForeverNote.Blazor.Shared.Notes.NoteEditor
+            <NoteEditor
                 Note=@Note
                 OnUpdated="NoteUpdated"
                 OnDeleted="NoteDeleted"
@@ -28,7 +36,7 @@
     }
 </div>
 
-<ForeverNote.Blazor.Shared.Notes.NoteModal
+<NoteModal
     @ref=_noteModal
     OnNoteCreated="NoteCreated"
 />
@@ -42,17 +50,6 @@
     [Parameter]
     public string NotebookId { get; set; }
 
-    // [Parameter]
-    // public string NoteId { get; set; }
-
-    private ForeverNote.Core.Domain.Notebooks.Notebook _notebook;
-
-    [Inject]
-    private Services.NotebookWrapper _notebookService { get; set; }
-
-    [Inject]
-    private Services.NoteWrapper _noteService { get; set; } //TODO: Find where the "Wrapper" has the name of "Service"
-
     private string NoteListOuterCss => "col-md-3"; //TODO: string.IsNullOrEmpty(NoteId) ? "col-md-12" : "col-md-3";
 
     private string NoteListInnerCss => "col-md-12"; //TODO: string.IsNullOrEmpty(NoteId) ? "col-md-3" : "col-md-12";
@@ -60,10 +57,6 @@
     private async Task CreateNote(MouseEventArgs args)
     {
         await _noteModal.Create(NotebookId);
-        // // noteModal.Show();
-        // var newNote = await _noteService.CreateNote(NotebookId);
-        // await notes.RefreshNotes();
-        // NoteId = newNote.Id;
     }
 
     private async Task NoteDeleted(string noteId)
@@ -84,15 +77,20 @@
 
     private async Task UpdateEditNote(string noteId)
     {
-        Note = await _noteService.GetNote(noteId);
+        Note = await _noteWrapper.GetNote(noteId);
     }
 
-    // // protected async override void OnParametersSet()
     protected override async Task OnParametersSetAsync()
     {
-        //var nd = new Data.NotebookData()
-        var notebooks = await _notebookService.GetNotebooks();
-        _notebook = notebooks.Where(x => x.Id == NotebookId).FirstOrDefault();
-        StateHasChanged();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _appState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        _appState.OnChange -= StateHasChanged;
     }
 }

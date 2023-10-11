@@ -1,29 +1,42 @@
-﻿@using ForeverNote.Blazor.Services;
+﻿@using Bootstrap5.Services;
+@using ForeverNote.Blazor.Services;
 @using ForeverNote.Core.Domain.Notes;
 @using ForeverNote.Core.Models.Extensions;
 @using Radzen;
 @using Radzen.Blazor;
-@inject Bootstrap5.Services.BootstrapAppState _bootstrapAppState;
+
+@implements IDisposable;
+
+@inject BootstrapAppState _bootstrapAppState;
 @inject AppState _appState;
 @inject NoteWrapper _noteWrapper;
 
 <Modal @ref=_modal Id="note-modal" Title="@ModalTitle" OnSaveClick="Save">
     <Body>
-        <ModalFormSelect @ref=_notebook Id="ParentNotebook" Options=@notebooks SelectedValue=@_note.NotebookId />
-        <ModalFormInput @ref=_title Id="Title" Type="ModalFormInput.eModalInputType.text" Value=@_note.Title />
-        <ModalFormTextArea @ref=_body Id="Body" Value=@_note.Body />
-        @* <ModalFormInput @ref=_pageSize Id="PageSize" Type="ModalFormInput.eModalInputType.text" Title="Page Size" /> *@
+        <ModalFormSelect
+            @ref=_notebook
+            Id="ParentNotebook"
+            Title="Notebook"
+            Options=@notebooks
+            SelectedValue=@_note.NotebookId
+        />
+        <hr class="m-1" />
+        <ModalFormInput
+            @ref=_title
+            Id="Title"
+            Type="ModalFormInput.eModalInputType.text"
+            Value=@_note.Title
+        />
+        <ModalWYSIWYG
+            @ref=_body
+            Value=@_note.Body
+            ShowLabel=false
+        />
         @*
         Picture (someday / todo)
         *@
     </Body>
 </Modal>
-
-<style>
-    .rz-html-editor-content {
-        color: black;
-    }
-</style>
 
 @code {
     [Parameter]
@@ -39,7 +52,7 @@
     private Modal _modal;
     private ModalFormSelect _notebook;
     private ModalFormInput _title;
-    private ModalFormTextArea _body;
+    private ModalWYSIWYG _body;
 
     private Note _note = new Note();
 
@@ -47,9 +60,12 @@
     {
         this.notebooks = _appState.NotebookSelectList;
 
-        this._note = new Note { NotebookId = parentNotebookId, Title = "", Body = "" };
-
-        StateHasChanged();
+        this._note = new Note
+            {
+                NotebookId = parentNotebookId,
+                Title = "",
+                Body = ""
+            };
 
         _modal.Show();
     }
@@ -61,15 +77,34 @@
 
     public async Task Save()
     {
+        // Create the note
         var note = await _noteWrapper.CreateNote(new Core.Models.Notes.NoteCreateModel
             {
                 NotebookId = _notebook.SelectedValue,
                 Title = _title.Value,
                 Body = _body.Value,
             });
+
+        // For some reason, the Create method's "_note = new Note()" doesn't clear out the WYSIWYG value, so we need to resort to Clearing it manually...
+        _body.ClearValue();
+
+        // Update the sidebar notebook counter
+        await _appState.UpdateSidebar(notebooks: true);
+
+        // Bubble up the event
         await OnNoteCreated.InvokeAsync(note);
 
+        // Hide the modal
         Hide();
     }
 
+    protected override async Task OnInitializedAsync()
+    {
+        _appState.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        _appState.OnChange -= StateHasChanged;
+    }
 }
