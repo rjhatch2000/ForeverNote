@@ -89,5 +89,18 @@ namespace ForeverNote.Services.Logging
         {
             return null;
         }
+
+        /// <summary>
+        /// Inserts an error log item
+        /// </summary>
+        /// <param name="shortMessage">The short message</param>
+        /// <param name="fullMessage">The full message</param>
+        /// <param name="user">The user to associate log record with</param>
+        /// <returns>A log item</returns>
+        public virtual Task Error(string shortMessage, string fullMessage = "", User user = null,
+            string ipAddress = default, string pageUrl = default, string referrerUrl = default)
+        {
+            return null;
+        }
     }
 }

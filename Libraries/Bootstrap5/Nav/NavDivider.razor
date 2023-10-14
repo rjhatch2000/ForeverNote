@@ -1,5 +1,9 @@
-﻿<hr class="my-3" />
+﻿<hr class="my-@DividerSpacing @DividerCSS" />
 
 @code {
+    [Parameter]
+    public string DividerCSS { get; set; } = "";
 
+    [Parameter]
+    public int DividerSpacing { get; set; } = 3;
 }

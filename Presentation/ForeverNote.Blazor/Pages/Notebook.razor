@@ -13,8 +13,21 @@
 
 <div class="row">
     <div class="@NoteListOuterCss">
-        <h4>@(_appState.GetNotebookName(NotebookId))</h4>
-        <button class="btn btn-secondary" @onclick="CreateNote">Create</button>
+        <h4>
+            @(_appState.GetNotebookName(NotebookId))
+            <div class="d-inline float-end">
+                @* TODO: Make a TODO button (?) when clicking it, it opens up a modal (?) *@
+                <button class="btn btn-sm btn-outline-secondary">
+                    <BootstrapIcon IconName="ui-checks-grid" Title="TODO YO! Need to figure out how to have additional things here, like pin status, as well as have other meta details (create date)" />
+                </button>
+                <button class="btn btn-sm btn-secondary" @onclick="CreateNote">
+                    <BootstrapIcon IconName="plus-square" Title="Create Note" />
+                </button>
+            </div>
+        </h4>
+        <span title="Need to figure out how to have additional things here, like pin status, as well as have other meta details (create date)">TODO</span>
+        @* TODO: Move this "Create" button as part of the same line as the h4, yes? *@
+        @* TODO: Have a way to change the sort order, and make it a setting... this goes for all notebook pages...*@
         <div class="row">
             <Notes
                 @ref=notes

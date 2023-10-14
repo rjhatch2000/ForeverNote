@@ -7,6 +7,6 @@ namespace ForeverNote.Core.Domain.Media
         /// <summary>
         /// Gets a value indicating whether the images should be stored in data base.
         /// </summary>
-        public bool PictureStoreInDb { get; set; } = true;
+        public bool PictureStoreInDb { get; set; } = false;
     }
 }

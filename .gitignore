@@ -7,3 +7,4 @@ Presentation/ForeverNote.GN.Web/App_Data/DataProtectionKeys/
 /.gitignore
 Presentation/ForeverNote.React/
 *.csproj.user
+Presentation/ForeverNote.Blazor/wwwroot/assets/images/

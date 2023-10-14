@@ -27,6 +27,9 @@
     <component type="typeof(HeadOutlet)" render-mode="Server" />
 </head>
 <body class="d-flex flex-column h-100">
+    @{
+        Response.Headers["Cache-Control"] = "no-store";
+    }
     <component type="typeof(App)" render-mode="Server" />
 
     <div id="blazor-error-ui">

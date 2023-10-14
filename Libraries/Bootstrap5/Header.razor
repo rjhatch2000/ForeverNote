@@ -1,6 +1,15 @@
 ﻿@* TODO: Make some of these as properties... *@
 <header class="navbar sticky-top bg-dark flex-md-nowrap p-0 shadow" data-bs-theme="dark" style="">
-    <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 fs-6 text-white" href="#">Company name</a>
+    <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 fs-6 text-white" href="/">
+        @if (!string.IsNullOrEmpty( CompanyLogo))
+        {
+            <img src="@CompanyLogo" alt="@CompanyName" title="@CompanyName" height="50" />
+        }
+        else
+        {
+            @CompanyName
+        }
+    </a>
 
     <ul class="navbar-nav flex-row d-md-none">
         <li class="nav-item text-nowrap">
@@ -23,4 +32,10 @@
 @code {
     [Parameter]
     public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string CompanyName { get; set; }
+
+    [Parameter]
+    public string CompanyLogo { get; set; }
 }

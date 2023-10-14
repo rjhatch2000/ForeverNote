@@ -5,9 +5,11 @@ using ForeverNote.Core.Data.LiteDb;
 using ForeverNote.Core.Data.Mongo;
 using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Security;
 using ForeverNote.Core.Domain.Users;
+using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Infrastructure;
 using ForeverNote.Core.Infrastructure.Configuration;
 using ForeverNote.Core.Infrastructure.Migrations;
@@ -80,7 +82,14 @@ namespace ForeverNote.Services.Startup
             _ = services.AddScoped<IDownloadService, DownloadService>();
             ////services.AddScoped<IFileStore, RobotsTxtService>();
             ////services.AddScoped<IMimeMappingService, MimeMappingService>();
-            ////services.AddScoped<IPictureService, PictureService>();
+            _ = services.AddScoped<IPictureService, PictureService>();
+
+            _ = services.AddScoped<IMediaFileStore>(serviceProvider =>
+            {
+                var fileStore = new FileSystemStore(CommonPath.WebRootPath);
+                return new DefaultMediaFileStore(fileStore);
+            });
+
 
             // Messages
             ////services.AddScoped<IEmailSender, EmailSender>();
@@ -232,6 +241,8 @@ namespace ForeverNote.Services.Startup
                 (ISettings)Activator.CreateInstance(typeof(SecuritySettings)),
                 (ISettings)Activator.CreateInstance(typeof(MessageTemplatesSettings)),
                 (ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
+                (ISettings)Activator.CreateInstance(typeof(MediaSettings)),
+                (ISettings)Activator.CreateInstance(typeof(StorageSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),

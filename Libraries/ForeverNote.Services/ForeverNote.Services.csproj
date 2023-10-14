@@ -27,9 +27,7 @@
     <Compile Remove="Media\AzurePictureService.cs" />
     <Compile Remove="Media\Extensions.cs" />
     <Compile Remove="Media\IMimeMappingService.cs" />
-    <Compile Remove="Media\IPictureService.cs" />
     <Compile Remove="Media\MimeMappingService.cs" />
-    <Compile Remove="Media\PictureService.cs" />
     <Compile Remove="Messages\BannerService.cs" />
     <Compile Remove="Messages\ContactUsService.cs" />
     <Compile Remove="Messages\DotLiquidDrops\LiquidBackInStockSubscription.cs" />

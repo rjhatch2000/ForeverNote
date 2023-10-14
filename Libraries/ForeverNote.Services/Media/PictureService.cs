@@ -7,7 +7,7 @@ using ForeverNote.Core.Domain.Logging;
 using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Services.Logging;
-using MediatR;
+////using MediatR;
 using SkiaSharp;
 using System;
 using System.IO;
@@ -29,8 +29,8 @@ namespace ForeverNote.Services.Media
 
         private readonly IRepository<Picture> _pictureRepository;
         private readonly ILogger _logger;
-        private readonly IMediator _mediator;
-        private readonly IWorkContext _workContext;
+        ////private readonly IMediator _mediator;
+        ////private readonly IWorkContext _workContext;
         private readonly ICacheBase _cacheBase;
         private readonly IMediaFileStore _mediaFileStore;
         private readonly MediaSettings _mediaSettings;
@@ -55,8 +55,8 @@ namespace ForeverNote.Services.Media
             CommonSettings commonSettings,
             IRepository<Picture> pictureRepository,
             ILogger logger,
-            IMediator mediator,
-            IWorkContext workContext,
+            ////IMediator mediator,
+            ////IWorkContext workContext,
             ICacheBase cacheBase,
             IMediaFileStore mediaFileStore,
             MediaSettings mediaSettings,
@@ -65,8 +65,8 @@ namespace ForeverNote.Services.Media
             _commonSettings = commonSettings;
             _pictureRepository = pictureRepository;
             _logger = logger;
-            _mediator = mediator;
-            _workContext = workContext;
+            ////_mediator = mediator;
+            ////_workContext = workContext;
             _cacheBase = cacheBase;
             _mediaFileStore = mediaFileStore;
             _mediaSettings = mediaSettings;
@@ -123,7 +123,6 @@ namespace ForeverNote.Services.Media
             return await File.ReadAllBytesAsync(filePath);
         }
 
-
         /// <summary>
         /// Delete picture thumbs
         /// </summary>
@@ -143,7 +142,7 @@ namespace ForeverNote.Services.Media
                 }
                 catch (Exception ex)
                 {
-                    _logger.InsertLog(LogLevel.Error, ex.Message);
+                    _ = _logger.InsertLog(LogLevel.Error, ex.Message);
                 }
             }
             return Task.CompletedTask;
@@ -230,16 +229,15 @@ namespace ForeverNote.Services.Media
                     File.WriteAllBytes(file, binary ?? Array.Empty<byte>());
                 }
                 else
-                    _logger.InsertLog(LogLevel.Error, "Directory thumb not exist.");
+                    _ = _logger.InsertLog(LogLevel.Error, "Directory thumb not exist.");
 
             }
             catch (Exception ex)
             {
-                _logger.InsertLog(LogLevel.Error, ex.Message);
+                _ = _logger.InsertLog(LogLevel.Error, ex.Message);
             }
             return Task.CompletedTask;
         }
-
 
         #endregion
 
@@ -299,7 +297,7 @@ namespace ForeverNote.Services.Media
 
             using (var mutex = new Mutex(false, thumbFileName))
             {
-                mutex.WaitOne();
+                _ = mutex.WaitOne();
                 using (var image = SKBitmap.Decode(filePath))
                 {
                     var pictureBinary = ApplyResize(image, EncodedImageFormat(fileExtension), targetSize);
@@ -374,7 +372,7 @@ namespace ForeverNote.Services.Media
                 var pictureBinary = await LoadPictureBinary(picture);
 
                 using var mutex = new Mutex(false, thumbFileName);
-                mutex.WaitOne();
+                _ = mutex.WaitOne();
                 await SaveThumb(thumbFileName, pictureBinary);
                 mutex.ReleaseMutex();
             }
@@ -391,7 +389,7 @@ namespace ForeverNote.Services.Media
                 var pictureBinary = await LoadPictureBinary(picture);
 
                 using var mutex = new Mutex(false, thumbFileName);
-                mutex.WaitOne();
+                _ = mutex.WaitOne();
                 if (pictureBinary != null)
                 {
                     try
@@ -480,10 +478,10 @@ namespace ForeverNote.Services.Media
                 await DeletePictureOnFileSystem(picture);
 
             //delete from database
-            await _pictureRepository.DeleteAsync(picture);
+            _ = await _pictureRepository.DeleteAsync(picture);
 
-            //event notification
-            await _mediator.EntityDeleted(picture);
+            //////event notification
+            ////await _mediator.EntityDeleted(picture);
         }
 
         /// <summary>
@@ -577,13 +575,13 @@ namespace ForeverNote.Services.Media
                 ObjectId = objectId,
                 IsNew = isNew,
             };
-            await _pictureRepository.InsertAsync(picture);
+            _ = await _pictureRepository.InsertAsync(picture);
 
             if (!_storageSettings.PictureStoreInDb)
                 await SavePictureInFile(picture.Id, pictureBinary, mimeType);
 
-            //event notification
-            await _mediator.EntityInserted(picture);
+            //////event notification
+            ////await _mediator.EntityInserted(picture);
 
             return picture;
         }
@@ -653,8 +651,8 @@ namespace ForeverNote.Services.Media
             if (!_storageSettings.PictureStoreInDb && pictureBinary != null)
                 await SavePictureInFile(picture.Id, pictureBinary, mimeType);
 
-            //event notification
-            await _mediator.EntityUpdated(picture);
+            //////event notification
+            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
@@ -672,10 +670,10 @@ namespace ForeverNote.Services.Media
             if (picture == null)
                 throw new ArgumentNullException(nameof(picture));
 
-            await _pictureRepository.UpdateAsync(picture);
+            _ = await _pictureRepository.UpdateAsync(picture);
 
-            //event notification
-            await _mediator.EntityUpdated(picture);
+            //////event notification
+            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
@@ -697,8 +695,8 @@ namespace ForeverNote.Services.Media
 
             await _pictureRepository.UpdateField(picture.Id, expression, value);
 
-            //event notification
-            await _mediator.EntityUpdated(picture);
+            //////event notification
+            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
@@ -722,7 +720,7 @@ namespace ForeverNote.Services.Media
                 File.WriteAllBytes(filepath, pictureBinary);
             }
             else
-                _logger.Error("Directory path not exist.");
+                _ = _logger.Error($"Directory path '{dirPath}' does not exist.");
 
             return Task.CompletedTask;
         }
@@ -744,8 +742,8 @@ namespace ForeverNote.Services.Media
             picture.SeoFilename = seoFilename;
             await UpdatePictureField(picture, p => p.SeoFilename, seoFilename);
 
-            //event notification
-            await _mediator.EntityUpdated(picture);
+            //////event notification
+            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
@@ -795,8 +793,6 @@ namespace ForeverNote.Services.Media
             }
         }
 
-
-
         /// <summary>
         /// Convert picture
         /// </summary>
@@ -806,14 +802,13 @@ namespace ForeverNote.Services.Media
         /// <returns>Picture binary or throws an exception</returns>
         public virtual byte[] ConvertPicture(byte[] pictureBinary, int imageQuality, string format = "Webp")
         {
-            Enum.TryParse(typeof(SKEncodedImageFormat), format, out var skFormat);
+            _ = Enum.TryParse(typeof(SKEncodedImageFormat), format, out var skFormat);
             skFormat ??= SKEncodedImageFormat.Webp;
 
             using var image = SKBitmap.Decode(pictureBinary);
-            SKData d = SKImage.FromBitmap(image).Encode((SKEncodedImageFormat)skFormat, imageQuality);
+            var d = SKImage.FromBitmap(image).Encode((SKEncodedImageFormat)skFormat, imageQuality);
             return d.ToArray();
         }
-
 
         private SKEncodedImageFormat EncodedImageFormat(string mimetype)
         {
@@ -892,8 +887,6 @@ namespace ForeverNote.Services.Media
                 _logger.Error($"ApplyResize - format {format}", ex);
                 return null;
             }
-
-
         }
 
         #endregion

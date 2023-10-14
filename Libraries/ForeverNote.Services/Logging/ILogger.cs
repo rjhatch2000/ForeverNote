@@ -68,5 +68,8 @@ namespace ForeverNote.Services.Logging
         /// <returns>A log item</returns>
         public Task InsertLog(LogLevel logLevel, string shortMessage, string fullMessage = "", User user = null,
             string ipAddress = default, string pageUrl = default, string referrerUrl = default);
+
+        public Task Error(string shortMessage, string fullMessage = "", User user = null,
+            string ipAddress = default, string pageUrl = default, string referrerUrl = default);
     }
 }

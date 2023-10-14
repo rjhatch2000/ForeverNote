@@ -1,0 +1,160 @@
+﻿@using ForeverNote.Core.Domain.Media;
+@* TODO: This is a collection object used for notes; will need another object that can handle the individual picture. *@
+@*https://learn.microsoft.com/en-us/aspnet/core/blazor/file-uploads?view=aspnetcore-7.0*@
+@inject IWebHostEnvironment webHostEnvironment;
+@inject ForeverNote.Services.Logging.ILogger _logger;
+@inject ForeverNote.Services.Media.IPictureService _pictureService;
+
+<style>
+    .thumbnail { max-height: 100px; }
+</style>
+<div class="form-group">
+    @* TODO: Need to display the files... *@
+    @* TODO: Make a TODO icon... *@
+    @* @foreach(var picId in PictureIds)
+    {
+        var pic = _pictureService.GetPictureById(picId).Result;
+        var url = "";// 
+        try
+        {
+            url = _pictureService.GetPictureUrl(pic, targetSize: 100, showDefaultPicture: false).Result;
+        }
+        catch(Exception e)
+        {
+            _logger.Error("error getting image url", e.ToString()).Wait();
+        }
+                
+        <div>
+            @picId | 
+
+            <img src="@url" title="@(pic.TitleAttribute)" />
+        </div>
+        return;
+    } *@
+
+    @foreach(var picture in Pictures)
+    {
+        <span>@picture.Id | @*PictureUrls[picture.Id]*@</span>
+        if (@PictureUrls.ContainsKey(picture.Id))
+        {
+            <span>::@PictureUrls[picture.Id]</span>
+        }
+    }
+    <InputFile OnChange="LoadFiles" multiple />
+</div>
+
+@code {
+
+    //TODO: Make this into it's own media collection...
+    // It could have one or more files/images already...
+    // It can upload one or more files to the collection
+    //TODO: Need to make sure only certain images get uploaded...
+    //  png / jpg / etc...
+
+    // Public Parameters
+    [Parameter]
+    public long MaxFileSize { get; set; } = 1024 * 1000 * 15; //15mb //TODO: Make this a setting...
+
+    /// <summary>
+    /// The maximum allowed files to be uploaded; default is 5
+    /// </summary>
+    [Parameter]
+    public int MaxAllowedFiles { get; set; } = 5; //TODO: Make this a setting...
+
+    //TODO: Need to figure this one out...
+    [Parameter]
+    public IList<string> PictureIds { get; set; } = new List<string>();
+
+    // Private properties
+    // // private string imagePath => $"{webHostEnvironment.EnvironmentName}/{"image_uploads"}"; //TODO: Make this a setting
+    private List<IBrowserFile> loadedFiles = new();
+    private bool isLoading;
+    private IList<Picture> Pictures;
+    private Dictionary<string, string> PictureUrls;
+
+    private async Task LoadFiles(InputFileChangeEventArgs args)
+    {
+        isLoading = true;
+        loadedFiles.Clear();
+
+        foreach (var file in args.GetMultipleFiles(MaxAllowedFiles))
+        {
+            try
+            {
+                loadedFiles.Add(file);
+
+                // // var trustedFileNameForFileStorage = Path.GetRandomFileName();
+                // // var path = Path.Combine(
+                // //     webHostEnvironment.ContentRootPath,
+                // //     imagePath,
+                // //     trustedFileNameForFileStorage
+                // // );
+
+
+                // // Console.WriteLine($"Filepath: {path}");
+                /*
+                // // await using FileStream fs = new(path, FileMode.Create);
+                await using MemoryStream ms = new MemoryStream();
+                var length = file.Size;
+                await file.OpenReadStream(MaxFileSize).CopyToAsync(ms); ////.CopyToAsync(fs);
+                // byte[] bytes = new byte[length];
+                // fileStream.Read(bytes, 0, (int)length);
+                var bytes = ms.ToArray();
+                await Task.Delay(1);
+                */
+
+                var bytes = new byte[file.Size];
+                await Task.Delay(1);
+                await file.OpenReadStream(MaxFileSize).ReadAsync(bytes);
+
+                var picture = await _pictureService.InsertPicture(
+                    pictureBinary: bytes,
+                    mimeType: file.ContentType,
+                    seoFilename: "",
+                    titleAttribute: file.Name
+                );
+
+                PictureIds.Add(picture.Id);
+
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                await _logger.Error(
+                    shortMessage: $"Error uploading file. File: {file.Name} Error: {ex.Message}",
+                    fullMessage: ex.ToString()
+                );
+            }
+        }
+
+        isLoading = false;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Instantiate Pictures if it's null
+        Pictures ??= new List<Picture>();
+
+        // Loop through the pictures, and remove any that aren't part of the Ids (in case one gets deleted, so we don't need to get it again)
+        for(var i = Pictures.Count - 1; i >= 0; i--)
+        {
+            if (!PictureIds.Contains(Pictures[i].Id))
+                Pictures.RemoveAt(i);
+        }
+
+        // Pictures = new List<Picture>();
+        PictureUrls = new Dictionary<string, string>();
+
+        foreach(var pictureId in PictureIds)
+        {
+            // If the picture doesn't exist in the collection already, add it
+            if (!Pictures.Any(x => x.Id == pictureId))
+            {
+                var picture = await _pictureService.GetPictureById(pictureId);
+                var url = await _pictureService.GetPictureUrl(picture, 100, false);
+                Pictures.Add(picture);
+                PictureUrls.Add(pictureId, url);
+            }
+        }
+    }
+}

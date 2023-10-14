@@ -5,6 +5,7 @@ namespace ForeverNote.Core.Extensions
     public static class CommonPath
     {
         public static string AppData => "App_Data";
+
         /// <summary>
         /// Extra parameter to path
         /// </summary>
@@ -110,6 +111,7 @@ namespace ForeverNote.Core.Extensions
                 return Path.Combine(BaseDirectory, AppData, Param, "InstalledPlugins.cfg");
             }
         }
+
         /// <summary>
         /// Maps a installled plugins path to a physical disk path.
         /// </summary>
@@ -121,6 +123,7 @@ namespace ForeverNote.Core.Extensions
                 return Path.Combine(BaseDirectory, PluginsPath, "bin");
             }
         }
+
         /// <summary>
         /// Maps a temp upload path to a physical disk path.
         /// </summary>
@@ -132,6 +135,7 @@ namespace ForeverNote.Core.Extensions
                 return Path.Combine(BaseDirectory, AppData, Param, "TempUploads");
             }
         }
+
         /// <summary>
         /// Gets or sets application base path
         /// </summary>

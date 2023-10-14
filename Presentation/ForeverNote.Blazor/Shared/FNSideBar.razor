@@ -1,12 +1,12 @@
-﻿<Sidebar>
+﻿@* TODO: Make CompanyName a Setting *@
+<Sidebar SidebarCSS="h-100" CompanyName="ForeverNote">
     <Nav>
 
         <Nav CSS="mb-auto">
             <SideBar_Pinned />
         </Nav>
-        @* TODO: Need this one.. *@
         <NavItem>
-            <NavLink Href="#">
+            <NavLink Href="/Recent">
                 <BootstrapIcon IconName="stopwatch" />
                 Recent Notes
             </NavLink>
@@ -35,9 +35,21 @@
         </NavItem>
     </Nav>
 
-    <NavDivider />
+    <NavDivider DividerSpacing=0 DividerCSS="mt-auto" />
 
-    <Nav CSS="mb-auto">
+    <Nav>
+        @* TODO: Need Settings *@
+        <NavItem>
+            <NavLink Href="#">
+                <BootstrapIcon IconName="cpu" />
+                Settings
+            </NavLink>
+        </NavItem>
+    </Nav>
+
+    <NavDivider DividerSpacing=0 />
+   
+    <Nav>
         <SideBar_Trash />
     </Nav>
 

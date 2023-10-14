@@ -18,11 +18,15 @@
 
 @code {
 
+    //TODO: Make "IsPinned" / "IsTrash" / "IsRecent" as something else, easier to change to allow for a more dynamic way to get the notes... possibly a single enumerator?
+    [Parameter]
+    public bool IsPinned { get; set; } = false;
+
     [Parameter]
     public bool IsTrash { get; set; } = false;
 
     [Parameter]
-    public bool IsPinned { get; set; } = false;
+    public bool IsRecent { get; set; } = false;
 
     [Parameter]
     public string NotebookId { get; set; }
@@ -40,6 +44,13 @@
 
         if (IsPinned)
             return await _noteWrapper.GetPinnedNoteCards();
+
+        if (IsRecent)
+            return await _noteWrapper.GetNoteCards(
+                notebookId: "",
+                isRecursive: true,
+                orderBy: eNoteOrderBy.UpdatedDateDescending
+            );
 
         return await _noteWrapper.GetNoteCards(
             notebookId: NotebookId,

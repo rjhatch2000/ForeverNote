@@ -1,6 +1,6 @@
 ﻿@* TODO: Make this more dynamic... *@
-<div class="container-fluid">
-    <Row>
+<div class="container-fluid @ContainerCSS">
+    <Row RowCSS="@RowCSS">
         @ChildContent
     </Row>
 </div>
@@ -8,4 +8,10 @@
 @code {
     [Parameter]
     public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string ContainerCSS { get; set; }
+
+    [Parameter]
+    public string RowCSS { get; set; }
 }
