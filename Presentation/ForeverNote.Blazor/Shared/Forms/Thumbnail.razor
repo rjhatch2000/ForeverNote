@@ -1,0 +1,35 @@
+﻿@using ForeverNote.Core.Domain.Media;
+@inject ForeverNote.Services.Media.IPictureService _pictureService;
+
+<style>
+    .thumbnail { max-height: 100px; }
+</style>
+<div class="d-inline">
+    @* TODO: Need a "Delete" for the image... *@
+    @* TODO: Need a Edit for the image... *@
+    @* TODO: Clicking the image opens the full size *@
+    <img class="thumbnail" src="@thumbnailUrl" title="@(Picture.TitleAttribute)" />
+</div>
+@code {
+
+    // Public Parameters
+    [Parameter]
+    public Picture Picture { get; set; }
+
+    // Private variables
+    int thumbnailSize = 100; //TODO: Make this as setting
+    private string thumbnailUrl;// => _pictureService.GetPictureUrl(Picture, thumbnailSize, false);
+    private string fullUrl;// => _pictureService.GetPictureUrl(Picture, showDefaultPicture: false).Result;
+
+    private async Task RefreshImageURL()
+    {
+        // Assign the PictureURL
+        fullUrl = await _pictureService.GetPictureUrl(Picture, showDefaultPicture: false);
+        thumbnailUrl = await _pictureService.GetPictureUrl(Picture, thumbnailSize, false);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await RefreshImageURL();
+    }
+}

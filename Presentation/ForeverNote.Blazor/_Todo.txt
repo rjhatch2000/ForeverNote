@@ -20,10 +20,11 @@ Bugs
 	[X] Sidebar Notebooks; Move note count to left
 	[x] Sidebar Notebooks; Have it so that the text "disappears" so it doesn't wrap. make sure it doesn't push the icons. Example is the Electronics123 category (Inbox / Shopping / Department / Target / Electronics123)
 		[ ] New problem... the icons on the right are pushing now...
-	[?] Note Editor | Notebook List setting as "{root}"
+	[ ] Note Editor | Notebook List setting as "{root}"
 		Reproduce Steps:
 			When viewing the notebook "Shopping" (with 4 notes of different notebooks), if you click the notes, they display / select the correct notebook the first time, but on subsequent selections, they are being set to "{root}".
-		I think this is now solved... unable to reproduce on laptop
+		I think this is now solved... unable to reproduce on laptop;
+			NOT resolved on the desktop development machine
 
 Bootstrap
 	[ ] Add Cards
@@ -41,10 +42,12 @@ MVP
 		[ ] JWT / API authentication (needed for API)
 	[ ] Add ability to add Images... THIS might be the very next thing to a mostly MVP item, as I can then keep track of my bugs / items within there!!!
 		https://code-maze.com/upload-files-drag-drop-paste-blazor/
+	[ ] Installation Service...
+
+Post MVP
 	[ ] ISettings
 		Dynamically injected...
 	[ ] Find a good .razor code organization, and implement it... WHILE THE CODE IS STILL NOT HUGE!!!
-	[ ] Installation Service...
 	[ ] Unit TESTS
 		[ ] Selenium tests?
 	[ ] Audio Recorder https://github.com/arvinboggs/AudioRecorder
