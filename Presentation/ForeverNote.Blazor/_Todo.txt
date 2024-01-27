@@ -1,5 +1,5 @@
 Very Next Items to do
-	[ ] Upgrade to .net 8
+	[X] Upgrade to .net 8
 		 just control F <TargetFramework>net7.0</TargetFramework> to <TargetFramework>net8.0</TargetFramework>
 		 boom
 		 job done
