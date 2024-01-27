@@ -1,3 +1,13 @@
+Very Next Items to do
+	[ ] Upgrade to .net 8
+		 just control F <TargetFramework>net7.0</TargetFramework> to <TargetFramework>net8.0</TargetFramework>
+		 boom
+		 job done
+		 take a nap
+		 Thank Dflux... make the necklace, and post it on insta
+			Dflux was right...
+
+
 Things to check out
 
 TOML - Configuration files
@@ -25,12 +35,17 @@ Bugs
 			When viewing the notebook "Shopping" (with 4 notes of different notebooks), if you click the notes, they display / select the correct notebook the first time, but on subsequent selections, they are being set to "{root}".
 		I think this is now solved... unable to reproduce on laptop;
 			NOT resolved on the desktop development machine
+	[ ] Note Pictures
+		When selecting Notebook "ForeverNote Notes", select "test2" note (which has an image), and then select "DropNote() method" note, and then "test2" note, the images seem to multiply, and aren't being cleared.
+	[ ] If there are a lot of note cards, the left side navigation scrolls and is lost; need to keep that in view
+	[ ] If a note has a null NotebookId, it should default to the "Inbox" flagged notebook
 
 Bootstrap
 	[ ] Add Cards
 		[ ] Notes list needs to have this
 
 MVP
+	[ ] Upgrade dependencies... like frequently... always check this
 	[X] Ability to have "RunOnce"; using reflection / interface, it can call the Invoke, which will allow it to run...
 		AKA... migrations...
 	[X] Sidebar Trash
@@ -43,6 +58,10 @@ MVP
 	[ ] Add ability to add Images... THIS might be the very next thing to a mostly MVP item, as I can then keep track of my bugs / items within there!!!
 		https://code-maze.com/upload-files-drag-drop-paste-blazor/
 	[ ] Installation Service...
+	[ ] Search
+	[ ] Mobile experience
+	[ ] Read this recommendation by DFlux
+		(https://medium.com/codex/async-streams-in-c-a4edaa78094f)
 
 Post MVP
 	[ ] ISettings
@@ -74,9 +93,18 @@ Things to do...
 	[X] Need to fix the modal
 	[X] Need to add a way to pin a note...
 	[ ] Have ability to Delete a notebook (add to drop down); if there are notes in there, have a modal display to either mass move the notes, or (soft) delete them
+	[ ] Export Everything
+		[ ] Settings
+		[ ] Notebooks / Notes
+	[ ] Import (?)
+	[ ] Have ability to Empty Trash
 
 	Organize some better test notes, and limit them
 	Make the notes it's own container (overflow)
 
 Someday / Maybe
 	Check out Material UI (mui.com) | Thanks GB!
+
+Cheeky Items
+	[ ] add NoteTheNote() method, per Irish Jern
+	[ ] add DropNote() method; play some EDM and have the bass drop per Scott

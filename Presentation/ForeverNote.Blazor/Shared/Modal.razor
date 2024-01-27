@@ -7,7 +7,7 @@
     .show{display:block;}
 </style>
 
-<div class="modal fade @ShowModalCSS" id="@Id" role="dialog" >
+<div class="modal fade @ShowModalCSS @CSS" id="@Id" role="dialog" >
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
@@ -25,6 +25,11 @@
                 @if (IsSaveEnabled)
                 {
                     <button type="button" class="btn btn-primary" @onclick=Save>Save changes</button>
+                }
+                @* TODO: Add a "confirm" or configurable section for button color, etc *@
+                @if (IsDeleteEnabled)
+                {
+                    <button type="button" class="btn btn-danger" @onclick=Delete>Delete</button>
                 }
             </div>
         </div>
@@ -44,6 +49,9 @@
     public string Id { get; set; }
 
     [Parameter]
+    public string CSS { get; set; }
+
+    [Parameter]
     public string Title { get; set; }
 
     [Parameter]
@@ -52,6 +60,10 @@
     [Parameter]
     public EventCallback OnSaveClick { get; set; }
     private bool IsSaveEnabled => OnSaveClick.HasDelegate;
+
+    [Parameter]
+    public EventCallback OnDeleteClick { get; set; }
+    private bool IsDeleteEnabled => OnDeleteClick.HasDelegate;
 
     private bool isShown = false;
 
@@ -72,5 +84,10 @@
     private async Task Save()
     {
         await OnSaveClick.InvokeAsync();
+    }
+
+    private async Task Delete()
+    {
+        await OnDeleteClick.InvokeAsync();
     }
 }

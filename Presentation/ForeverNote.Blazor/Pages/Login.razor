@@ -1,16 +1,33 @@
 ﻿@page "/Login"
+@using ForeverNote.Services.Users
 @layout LoginLayout
+@inject IUserManagerService _userManagerService;
 
 <PageTitle>Login | ForeverNote</PageTitle>
 
 <main class="m-auto">
     <div>
-        <ModalFormInput Title="Username" />
-        <ModalFormInput Title="Password" Type="ModalFormInput.eModalInputType.password" />
-        <button class="btn btn-primary float-end mt-3">Login</button>
+        <ModalFormInput Title="Username" @ref=_username  />
+        <ModalFormInput Title="Password" @ref=_password Type="ModalFormInput.eModalInputType.password" />
+        <button class="btn btn-primary float-end mt-3" @onclick=LogUserInAsync>Login</button>
     </div>
 </main>
 
 @code {
+    private ModalFormInput _username;
+    private ModalFormInput _password;
+
+    
+
     //TODO: Need to finish this page, yeah?
+    private async Task LogUserInAsync(MouseEventArgs args)
+    {
+        var un = _username;
+        var pw = _password;
+
+
+        var xyz = await _userManagerService.LoginUser(_username.Value, _password.Value);
+        var s = "";
+
+    }
 }

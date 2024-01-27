@@ -67,7 +67,7 @@ namespace ForeverNote.Blazor.Services
 
         public string GetNotebookName(string notebookId)
         {
-            return Notebooks.Where(x => x.Id == notebookId).First().Name;
+            return Notebooks.Where(x => x.Id == notebookId).FirstOrDefault()?.Name;
         }
 
         private IList<KeyValuePair<string, string>> _notebookSelectList = null;

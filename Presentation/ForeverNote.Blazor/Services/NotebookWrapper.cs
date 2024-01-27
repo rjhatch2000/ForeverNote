@@ -5,6 +5,7 @@ using ForeverNote.Core.Models.Notebooks;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
 using Microsoft.Extensions.Caching.Memory;
+////using System.Linq.Async;
 
 namespace ForeverNote.Blazor.Services
 {
@@ -50,8 +51,13 @@ namespace ForeverNote.Blazor.Services
             return notebooks;
         }
 
-        public async Task<IList<KeyValuePair<string, string>>> GetNotebookSelectList()
+        public async Task<IList<KeyValuePair<string, string>>> GetNotebookSelectList(
+            string ignoreNotebookId = null
+        )
         {
+            if (ignoreNotebookId != null)
+                _memoryCache.Remove(CacheKeys.SELECT_LIST);
+
             var notebooks = await _memoryCache.GetOrCreateAsync<IList<KeyValuePair<string, string>>>(
                 key: CacheKeys.SELECT_LIST,
                 factory: async (cacheEntry) =>
@@ -65,6 +71,9 @@ namespace ForeverNote.Blazor.Services
                     {
                         foreach (var n in currentLevelNotebooks)
                         {
+                            // If this is in the ignore list, then go to the next...
+                            if (n.Id == ignoreNotebookId) continue;
+
                             kvp.Add(new KeyValuePair<string, string>(n.Id, $"{prefix}{n.Name}"));
                             if (n.Children != null && n.Children.Count > 0)
                             {
@@ -95,6 +104,51 @@ namespace ForeverNote.Blazor.Services
             );
 
             return notebooks;
+        }
+
+        ////public async IAsyncEnumerable<Task> UpdateNotesAsync(string notebookIdToDelete, string notebookIdToMoveTo)
+        ////{
+        ////    // Get all of the notes that exist for the notebook that is being deleted
+        ////    var notes = (await _noteService.GetNotesByNotebook(notebookIdToDelete)).AsEnumerable().ToAsyncEnumerable();
+
+        ////    await foreach (var note in notes)
+        ////    {
+        ////        note.NotebookId = notebookIdToMoveTo;
+
+        ////        if (string.IsNullOrEmpty(notebookIdToMoveTo))
+        ////        {
+        ////            note.IsDeleted = true;
+        ////        }
+
+        ////        // Yield the update task for each note
+        ////        yield return _noteService.UpdateNote(note, updateUpdatedOnField: false);
+        ////    }
+        ////}
+
+        //TODO: This method contents needs to be part of the _notebookService.DeleteNotebook, instead of inside the Blazor service
+        public async Task DeleteNotebook(
+            Notebook notebookToDelete,
+            bool permanentlyDelete,
+            string notebookIdToMoveTo
+        )
+        {
+            //TODO: Also need to delete the child notebooks...
+
+            ////// Get all the update tasks using the UpdateNotesAsync method
+            ////var updateTasks = UpdateNotesAsync(notebookToDelete.Id, notebookIdToMoveTo);
+
+            ////// Await each update task as it completes
+            ////await foreach (var updateTask in updateTasks)
+            ////{
+            ////    await updateTask;
+            ////}
+
+            // Delete the notebook
+            await _notebookService.DeleteNotebook(
+                notebook: notebookToDelete,
+                permanentlyDeleteNotes: permanentlyDelete,
+                newNotebookId: notebookIdToMoveTo
+            );
         }
 
         public async Task<Notebook> GetNotebook(string notebookId)

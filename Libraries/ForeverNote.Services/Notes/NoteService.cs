@@ -109,11 +109,14 @@ namespace ForeverNote.Services.Notes
             ////_workContext = workContext;
             ////_catalogSettings = catalogSettings;
             ///
-            //RunOnce().Wait();
+            
+            // TODO : This is here to help clean up some data; can delete when ready for release
+            RunOnce().Wait();
         }
 
         #endregion
 
+        // TODO : This is here to help clean up some data; can delete when ready for release
         private async Task RunOnce()
         {
             ////var notes = _noteRepository.Table.ToList();

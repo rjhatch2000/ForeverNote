@@ -1,0 +1,53 @@
+﻿@if (Visible)
+{
+    <div class="form-group">
+        <input
+            type="checkbox"
+            class="form-check-input"
+            id=@Id
+            aria-describedby=@IdHelp
+            checked="@Checked"
+            @onchange=HandleOnChange
+            readonly=@IsReadonly
+        >
+        <label for=@Id class="@ShowLabelCss">@Label</label>
+        @if (!string.IsNullOrEmpty(HelpText))
+        {
+            <small id=@IdHelp class="form-text text-muted">@HelpText</small>
+        }
+    </div>
+}
+@code {
+    [Parameter]
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+
+    private string IdHelp => $"{Id}Help";
+
+    [Parameter]
+    public bool ShowLabel { get; set; } = true;
+    public string ShowLabelCss => ShowLabel ? "" : "d-none";
+
+    [Parameter]
+    public string Label { get; set; }
+
+    [Parameter]
+    public bool IsReadonly { get; set; } = false;
+
+    [Parameter]
+    public bool Checked { get; set; } = false;
+
+    [Parameter]
+    public string HelpText { get; set; }
+
+    [Parameter]
+    public bool Visible { get; set; } = true;
+
+    [Parameter]
+    public EventCallback<bool> OnChanged { get; set; }
+
+    private async Task HandleOnChange(ChangeEventArgs args)
+    {
+        Checked = Convert.ToBoolean(args.Value);
+        await OnChanged.InvokeAsync(Checked);
+    }
+}

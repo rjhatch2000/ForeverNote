@@ -3,13 +3,17 @@
 @* @page "/notebook/{notebookId}/{noteId}" *@
 
 @using ForeverNote.Blazor.Services;
+@using ForeverNote.Blazor.Shared.Notebooks
 @using ForeverNote.Blazor.Shared.Notes
 @using ForeverNote.Core.Domain.Notes;
+@using Microsoft.AspNetCore.Http.Extensions
 
 @implements IDisposable;
 
 @inject AppState _appState;
+@inject NavigationManager _navigationManager;
 @inject NoteWrapper _noteWrapper;
+@inject NotebookWrapper _notebookWrapper;
 
 <div class="row">
     <div class="@NoteListOuterCss">
@@ -22,6 +26,9 @@
                 </button>
                 <button class="btn btn-sm btn-secondary" @onclick="CreateNote">
                     <BootstrapIcon IconName="plus-square" Title="Create Note" />
+                </button>
+                <button class="btn btn-sm btn-danger" @onclick="ShowDeleteNotebookModal">
+                    <BootstrapIcon IconName="dash-square" Title="Delete Notebook" />
                 </button>
             </div>
         </h4>
@@ -54,9 +61,15 @@
     OnNoteCreated="NoteCreated"
 />
 
+<NotebookDeleteModal
+    @ref=_notebookDeleteModal
+    OnNotebookDeleted="NotebookDeleted"
+/>
+
 @code {
     private ForeverNote.Blazor.Shared.Notes.Notes notes;
     private ForeverNote.Blazor.Shared.Notes.NoteModal _noteModal;
+    private ForeverNote.Blazor.Shared.Notebooks.NotebookDeleteModal _notebookDeleteModal;
 
     private Note Note { get; set; }
 
@@ -72,10 +85,35 @@
         await _noteModal.Create(NotebookId);
     }
 
+    private async Task ShowDeleteNotebookModal(MouseEventArgs args)
+    {
+        // Open a modal to confirm deletion, and (optionally) where to move the notes
+        await _notebookDeleteModal.Show(NotebookId);
+    }
+
     private async Task NoteDeleted(string noteId)
     {
         Note = null;
         await notes.RefreshNotes();
+    }
+
+    private async Task NotebookDeleted(string notebookIdToMoveTo)
+    {
+        _appState.UpdateSidebar(pinned: true, notebooks: true, trash: true);
+
+        // Get the notebook that everything was moved to
+        var notebook = _notebookWrapper.GetNotebook(notebookIdToMoveTo);
+
+        // If it exists (it wasn't null), then redirect to that notebook
+        if (notebook != null)
+        {
+            _navigationManager.NavigateTo($"/notebook/{notebook.Id}");
+            return;
+        }
+
+        //TODO: Test this one out...
+        // Otherwise get the first notebook (or even the Inbox), and redirect to that one
+        _navigationManager.NavigateTo($"/notebook/");
     }
 
     private async Task NoteCreated(Note note)

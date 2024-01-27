@@ -1,0 +1,33 @@
+﻿<button
+    class="btn btn-outline-warning"
+    title="@Title"
+    @onclick=DisplayModal
+>
+    <BootstrapIcon
+        Title="@Title"
+        IconName="list-check"
+    />
+</button>
+
+<Modal @ref=_modal Title="@Title">
+    <Body>
+        @ChildContent
+    </Body>
+</Modal>
+@code {
+    private Modal _modal;
+
+    // Public Parameters
+    [Parameter]
+    public string Title { get; set; }
+    [Parameter]
+    public string Description { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    private async Task DisplayModal(MouseEventArgs e)
+    {
+        _modal.Show();
+    }
+}

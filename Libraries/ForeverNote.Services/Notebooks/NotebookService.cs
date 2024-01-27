@@ -3,6 +3,8 @@ using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notebooks;
+using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Services.Notes;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 using System;
@@ -19,9 +21,9 @@ namespace ForeverNote.Services.Notebooks
     {
         #region Fields
 
-        private readonly IRepository<Notebook> _notebookRepository;
-        ////private readonly IWorkContext _workContext;
         private readonly ICacheBase _cacheBase;
+        private readonly IRepository<Notebook> _notebookRepository;
+        private readonly IServiceProvider _serviceProvider;
 
         #endregion
 
@@ -32,16 +34,15 @@ namespace ForeverNote.Services.Notebooks
         /// </summary>
         /// <param name="cacheBase">Cache manager</param>
         /// <param name="notebookRepository">Notebook repository</param>
-        /// <param name="workContext">Work context</param>
         public NotebookService(
             ICacheBase cacheBase,
-            IRepository<Notebook> notebookRepository//,
-            ////IWorkContext workContext
+            IRepository<Notebook> notebookRepository,
+            IServiceProvider serviceProvider
         )
         {
             _cacheBase = cacheBase;
             _notebookRepository = notebookRepository;
-            ////_workContext = workContext;
+            _serviceProvider = serviceProvider;
         }
 
         #endregion
@@ -207,34 +208,34 @@ namespace ForeverNote.Services.Notebooks
         ////    ////        .ToList();
         ////    ////}
 
-            ////    return notebooks;
-            ////}
+        ////    return notebooks;
+        ////}
 
-            /////// <summary>
-            /////// Gets all featured products from notebooks that should be displayed on the home page
-            /////// </summary>
-            /////// <param name="showHidden">A value that indicates if it should shows hidden records</param>
-            /////// <returns>Notebooks</returns>
-            ////public virtual async Task<IList<Notebook>> GetAllNotebooksFeaturedProductsOnHomePage()
-            ////{
-            ////    var query = _notebookRepository.Table
-            ////            .Where(x => x.Published && x.FeaturedProductsOnHomePage)
-            ////            .OrderBy(x => x.DisplayOrder);
+        /////// <summary>
+        /////// Gets all featured products from notebooks that should be displayed on the home page
+        /////// </summary>
+        /////// <param name="showHidden">A value that indicates if it should shows hidden records</param>
+        /////// <returns>Notebooks</returns>
+        ////public virtual async Task<IList<Notebook>> GetAllNotebooksFeaturedProductsOnHomePage()
+        ////{
+        ////    var query = _notebookRepository.Table
+        ////            .Where(x => x.Published && x.FeaturedProductsOnHomePage)
+        ////            .OrderBy(x => x.DisplayOrder);
 
-            ////    var notebooks = await Task.FromResult(query.ToList());
-            ////    if (!showHidden)
-            ////    {
-            ////        notebooks = notebooks
-            ////            .Where(c => _aclService.Authorize(c, _workContext.CurrentCustomer) && _aclService.Authorize(c, _workContext.CurrentStore.Id))
-            ////            .ToList();
-            ////    }
-            ////    return notebooks;
-            ////}
+        ////    var notebooks = await Task.FromResult(query.ToList());
+        ////    if (!showHidden)
+        ////    {
+        ////        notebooks = notebooks
+        ////            .Where(c => _aclService.Authorize(c, _workContext.CurrentCustomer) && _aclService.Authorize(c, _workContext.CurrentStore.Id))
+        ////            .ToList();
+        ////    }
+        ////    return notebooks;
+        ////}
 
-            /// <summary>
-            /// Gets all notebooks displayed in the search box
-            /// </summary>
-            /// <returns>Notebooks</returns>
+        /// <summary>
+        /// Gets all notebooks displayed in the search box
+        /// </summary>
+        /// <returns>Notebooks</returns>
         ////public virtual async Task<IList<Notebook>> GetAllNotebooksSearchBox()
         ////{
         ////    var query = _notebookRepository.Table
@@ -438,17 +439,71 @@ namespace ForeverNote.Services.Notebooks
         /// Delete notebook
         /// </summary>
         /// <param name="notebook">Notebook</param>
-        public virtual async Task DeleteNotebook(Notebook notebook)
+        /// <param name="permanentlyDeleteNotes">If true, this will permanently delete the notes that existed in the notebook</param>
+        /// <param name="newNotebookId">The notebook to move the notes to. If blank, it will soft delete the notes, and remove the notebook</param>
+        public virtual async Task DeleteNotebook(
+            Notebook notebook,
+            bool permanentlyDeleteNotes = false,
+            string newNotebookId = null
+        )
         {
             if (notebook == null)
                 throw new ArgumentNullException(nameof(notebook));
 
-            //reset a "Parent notebook" property of all child subnotebooks
-            var subnotebooks = await GetAllNotebooksByParentNotebookId(notebook.Id, true);
+            // Move the notes
+            //TODO: Move this section to the INoteService
+            {
+                var noteService = (INoteService)_serviceProvider.GetService(typeof(INoteService));
+                var deletedNotes = await noteService.GetNotesByNotebook(
+                    notebookId: notebook.Id,
+                    showDeleted: true
+                );
+                var nonDeletedNotes = await noteService.GetNotesByNotebook(
+                    notebookId: notebook.Id,
+                    showDeleted: false
+                );
+
+                async Task moveNotes(INoteService noteService, IList<Note> notes, string newNotebookId)
+                {
+                    foreach (var note in notes)
+                    {
+                        // If we are permanently deleting notes, then delete the note, and short circuit out
+                        if (permanentlyDeleteNotes)
+                        {
+                            await noteService.DeleteNote(note);
+                            continue;
+                        }
+
+                        note.NotebookId = newNotebookId;
+
+                        if (string.IsNullOrEmpty(newNotebookId))
+                        {
+                            note.IsDeleted = true;
+                        }
+
+                        // Yield the update task for each note
+                        await noteService.UpdateNote(note, updateUpdatedOnField: false);
+                    }
+                };
+
+                await moveNotes(noteService, deletedNotes, newNotebookId);
+                await moveNotes(noteService, nonDeletedNotes, newNotebookId);
+            }
+
+            // Delete sub notebooks
+            var subnotebooks =
+                await GetAllNotebooksByParentNotebookId(
+                    parentNotebookId: notebook.Id,
+                    includeAllLevels: true
+                );
+
             foreach (var subnotebook in subnotebooks)
             {
-                subnotebook.ParentNotebookId = "";
-                await UpdateNotebook(subnotebook);
+                await DeleteNotebook(
+                    notebook: subnotebook,
+                    permanentlyDeleteNotes: permanentlyDeleteNotes,
+                    newNotebookId: newNotebookId
+                );
             }
 
             _ = await _notebookRepository.DeleteAsync(notebook);

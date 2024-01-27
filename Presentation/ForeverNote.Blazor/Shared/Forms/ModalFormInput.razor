@@ -19,7 +19,8 @@
     {
         email,
         text,
-        password
+        password,
+        checkbox
     }
 
     [Parameter]
@@ -46,7 +47,7 @@
     public eModalInputType Type { get; set; } = eModalInputType.text;
 
     [Parameter]
-    public string Value { get; set; }
+    public string Value { get; set; } = "";
 
     [Parameter]
     public string HelpText { get; set; }

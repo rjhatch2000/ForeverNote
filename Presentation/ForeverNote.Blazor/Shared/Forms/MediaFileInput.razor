@@ -1,34 +1,52 @@
 ﻿@using ForeverNote.Core.Domain.Media;
-@* TODO: This is being treated as a collection object used for notes, but it should really be just the upload... the collection should exist outside of this control; *@
-@*https://learn.microsoft.com/en-us/aspnet/core/blazor/file-uploads?view=aspnetcore-7.0*@
+@using ForeverNote.Core.Domain.Notes;
 @inject IWebHostEnvironment webHostEnvironment;
 @inject ForeverNote.Services.Logging.ILogger _logger;
+@inject ForeverNote.Services.Notes.INoteService _noteService;
 @inject ForeverNote.Services.Media.IPictureService _pictureService;
 
-<div class="form-group">
-    @* TODO: Make a TODO icon... *@
-    Picture Count: @Pictures.Count<br />
-    @foreach(var picture in Pictures)
-    {
-        <Thumbnail
-            Picture=@picture />
-    }
-    <br/>
-    <InputFile
-        OnChange="UploadFiles"
-        multiple
-    />
+<TODO Title="Move to note editor">
+    We need to move this entire thing as part of the 'Note', so a collection belongs to it, rather then globally
+</TODO>
+<TODO Title="Parent Identifier">
+    Will need a parameter to collect the parent (note) identifier
+</TODO>
+<TODO Title="File Upload Area">
+    <p>Want the ability to drop in a larger layout, not just where the input is located.</p>
+    <p>
+        <a target="_blank" href="https://medium.com/creative-technology-concepts-code/creating-a-drag-drop-upload-area-bdbe891446a8">
+            https://medium.com/creative-technology-concepts-code/creating-a-drag-drop-upload-area-bdbe891446a8
+        </a>
+    </p>
+</TODO>
+<div class="form-group ">
+    <div>
+        Picture Count: @Pictures.Count
+    </div>
+    <div class="d-flex flex-wrap">
+        @foreach(var picture in Pictures)
+        {
+            <Thumbnail
+                Picture=@picture
+                OnPictureDelete="DeletePictureFromList"
+            />
+        }
+    </div>
+    <div>
+        <TODO Title="Enforce File Type" Description="">
+            Need to make sure only png / jpg get uploaded
+        </TODO>
+        <TODO Title="Upload Error">
+            On upload error, you need to completely refresh the page, as it won't let you upload anything else...
+        </TODO>
+        <br/>
+        <InputFile OnChange="UploadFiles"
+            multiple
+        />
+    </div>
 </div>
 
 @code {
-    
-    //TODO: Make this into it's own media collection...
-    // It could have one or more files/images already...
-    // It can upload one or more files to the collection
-    //TODO: Need to make sure only certain images get uploaded...
-    //  png / jpg / etc...
-    //TODO: On upload error, you need to completely refresh the page, as it won't let you upload anything else...
-
     // Public Parameters
     [Parameter]
     public long MaxFileSize { get; set; } = 1024 * 1000 * 15; //15mb //TODO: Make this a setting...
@@ -39,9 +57,22 @@
     [Parameter]
     public int MaxAllowedFiles { get; set; } = 5; //TODO: Make this a setting...
 
-    //TODO: Need to figure this one out...
+    // // //TODO: Need to figure this one out...
+    // // [Parameter]
+    // // public IList<string> PictureIds { get; set; } = new List<string>();
+
     [Parameter]
-    public IList<string> PictureIds { get; set; } = new List<string>();
+    public Note Note { get; set; }
+
+    private async Task DeletePictureFromList(string pictureId)
+    {
+        //TODO: test this...
+        var notePicture = Note.NotePictures.First(x => x.PictureId == pictureId);
+
+        await _noteService.DeleteNotePicture(notePicture, Note.Id);
+
+    Pictures.Remove(Pictures.First(x => x.Id == pictureId));
+    }
 
     // Private properties
     private IList<Picture> Pictures;
@@ -70,6 +101,21 @@
                     titleAttribute: file.Name
                 );
 
+            //TODO: Does this need to be refactored? It's slightly different then the current GrandNode pattern for ProductPicture
+            {
+                var notePicture = new NotePicture()
+                    {
+                        AltAttribute = picture.AltAttribute,
+                        MimeType = picture.MimeType,
+                        NoteId = Note.Id,
+                        PictureId = picture.Id,
+                        SeoFilename = picture.SeoFilename,
+                        TitleAttribute = picture.TitleAttribute,
+                    };
+
+                await _noteService.InsertNotePicture(notePicture, Note.Id);
+            }
+
             // Add to the collection
             Pictures.Add(picture);
 
@@ -89,12 +135,12 @@
         // Instantiate Pictures if it's null
         Pictures ??= new List<Picture>();
 
-        foreach (var pictureId in PictureIds)
+        foreach (var notePicture in Note.NotePictures)
         {
             // If the picture doesn't exist in the collection already, add it
-            if (!Pictures.Any(x => x.Id == pictureId))
+            if (!Pictures.Any(x => x.Id == notePicture.Id))
             {
-                var picture = await _pictureService.GetPictureById(pictureId);
+                var picture = await _pictureService.GetPictureById(notePicture.PictureId);
                 Pictures.Add(picture);
             }
         }

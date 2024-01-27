@@ -30,8 +30,10 @@ namespace ForeverNote.Services.Notebooks
         /// <param name="parentNotebookId">Parent notebook id</param>
         /// <param name="includeAllLevels">A value indicates if we should load all child levels</param>
         /// <returns>Notebooks</returns>
-        Task<IList<Notebook>> GetAllNotebooksByParentNotebookId(string parentNotebookId = "",
-            bool includeAllLevels = false);
+        Task<IList<Notebook>> GetAllNotebooksByParentNotebookId(
+            string parentNotebookId = "",
+            bool includeAllLevels = false
+        );
 
         /////// <summary>
         /////// Gets all notebooks displayed on the home page
@@ -114,7 +116,12 @@ namespace ForeverNote.Services.Notebooks
         /// Deletes the existing notebook
         /// </summary>
         /// <param name="notebook">Notebook</param>
-        Task DeleteNotebook(Notebook notebook);
-
+        /// <param name="permanentlyDeleteNotes">If true, this will permanently delete the notes that existed in the notebook</param>
+        /// <param name="newNotebookId">The notebook to move the notes to. If blank, it will soft delete the notes, and remove the notebook</param>
+        Task DeleteNotebook(
+            Notebook notebook,
+            bool permanentlyDeleteNotes = false,
+            string newNotebookId = null
+        );
     }
 }

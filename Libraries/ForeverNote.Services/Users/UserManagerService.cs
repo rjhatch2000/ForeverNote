@@ -79,7 +79,12 @@ namespace ForeverNote.Services.Users
         /// <returns>Result</returns>
         public virtual async Task<UserLoginResults> LoginUser(string usernameOrEmail, string password)
         {
-            var user = _userSettings.UsernamesEnabled ? await _userService.GetUserByUsername(usernameOrEmail) : await _userService.GetUserByEmail(usernameOrEmail);
+            var user = _userSettings.UsernamesEnabled
+                ? await _userService.GetUserByUsername(usernameOrEmail)
+                : await _userService.GetUserByEmail(usernameOrEmail);
+
+            if (user == null)
+                return UserLoginResults.UserNotExist;
 
             var pwd = user.PasswordFormatId switch
             {
