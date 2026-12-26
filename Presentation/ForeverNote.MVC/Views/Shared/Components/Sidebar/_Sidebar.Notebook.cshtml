@@ -1,0 +1,30 @@
+﻿@* TODO: Make it so this is shorter... global using somewhere? *@
+@model ForeverNote.Core.Models.Notebooks.NotebookListModel
+
+@{
+    var hasChildren = Model.Children.Count > 0;
+}
+
+@* TODO: menu-open is used if it's active in the tree anywhere... *@
+<li class="nav-item menu-open">
+    @* TODO: "active" on the anchor tag helps highlight the view... *@
+    <a href="/notebooks/notebook/@Model.Id" class="nav-link">
+        <i class="far fa-circle nav-icon"></i>
+        <p>
+            @Model.Name (@Model.NoteCount)
+            @if (hasChildren)
+            {
+                <i class="fas fa-angle-left right"></i>
+            }
+        </p>
+    </a>
+    @if (hasChildren)
+    {
+        <ul class="nav nav-treeview ml-2">
+            @foreach (var child in Model.Children)
+            {
+                @await Html.PartialAsync("_Sidebar.Notebook.cshtml", child)
+            }
+        </ul>
+    }
+</li>

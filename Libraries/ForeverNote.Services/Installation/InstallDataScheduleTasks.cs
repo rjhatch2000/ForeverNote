@@ -16,7 +16,7 @@ namespace ForeverNote.Services.Installation
             new ScheduleTask
             {
                     ScheduleTaskName = "Send emails",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.QueuedMessagesSendScheduleTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.QueuedMessagesSendScheduleTask, ForeverNote.Business.System",
                     Enabled = true,
                     StopOnError = false,
                     TimeInterval = 1
@@ -24,7 +24,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "Delete guests",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.DeleteGuestsScheduleTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.DeleteGuestsScheduleTask, ForeverNote.Business.System",
                     Enabled = true,
                     StopOnError = false,
                     TimeInterval = 1440
@@ -32,7 +32,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "Clear cache",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.ClearCacheScheduleTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.ClearCacheScheduleTask, ForeverNote.Business.System",
                     Enabled = false,
                     StopOnError = false,
                     TimeInterval = 120
@@ -40,7 +40,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "Clear log",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.ClearLogScheduleTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.ClearLogScheduleTask, ForeverNote.Business.System",
                     Enabled = false,
                     StopOnError = false,
                     TimeInterval = 1440
@@ -48,7 +48,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "Update currency exchange rates",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.UpdateExchangeRateScheduleTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.UpdateExchangeRateScheduleTask, ForeverNote.Business.System",
                     Enabled = true,
                     StopOnError = false,
                     TimeInterval = 1440
@@ -56,7 +56,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "Generate sitemap XML file",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.GenerateSitemapXmlTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.GenerateSitemapXmlTask, ForeverNote.Business.System",
                     Enabled = false,
                     StopOnError = false,
                     TimeInterval = 10080
@@ -64,7 +64,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "End of the auctions",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.EndAuctionsTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.EndAuctionsTask, ForeverNote.Business.System",
                     Enabled = false,
                     StopOnError = false,
                     TimeInterval = 60
@@ -72,7 +72,7 @@ namespace ForeverNote.Services.Installation
                 new ScheduleTask
                 {
                     ScheduleTaskName = "Cancel unpaid and pending orders",
-                    Type = "Grand.Business.System.Services.BackgroundServices.ScheduleTasks.CancelOrderScheduledTask, Grand.Business.System",
+                    Type = "ForeverNote.Business.System.Services.BackgroundServices.ScheduleTasks.CancelOrderScheduledTask, ForeverNote.Business.System",
                     Enabled = false,
                     StopOnError = false,
                     TimeInterval = 1440

@@ -4,6 +4,7 @@ using ForeverNote.Core.Extensions;
 using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 
 namespace ForeverNote.Core.Domain.Notes
 {
@@ -67,6 +68,7 @@ namespace ForeverNote.Core.Domain.Notes
         /// <summary>
         /// Gets or sets a value indicating whether to show the note on home page
         /// </summary>
+        [DisplayName("Pinned")]
         public bool ShowOnHomePage { get; set; }
 
         /// <summary>

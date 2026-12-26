@@ -37,7 +37,7 @@ namespace ForeverNote.Services.Notes
         /// <param name="noteId">Note identifier</param>
         /// <param name="fromDB">get data from db (not from cache)</param>
         /// <returns>Note</returns>
-        Task<Note> GetNoteById(string noteId, bool fromDB = false);
+        Task<Note> GetNoteById(string noteId, bool isDeleted = false, bool fromDB = false);
 
         /// <summary>
         /// Gets note from note or note deleted
@@ -78,19 +78,19 @@ namespace ForeverNote.Services.Notes
         /// Gets Pinned note count across all notebooks
         /// </summary>
         /// <returns></returns>
-        Task<int> GetPinnedNoteCount();
+        Task<int> GetPinnedNoteCountAsync();
 
         /// <summary>
         /// Inserts a note
         /// </summary>
         /// <param name="note">Note</param>
-        Task InsertNote(Note note);
+        Task InsertNoteAsync(Note note);
 
         /// <summary>
         /// Updates the note
         /// </summary>
         /// <param name="note">Note</param>
-        Task UpdateNote(Note note, bool updateUpdatedOnField = true);
+        Task UpdateNoteAsync(Note note, bool updateUpdatedOnField = true);
 
         /////// <summary>
         /////// Updates most view on the note
@@ -100,12 +100,12 @@ namespace ForeverNote.Services.Notes
         ////Task UpdateMostView(string noteId, int qty);
 
         /// <summary>
-        /// Get (visible) note number in certain notebook
+        /// Get (visible) note count in certain notebook
         /// </summary>
         /// <param name="notebookId">Notebook identifier</param>
         /// <param name="isRecursive">Whether the count is including child notebooks</param>
-        /// <returns>Note number</returns>
-        int GetNotebookNoteNumber(string notebookId = null, bool isRecursive = true);
+        /// <returns>Note count</returns>
+        int GetNotebookNoteCount(string notebookId = null, bool isRecursive = true);
 
         /// <summary>
         /// Search notes
@@ -125,7 +125,7 @@ namespace ForeverNote.Services.Notes
         /// false - load only "Unpublished" notes
         /// </param>
         /// <returns>Notes</returns>
-        Task<(IPagedList<Note> notes, IList<string> filterableSpecificationAttributeOptionIds)> SearchNotes(
+        Task<(IPagedList<Note> notes, IList<string> filterableSpecificationAttributeOptionIds)> SearchNotesAsync(
             int pageIndex = 0,
             int pageSize = int.MaxValue,
             IList<string> notebookIds = null,
@@ -146,7 +146,7 @@ namespace ForeverNote.Services.Notes
         /// <param name="Interval">Interval</param>
         /// <param name="IntervalUnit">Interval unit</param>
         /// <param name="includeBothDates">Include both dates</param>
-        Task UpdateIntervalProperties(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates);
+        Task UpdateIntervalPropertiesAsync(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates);
 
         #endregion
 

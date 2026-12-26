@@ -1,0 +1,90 @@
+using ForeverNote.API.Factories.Notebooks;
+using ForeverNote.MVC.Factories;
+using ForeverNote.Web.Common.Infrastructure;
+using MassTransit;
+using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllersWithViews();
+
+//BEGIN GN
+//add configuration
+builder.Host.UseDefaultServiceProvider((_, options) =>
+{
+    options.ValidateScopes = false;
+    options.ValidateOnBuild = false;
+});
+
+builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
+
+builder.Services.AddMediator();
+
+builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
+{
+    _ = config.SetBasePath(hostingContext.HostingEnvironment.ContentRootPath);
+    _ = config.AddJsonFile("App_Data/appsettings.json", optional: true, reloadOnChange: true);
+    _ = config.AddEnvironmentVariables();
+    if (args != null)
+    {
+        _ = config.AddCommandLine(args);
+        var settings = config.Build();
+        var appsettings = settings["appsettings"];
+        var param = settings["Directory"];
+        if (!string.IsNullOrEmpty(appsettings) && !string.IsNullOrEmpty(param))
+            _ = config.AddJsonFile($"App_Data/{param}/appsettings.json", optional: false, reloadOnChange: true);
+    }
+});
+
+//////create logger
+////Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(builder.Configuration).CreateLogger();
+
+//add services
+StartupBase.ConfigureServices(builder.Services, builder.Configuration);
+
+//END GN
+
+// begin API Service DI
+builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
+// end API
+
+// begin MVC Project services
+////builder.Services.AddBlazoredLocalStorage();
+
+////builder.Services.AddScoped<Bootstrap5.Services.BootstrapAppState>();
+
+builder.Services.AddScoped<NotebookWrapper>();
+////builder.Services.AddScoped<NoteWrapper>();
+////builder.Services.AddScoped<TrashWrapper>();
+////builder.Services.AddSingleton<AppState>();
+// end MVC Project services
+
+//load application settings
+builder.Services.ConfigureApplicationSettings(builder);
+
+//add services to the application and configure service provider
+builder.Services.ConfigureApplicationServices(builder);
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();

@@ -1,0 +1,28 @@
+﻿@using ForeverNote.Core.Domain.Notes
+@model NoteViewModel
+
+@* TODO: Need to expand / select the notebook that was selected... *@
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>@Model.Note.Title</h2>
+            </div>
+            <div class="col-md-9 text-right">
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-9">
+            @await Html.PartialAsync("_NoteEditor", Model)
+        </div>
+        <div class="col-md-3">
+            TODO: List all of the properties of the note. Created / Updated / Etc...
+        </div>
+    </div>
+</section>

@@ -66,7 +66,7 @@ namespace ForeverNote.Blazor.Services
             var note = await _noteService.GetNoteById(noteId);
             note.IsDeleted = true;
 
-            await _noteService.UpdateNote(note, false);
+            await _noteService.UpdateNoteAsync(note, false);
 
             ////await _appState.UpdateNotebooksAsync(true);
         }
@@ -83,7 +83,7 @@ namespace ForeverNote.Blazor.Services
         {
             var entity = model.ToEntity();
             //TODO: If the notebook id is null/empty, assign to "Inbox" (aka, the default)
-            await _noteService.InsertNote(entity);
+            await _noteService.InsertNoteAsync(entity);
 
             ////await _appState.UpdateNotebooksAsync(false);
          
@@ -93,7 +93,7 @@ namespace ForeverNote.Blazor.Services
 
         public async Task<Note> SaveNote(Note note, bool updateUpdatedOnField = true)
         {
-            await _noteService.UpdateNote(note, updateUpdatedOnField: updateUpdatedOnField);
+            await _noteService.UpdateNoteAsync(note, updateUpdatedOnField: updateUpdatedOnField);
 
             return note;
         }

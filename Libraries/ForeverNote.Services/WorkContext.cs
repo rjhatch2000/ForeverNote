@@ -220,7 +220,6 @@ namespace ForeverNote.Services
                 //cache the found user
                 _cachedUser = user;
 
-
                 return user;
             }
 

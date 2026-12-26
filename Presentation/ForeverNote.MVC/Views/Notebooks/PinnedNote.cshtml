@@ -1,0 +1,36 @@
+﻿@model NoteViewModel
+
+@{
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Pinned");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>Pinned Notes</h2>
+            </div>
+            <div class="col-md-9 text-right">
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-3">
+            @await Html.PartialAsync(
+                "_NoteCards",
+                new NoteCardsViewModel {
+                    NotebookUrlPrefix = $"/Pinned",
+                    Notes = Model.Notes,
+                    NoteWidth = "col-md-12"
+                }
+            )
+        </div>
+        <div class="col-md-9">
+            @await Html.PartialAsync("_NoteEditor", Model)
+        </div>
+    </div>
+</div>

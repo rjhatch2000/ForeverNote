@@ -178,7 +178,7 @@ namespace ForeverNote.Services.Notes
         /// <param name="noteId">Note identifier</param>
         /// <param name="fromDB">get data from db (not from cache)</param>
         /// <returns>Note</returns>
-        public virtual async Task<Note> GetNoteById(string noteId, bool fromDB = false)
+        public virtual async Task<Note> GetNoteById(string noteId, bool isDeleted = false, bool fromDB = false)
         {
             if (string.IsNullOrEmpty(noteId))
                 return null;
@@ -187,7 +187,19 @@ namespace ForeverNote.Services.Notes
                 return await _noteRepository.GetByIdAsync(noteId);
 
             var key = string.Format(CacheKey.NOTES_BY_ID_KEY, noteId);
-            return await _cacheBase.GetAsync(key, () => _noteRepository.GetByIdAsync(noteId));
+            var note = await _cacheBase.GetAsync(key, () => _noteRepository.GetByIdAsync(noteId));
+
+            // TODO: Can probs be refactored...
+
+            // If the note isn't flagged as deleted, return it
+            if (!note.IsDeleted)
+                return note;
+            // If the note is deleted, but we want deleted records, return the note
+            else if (note.IsDeleted && isDeleted)
+                return note;
+            // The note either wasn't found, or the note was flagged for deletion, and we didn't ask for a deleted record.
+            else
+                return null;
         }
 
         /// <summary>
@@ -277,7 +289,7 @@ namespace ForeverNote.Services.Notes
         /// </summary>
         /// <param name="notebookId">Notebook identifier</param>
         /// <returns>Notes</returns>
-        public virtual async Task<int> GetPinnedNoteCount()
+        public virtual async Task<int> GetPinnedNoteCountAsync()
         {
             var query = _noteRepository.Table
                 .Where(n => n.ShowOnHomePage && !n.IsDeleted);
@@ -289,7 +301,7 @@ namespace ForeverNote.Services.Notes
         /// Inserts a note
         /// </summary>
         /// <param name="note">Note</param>
-        public virtual async Task InsertNote(Note note)
+        public virtual async Task InsertNoteAsync(Note note)
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
@@ -308,7 +320,7 @@ namespace ForeverNote.Services.Notes
         /// Updates the note
         /// </summary>
         /// <param name="note">Note</param>
-        public virtual async Task UpdateNote(
+        public virtual async Task UpdateNoteAsync(
             Note note,
             bool updateUpdatedOnField = true
         )
@@ -379,7 +391,7 @@ namespace ForeverNote.Services.Notes
         /// <param name="user">User</param>
         /// <param name="notebookIds">Notebook identifiers</param>
         /// <returns>Note number</returns>
-        public virtual int GetNotebookNoteNumber(string notebookId = null, bool isRecursive = true)
+        public virtual int GetNotebookNoteCount(string notebookId = null, bool isRecursive = true)
         {
             //////validate "categoryIds" parameter
             ////if (notebookIds != null && notebookIds.Contains(""))
@@ -452,7 +464,7 @@ namespace ForeverNote.Services.Notes
         /// false - load only "Unpublished" notes
         /// </param>
         /// <returns>Notes</returns>
-        public virtual async Task<(IPagedList<Note> notes, IList<string> filterableSpecificationAttributeOptionIds)> SearchNotes(
+        public virtual async Task<(IPagedList<Note> notes, IList<string> filterableSpecificationAttributeOptionIds)> SearchNotesAsync(
             int pageIndex = 0,
             int pageSize = int.MaxValue,
             IList<string> notebookIds = null,
@@ -492,7 +504,7 @@ namespace ForeverNote.Services.Notes
         /// <param name="Interval">Interval</param>
         /// <param name="IntervalUnit">Interval unit</param>
         /// <param name="includeBothDates">Include both dates</param>
-        public virtual async Task UpdateIntervalProperties(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates)
+        public virtual async Task UpdateIntervalPropertiesAsync(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates)
         {
             var note = await GetNoteById(noteId)
                 ?? throw new NotFoundException("Note");

@@ -1,0 +1,48 @@
+Things to keep note of
+
+Documentation:
+	https://obsidian.md/
+	https://docusaurus.io/
+
+Javascript Stuffs
+	https://expressjs.com/
+	https://rebassjs.org/
+
+.Net Stuffs
+	https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/?view=aspnetcore-7.0
+	https://learn.microsoft.com/en-us/windows/msix/overview
+	https://azure.microsoft.com/en-us/products/data-studio/
+	https://www.google.com/search?q=.net+android+development&oq=.net+android+development&aqs=chrome..69i57.2853j0j1&sourceid=chrome&ie=UTF-8
+
+IDE Stuffs
+	https://www.jetbrains.com/webstorm/
+
+AI Stuff
+	Mid Journey
+	https://www.phind.com/
+
+Music
+	https://en.wikipedia.org/wiki/BT_discography
+
+Windows
+	https://learn.microsoft.com/en-us/windows/powertoys/
+
+TODO Items
+	See if a user is logged in, if not redirect to login
+	If on login, and database isn't installed, redirect to install
+	Paging for notes
+	API Access
+	Note Editor : Need notebooks breadcrumb
+	Sidebar : Recent Notes
+	Sidebar : Tasks (pin flag)
+	Generic Attributes : Sort order for notebooks
+	Add notifications (when a save occurs)
+	Xml Document Parser (based on version?)
+		export / import notes and other things
+			on import, could use ID's, but could also have a "duplicate checker" that will look for the titles and/or body
+		After install, have a link to "import notes"
+	Note WYSIWYG
+	Create Notebook
+	Create Note
+	Selected Notebook in Navigation
+	Recursive notes/count in navigation/notes

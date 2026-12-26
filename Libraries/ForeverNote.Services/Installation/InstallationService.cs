@@ -280,9 +280,14 @@ namespace ForeverNote.Services.Installation
 
         #region Methods
 
-        public virtual async Task InstallData(string httpscheme, HostString host, string defaultUserEmail,
-            string defaultUserPassword, string collation, bool installSampleData = true, string companyName = "", string companyAddress = "",
-            string companyPhoneNumber = "", string companyEmail = "")
+        public virtual async Task InstallData(
+            string httpscheme,
+            HostString host,
+            string defaultUserEmail,
+            string defaultUserPassword,
+            string collation,
+            bool installSampleData = true
+        )
         {
             defaultUserEmail = defaultUserEmail.ToLower();
 

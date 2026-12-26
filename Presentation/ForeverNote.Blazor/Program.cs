@@ -1,7 +1,10 @@
+using Blazored.LocalStorage;
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.Blazor.Services;
-using ForeverNote.Services.Infrastructure;
+using ForeverNote.Web.Common.Infrastructure;
 using MassTransit;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -53,12 +56,15 @@ builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
 // end API
 
 // begin blazor services
+builder.Services.AddBlazoredLocalStorage();
+
 builder.Services.AddScoped<Bootstrap5.Services.BootstrapAppState>();
 
 builder.Services.AddScoped<NotebookWrapper>();
 builder.Services.AddScoped<NoteWrapper>();
 builder.Services.AddScoped<TrashWrapper>();
 builder.Services.AddSingleton<AppState>();
+builder.Services.AddSingleton<CookieManager>();
 // end blazor services
 
 //load application settings
@@ -82,7 +88,7 @@ app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 
-app.UseRouting();
+////app.UseRouting();
 
 app.MapBlazorHub();
 app.MapFallbackToPage("/_Host");

@@ -1,0 +1,38 @@
+﻿@model NoteViewModel
+
+<form action="/Notes/Save" method="post">
+    <input type="hidden" asp-for="Note.Id" />
+    <div class="row">
+        <div class="col-md-12">
+            <button asp-controller="Notes" asp-action="Save" class="btn btn-success" type="submit">Save</button>
+            <button asp-controller="Notes" asp-action="Delete" class="btn btn-danger" type="submit">Delete</button>
+            @* <button class="btn btn-primary">[TODO Pin]</button> *@
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            <div class="form-group">
+                <fn-label asp-for="Note.NotebookId" class="" />
+                <fn-select asp-for="Note.NotebookId" asp-items="Model.AvailableNotebooks" />
+            </div>
+            <div class="form-group">
+                <fn-input asp-for="Note.ShowOnHomePage" />
+                <fn-label asp-for="Note.ShowOnHomePage" class="" />
+            </div>
+            <div class="form-group">
+                <fn-label asp-for="Note.Title" class="" />
+                <fn-input asp-for="Note.Title" />
+            </div>
+            <div class="form-group">
+                <fn-label asp-for="Note.Body" class="" />
+                <fn-textarea asp-for="Note.Body" />
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12">
+            [TODO: Images / Upload]
+            @* TODO: Add Images; Add the image functionality here pls *@
+        </div>
+    </div>
+</form>

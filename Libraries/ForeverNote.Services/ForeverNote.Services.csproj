@@ -83,6 +83,7 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.3" />-->
     <PackageReference Include="AspNetCore.HealthChecks.MongoDb" Version="8.0.0" />
     <PackageReference Include="MiniProfiler.AspNetCore.Mvc" Version="4.3.8" />
+    <PackageReference Include="NetEscapades.AspNetCore.SecurityHeaders" Version="0.21.0" />
 
     <!-- For support Raspberry pi 4 
       <PackageReference Include="SkiaSharp" Version="1.68.0" />
@@ -112,10 +113,12 @@
 
   <ItemGroup>
     <Folder Include="Events\Web\" />
+    <Folder Include="Infrastructure\" />
     <Folder Include="Queries\Handlers\Catalog\" />
     <Folder Include="Queries\Handlers\Users\" />
     <Folder Include="Queries\Models\Catalog\" />
     <Folder Include="Queries\Models\Users\" />
+    <Folder Include="Startup\" />
   </ItemGroup>
 
 </Project>

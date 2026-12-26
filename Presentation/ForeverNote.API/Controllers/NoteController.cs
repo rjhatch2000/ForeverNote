@@ -106,7 +106,7 @@ namespace ForeverNote.API.Controllers
             //model = await _mediator.Send(new AddNoteCommand() { Model = model });
             var entity = model.ToEntity();
             //TODO: If the notebook id is null/empty, assign to "Inbox" (aka, the default)
-            await _noteService.InsertNote(entity);
+            await _noteService.InsertNoteAsync(entity);
             return Ok(entity);
         }
 
@@ -120,7 +120,7 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            await _noteService.UpdateNote(model.ToEntity());
+            await _noteService.UpdateNoteAsync(model.ToEntity());
 
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
             ////if (!note.Any()) return NotFound();
@@ -139,7 +139,7 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            await _noteService.UpdateNote(model.ToEntity(), false);
+            await _noteService.UpdateNoteAsync(model.ToEntity(), false);
 
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
             ////if (!note.Any()) return NotFound();
@@ -182,7 +182,7 @@ namespace ForeverNote.API.Controllers
             ////if (!note.Any()) return NotFound();
 
             ////await _mediator.Send(new DeleteNoteCommand() { Model = note.FirstOrDefault() });
-            await _noteService.UpdateNote(note, false);
+            await _noteService.UpdateNoteAsync(note, false);
             return Ok();
         }
 

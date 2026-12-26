@@ -1,0 +1,655 @@
+﻿@model SidebarNavigationViewModel
+
+@inject IXmlSiteMap xmlSiteMap;
+
+@* TODO: Need to figure out how to make this very similar to nopCommerce, with the SiteMapNodes, etc... *@
+@{
+    // TODO: Make this part of a model...
+    // var CompanyName = "Forever Note";
+    // var CompanyLogo = "/img/ForeverNote_Logo.png";
+
+    //TODO: Need to make this dynamic...
+}
+@* <div class="sidebar border border-right col-md-3 col-lg-2 p-0 bg-body-tertiary h-100">
+    <div class="offcanvas-md offcanvas-end bg-body-tertiary h-100" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="sidebarMenuLabel">@CompanyName</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-md-flex flex-column p-0 pt-lg-3 overflow-y-auto h-100">
+            <ul class="nav flex-column ">
+
+                <ul class="nav flex-column mb-auto">
+
+                    <li class="nav-item ">
+                        <a class="nav-link gap-2 " href="/Pinned" title="">
+                            <i class="bi bi-star-fill " title=""></i>
+                            @* TODO: Make this dynamic count *@
+@*
+                            Pinned (0)
+                        </a>
+                    </li>
+                </ul>
+
+                <li class="nav-item ">
+                    <a class="nav-link gap-2 " href="/Recent" title="">
+                        <i class="bi bi-stopwatch " title=""></i>
+                        Recent Notes
+                    </a>
+                </li>
+
+                <li class="nav-item ">
+                    <a class="nav-link gap-2 " href="#" title="">
+                        <i class="bi bi-journal-text " title=""></i>
+                        Notes
+                    </a>
+                </li>
+
+                <li class="nav-item ">
+                    <a class="nav-link gap-2 " href="#" title="">
+                        <i class="bi bi-journal-check " title=""></i>
+                        Tasks
+                    </a>
+                </li>
+
+                <style>
+                    li.nav-item > ul.nav {
+                        padding-left: 25px
+                    }
+
+                    li.nav-item > ul.nav-treeview {
+                        display: none;
+                    }
+
+                    li.nav-item.show > ul.nav-treeview {
+                        display: block;
+                    }
+                </style>
+
+
+                <li class="nav-item show">
+                    <div class="w-100 d-flex justify-content-between">
+                        <a class="nav-link gap-2 d-flex align-items-center nav-link" href="/notebook/" title="">
+                            <i class="bi bi-journals " title=""></i>
+                            <div class="">
+                                Notebooks
+                            </div>
+                        </a>
+                        <div class="gap-3 my-auto pe-2">
+                            <i class="fa-solid fa-angle-down pe-1" title=""></i>
+                            <i class="fa-solid fa-plus " title="Add Notebook at root"></i>
+                        </div>
+                    </div>
+                    <ul class="nav flex-column nav-treeview">
+                        <li class="nav-item ">
+                            <div class="w-100 d-flex justify-content-between">
+                                <a class="nav-link gap-2 nav-link text-truncate d-inline-block" href="/notebook/64ffc615743cc75d545f0a2e" title="ForeverNote Notes">
+                                    <i class="bi bi-journal " title=""></i>
+                                    (0) ForeverNote Notes
+                                </a>
+                                <div class="float-end gap-3  my-auto pe-2">
+                                    <i class="fa-solid fa-angle-left invisible" title=""></i>
+                                    <div class="dropdown d-inline position-relative">
+                                        <div class="d-inline"><i class="fa-solid fa-pencil " title=""></i></div>
+                                        <div class="dropdown-menu dropdown-menu-end  position-absolute top-10 end-0">
+                                            <btn class="dropdown-item">Edit</btn>
+                                            <btn class="dropdown-item">Add Child Notebook</btn>
+                                            <div class="dropdown-divider"></div>
+                                            <btn class="dropdown-item">Add Note</btn>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="nav-item  show">
+                            <div class="w-100 d-flex justify-content-between">
+                                <a class="nav-link gap-2 nav-link text-truncate d-inline-block" href="/notebook/64cd9a639c6c55af392b0391" title="Inbox">
+                                    <i class="bi bi-journal " title=""></i>
+                                    (0) Inbox
+                                </a>
+                                <div class="float-end gap-3  my-auto pe-2">
+                                    <i class="fa-solid fa-angle-down invisible" title=""></i>
+                                    <div class="dropdown d-inline position-relative">
+                                        <div class="d-inline"><i class="fa-solid fa-pencil " title=""></i></div>
+                                        <div class="dropdown-menu dropdown-menu-end  position-absolute top-10 end-0">
+                                            <btn class="dropdown-item">Edit</btn>
+                                            <btn class="dropdown-item">Add Child Notebook</btn>
+                                            <div class="dropdown-divider"></div>
+                                            <btn class="dropdown-item">Add Note</btn>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="nav-item ">
+                            <div class="w-100 d-flex justify-content-between">
+                                <a class="nav-link gap-2 nav-link text-truncate d-inline-block" href="/notebook/64ffba49d73f07c067e997fe" title="Stream Notes">
+                                    <i class="bi bi-journal " title=""></i>
+                                    (0) Stream Notes
+                                </a>
+                                <div class="float-end gap-3  my-auto pe-2">
+                                    <i class="fa-solid fa-angle-left invisible" title=""></i>
+                                    <div class="dropdown d-inline position-relative">
+                                        <div class="d-inline"><i class="fa-solid fa-pencil " title=""></i></div>
+                                        <div class="dropdown-menu dropdown-menu-end  position-absolute top-10 end-0">
+                                            <btn class="dropdown-item">Edit</btn>
+                                            <btn class="dropdown-item">Add Child Notebook</btn>
+                                            <div class="dropdown-divider"></div>
+                                            <btn class="dropdown-item">Add Note</btn>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="nav-item ">
+                            <div class="w-100 d-flex justify-content-between">
+                                <a class="nav-link gap-2 nav-link text-truncate d-inline-block" href="/notebook/64fbde38476b0b08264f3fc9" title="Test">
+                                    <i class="bi bi-journal " title=""></i>
+                                    (1) Test
+                                </a>
+                                <div class="float-end gap-3  my-auto pe-2">
+                                    <i class="fa-solid fa-angle-left invisible" title=""></i>
+                                    <div class="dropdown d-inline position-relative">
+                                        <div class="d-inline"><i class="fa-solid fa-pencil " title=""></i></div>
+                                        <div class="dropdown-menu dropdown-menu-end  position-absolute top-10 end-0">
+                                            <btn class="dropdown-item">Edit</btn>
+                                            <btn class="dropdown-item">Add Child Notebook</btn>
+                                            <div class="dropdown-divider"></div>
+                                            <btn class="dropdown-item">Add Note</btn>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+                <style>
+                    .show {
+                        display: block;
+                    }
+                </style>
+                <div class="modal fade  " id="notebook-modal" role="dialog">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Create Notebook</h4>
+                                <button type="button" class="btn-close" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label for="ParentNotebook">ParentNotebook</label>
+                                    <select class="form-control" id="ParentNotebook" aria-describedby="ParentNotebookHelp"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="Name" class="">Name</label>
+                                    <input type="text" class="form-control" id="Name" aria-describedby="NameHelp">
+                                </div>
+                                <div class="form-group">
+                                    <label for="Description" class="">Description</label>
+                                    <textarea class="form-control" id="Description" aria-describedby="DescriptionHelp"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-secondary">Close</button><button type="button" class="btn btn-primary">Save changes</button></div>
+                        </div>
+                    </div>
+                </div>
+                <style>
+                    .show {
+                        display: block;
+                    }
+                </style>
+                <div class="modal fade  " id="note-modal" role="dialog">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title">Create Note</h4>
+                                <button type="button" class="btn-close" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label for="ParentNotebook">Notebook</label>
+                                    <select class="form-control" id="ParentNotebook" aria-describedby="ParentNotebookHelp"></select>
+                                </div>
+                                <hr class="m-1">
+                                <div class="form-group">
+                                    <label for="Title" class="">Title</label>
+                                    <input type="text" class="form-control" id="Title" aria-describedby="TitleHelp">
+                                </div>
+                                <div class="form-group">
+                                    <label for="42713a1a-5b26-4be3-8ef1-e99ac8feacab" class="d-none">42713a1a-5b26-4be3-8ef1-e99ac8feacab</label>
+                                        <div style="height:400px;" class="rz-html-editor" id="VtZJCqkwnU" _bl_5815f38c-fce6-4263-a075-66ba46a08dcf="">
+                                        <div class="rz-html-editor-toolbar">
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" disabled="" title="Undo">
+                                                <i class="rzi">undo</i>
+                                            </button>
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" disabled="" title="Redo">
+                                                <i class="rzi">redo</i>
+                                            </button>
+                                            <div class="rz-html-editor-separator"></div>
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" title="Bold">
+                                                <i class="rzi">format_bold</i>
+                                            </button>
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" title="Italic">
+                                                <i class="rzi">format_italic</i>
+                                            </button>
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" title="Underline">
+                                                <i class="rzi">format_underline</i>
+                                            </button>
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" title="Strikethrough">
+                                                <i class="rzi">strikethrough_s</i>
+                                            </button>
+                                            <div class="rz-html-editor-separator"></div>
+                                            <div title="Text color" class="rz-html-editor-colorpicker">
+                                                <button tabindex="-1" class="rz-html-editor-color">
+                                                    <i class="rzi">title</i>
+                                                    <div class="rz-html-editor-color-value" style="background-color:rgb(255, 0, 0)"></div>
+                                                </button>
+                                                    <div class="rz-colorpicker" id="u41Tlyp4JU" _bl_32de2b9e-0773-47ac-80a0-e9dd13d552c2="">
+                                                    <div class="rz-colorpicker-value" style="background-color: rgb(255, 0, 0)"></div>
+                                                    <button type="button" tabindex="-1" class="rz-colorpicker-trigger"><i class="rzi"></i></button>
+                                                    <div class="rz-colorpicker-popup" id="R9WXRpeEOE" _bl_3b45c7e8-b6e3-440b-b1fc-cc2ab844ae61="">
+                                                        <div class="rz-saturation-picker rz-colorpicker-section" style="background-color: hsl(0, 100%, 50%)" id="upz4HjLlBU" _bl_c2e20c26-3087-4d10-8a91-9466927e9ad8="">
+                                                            <div class="rz-saturation-white">
+                                                                <div class="rz-saturation-black"></div>
+                                                                <div class="rz-saturation-handle" style="top: 0%; left: 100%"></div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="rz-colorpicker-preview-area rz-colorpicker-section">
+                                                            <div class="rz-hue-and-alpha">
+                                                                <div class="rz-hue-picker" id="vtNud3gEv0" _bl_a2d2d0d1-e336-44a8-8077-d171a09d4fb6="">
+                                                                    <div class="rz-hue-handle" style="top: 0; left: 0%"></div>
+                                                                </div>
+                                                                <div class="rz-alpha-picker" style="background-image: linear-gradient(to right, rgba(255, 0, 0, 0) 0%, rgb(255, 0, 0) 100%)" id="2sK-NtDSBk" _bl_cd97a76c-de1f-47be-9d69-ce51ce6d2a55="">
+                                                                    <div class="rz-alpha-handle" style="top: 0; left: 100%"></div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="rz-colorpicker-preview" style="background-color: rgb(255, 0, 0)"></div>
+                                                        </div>
+                                                        <div class="rz-colorpicker-rgba rz-colorpicker-section">
+                                                            <div class="rz-color-box">
+                                                                    <input id="J9FpnVW6e0" aria-label="Hex" class="rz-textbox" tabindex="0" autocomplete="on" _bl_91082f67-0921-4a5f-bc54-03e70af9ac17="">
+                                                                Hex
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="jmfMiIbGuU" _bl_f832eb5b-538f-42fa-8bc8-5d0558fd6349="">
+                                                                    <input aria-label="R" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 255, false)" onpaste="Radzen.numericOnPaste(event, 0, 255)" _bl_f7fd3358-895b-4cb6-a881-c2d890886eb4="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                R
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="SCVnreUNGU" _bl_5eb4c82b-4711-4598-b547-bbb5a8f90450="">
+                                                                    <input aria-label="G" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 255, false)" onpaste="Radzen.numericOnPaste(event, 0, 255)" _bl_73e3f7c5-0bac-4e4e-a4c5-e5153826be5a="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                G
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="urupXzXS-0" _bl_1ea37582-96e4-4bd8-9729-c3325e3e86ae="">
+                                                                    <input aria-label="B" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 255, false)" onpaste="Radzen.numericOnPaste(event, 0, 255)" _bl_e0f2e126-9963-4088-b4ec-c3515c8d65c6="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                B
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="6s6nmdlppE" _bl_a8fb061a-be3d-4696-8ddc-a4a862a63037="">
+                                                                    <input aria-label="A" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 100, false)" onpaste="Radzen.numericOnPaste(event, 0, 100)" _bl_297403bb-e65c-4c95-97dd-88830f0f8fa2="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                A
+                                                            </div>
+                                                        </div>
+                                                        <div class="rz-colorpicker-colors rz-colorpicker-section">
+                                                        </div>
+                                                        <div class="rz-colorpicker-button rz-colorpicker-section">
+                                                                <button type="button" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default" id="22NS3FlW1U" _bl_523479fb-6eb0-4c52-a118-14d8952e76d4="">
+                                                                <span class="rz-button-box">
+                                                                    <span class="rz-button-text">OK</span>
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div title="Background color" class="rz-html-editor-colorpicker">
+                                                <button tabindex="-1" class="rz-html-editor-color">
+                                                    <i class="rzi">opacity</i>
+                                                    <div class="rz-html-editor-color-value" style="background-color:rgb(0, 0, 255)"></div>
+                                                </button>
+                                                    <div class="rz-colorpicker" id="FqEBHryKc0" _bl_c2a42aa4-27d4-4049-be84-33a9b6933d27="">
+                                                    <div class="rz-colorpicker-value" style="background-color: rgb(0, 0, 255)"></div>
+                                                    <button type="button" tabindex="-1" class="rz-colorpicker-trigger"><i class="rzi"></i></button>
+                                                    <div class="rz-colorpicker-popup" id="SPx3lyz7uE" _bl_c033cedb-c016-4d79-88cb-eec2c1a27ef1="">
+                                                        <div class="rz-saturation-picker rz-colorpicker-section" style="background-color: hsl(240, 100%, 50%)" id="dXvgfbFzQk" _bl_cd703b1c-cc0a-40d5-9a33-9fbddb2c349d="">
+                                                            <div class="rz-saturation-white">
+                                                                <div class="rz-saturation-black"></div>
+                                                                <div class="rz-saturation-handle" style="top: 0%; left: 100%"></div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="rz-colorpicker-preview-area rz-colorpicker-section">
+                                                            <div class="rz-hue-and-alpha">
+                                                                <div class="rz-hue-picker" id="49XNB-oxmE" _bl_670e42a6-ba4a-42d1-93bd-aa214ecb8e7a="">
+                                                                    <div class="rz-hue-handle" style="top: 0; left: 66.66666666666666%"></div>
+                                                                </div>
+                                                                <div class="rz-alpha-picker" style="background-image: linear-gradient(to right, rgba(0, 0, 255, 0) 0%, rgb(0, 0, 255) 100%)" id="8XoWi3EFLE" _bl_b46ec7f4-01c7-490c-96d9-a7055ad3eed7="">
+                                                                    <div class="rz-alpha-handle" style="top: 0; left: 100%"></div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="rz-colorpicker-preview" style="background-color: rgb(0, 0, 255)"></div>
+                                                        </div>
+                                                        <div class="rz-colorpicker-rgba rz-colorpicker-section">
+                                                            <div class="rz-color-box">
+                                                                    <input id="cUT9dLrtkk" aria-label="Hex" class="rz-textbox" tabindex="0" autocomplete="on" _bl_94f70478-34c8-4081-a9d1-748de36e3f38="">
+                                                                Hex
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="WgxXzVfvRU" _bl_794deabb-039a-433a-ac86-2a33443a8327="">
+                                                                    <input aria-label="R" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 255, false)" onpaste="Radzen.numericOnPaste(event, 0, 255)" _bl_936cb415-b449-44b1-b5da-8c5f685931a5="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                R
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="del8T3-irk" _bl_74a59d91-fca9-4a36-ac3b-651b76453ea1="">
+                                                                    <input aria-label="G" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 255, false)" onpaste="Radzen.numericOnPaste(event, 0, 255)" _bl_a8ef413b-50f6-443d-bc37-fbf7223fe3dc="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                G
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="ke-YV2KlrE" _bl_2a1b9c87-ae0f-4302-b4f4-9567365ca45e="">
+                                                                    <input aria-label="B" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 255, false)" onpaste="Radzen.numericOnPaste(event, 0, 255)" _bl_3e5f1c08-48d9-4540-9046-ac8b7045d6df="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                B
+                                                            </div>
+                                                            <div class="rz-color-box">
+                                                                    <span class="rz-spinner rz-text-align-left" id="fp01xI1STk" _bl_c671f295-191d-4845-bb83-4e88261f7b19="">
+                                                                    <input aria-label="A" type="text" inputmode="decimal" class="rz-spinner-input rz-inputtext" tabindex="0" autocomplete="off" onkeypress="Radzen.numericKeyPress(event, false, '.')" onblur="Radzen.numericOnInput(event, 0, 100, false)" onpaste="Radzen.numericOnPaste(event, 0, 100)" _bl_f7dda6ac-83d9-4025-b422-9224c7787736="">
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-up rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-up"></span>
+                                                                    </button>
+                                                                    <button type="button" class="rz-spinner-button rz-spinner-down rz-button" tabindex="-1">
+                                                                        <span class="rz-spinner-button-icon rzi rzi-caret-down"></span>
+                                                                    </button>
+                                                                </span>
+                                                                A
+                                                            </div>
+                                                        </div>
+                                                        <div class="rz-colorpicker-colors rz-colorpicker-section">
+                                                        </div>
+                                                        <div class="rz-colorpicker-button rz-colorpicker-section">
+                                                                <button type="button" class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default" id="awNXi-b6h0" _bl_632d98fb-8aae-44e8-8622-ba8eb182ba42="">
+                                                                <span class="rz-button-box">
+                                                                    <span class="rz-button-text">OK</span>
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <button type="button" tabindex="-1" class="rz-html-editor-button" title="Remove styling">
+                                                <i class="rzi">format_clear</i>
+                                            </button>
+                                        </div>
+                                        <div class="rz-html-editor-content" contenteditable="" _bl_f39b24d0-acea-48fa-ba6f-e202eb85089f=""></div>
+                                    </div>
+                                </div>
+                                <style>
+                                            .rz-html-editor-content {
+                                                color: black;
+                                            }
+                                </style>
+                            </div>
+                            <div class="modal-footer justify-content-between"><button type="button" class="btn btn-secondary">Close</button><button type="button" class="btn btn-primary">Save changes</button></div>
+                        </div>
+                    </div>
+                </div>
+                <li class="nav-item ">
+                    <a class="nav-link gap-2 " href="#" title="">
+                        <i class="bi bi-tags " title=""></i>
+                        Tags
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+ *@
+<!-- Main Sidebar Container -->
+<aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <!-- Brand Logo -->
+    <a href="~/" class="brand-link">
+        <img src="@Model.CompanyLogo" alt="@Model.CompanyName Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
+        <span class="brand-text font-weight-light">@Model.CompanyName</span>
+    </a>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        @* TODO: Need to potentially figure this out (?) *@
+        @* <!-- Sidebar user (optional) -->
+        <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+            <div class="image">
+                <img src="../../dist/img/user2-160x160.jpg" class="img-circle elevation-2" alt="User Image">
+            </div>
+            <div class="info">
+                <a href="#" class="d-block">Alexander Pierce</a>
+            </div>
+        </div> *@
+
+        @* TODO: Search *@
+        <!-- SidebarSearch Form -->
+        <div class="form-inline">
+            <div class="input-group" data-widget="sidebar-search">
+                <input class="form-control form-control-sidebar" type="search" placeholder="Search" aria-label="Search">
+                <div class="input-group-append">
+                    <button class="btn btn-sidebar">
+                        <i class="fas fa-search fa-fw"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pinned Notes -->
+        <nav class="mt-2">
+            <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+
+                @{
+                    //load sitemap
+                    await xmlSiteMap.LoadFromAsync("~/sitemap.config");
+
+                    // root node
+                    var rootNode = xmlSiteMap.RootNode;
+
+                    // Notebooks
+                    //TODO: Need to populate the things like Count / Notebooks / etc...
+
+                    foreach (var item in rootNode.ChildNodes.Where(x => x.Visible))
+                    {
+                        @await Html.PartialAsync("_MenuItem", item);
+                    }
+                }
+                <hr />
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Pinned" class="nav-link">
+                        <i class="nav-icon fas fa-star"></i>
+                        <p>
+                            Pinned (@Model.PinnedCount)
+                        </p>
+                    </a>
+                </li>
+
+                <!-- Recent Notes -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Recent" class="nav-link">
+                        <i class="nav-icon fas fa-stopwatch"></i>
+                        <p>
+                            Recent Notes
+                        </p>
+                    </a>
+                </li>
+
+                <!-- Tasks -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Tasks" class="nav-link">
+                        <i class="nav-icon fas fa-tasks"></i>
+                        <p>
+                            Tasks
+                        </p>
+                    </a>
+                </li>
+                <!-- Notes -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Notes" class="nav-link">
+                        <i class="nav-icon fas fa-file-alt"></i>
+                        <p>
+                            Notes (@Model.NotesCount)
+                        </p>
+                    </a>
+                </li>
+
+                <!-- Notebooks -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="/notebooks" class="nav-link">
+                        <i class="nav-icon fas fa-book"></i>
+                        <p>
+                            Notebooks
+                            <i class="fas fa-angle-left right"></i>
+                        </p>
+                    </a>
+                    <ul class="nav nav-treeview ml-2">
+                        @foreach (var notebook in Model.NotebookHierarchy)
+                        {
+                            @await Html.PartialAsync("_Sidebar.Notebook.cshtml", notebook)
+                        }
+                    </ul>
+                </li>
+
+                <!-- Tags -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Tags" class="nav-link">
+                        <i class="nav-icon fas fa-tags"></i>
+                        <p>
+                            Tags
+                            <i class="right fas fa-angle-left"></i>
+                        </p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="../../index.html" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard v1</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="../../index2.html" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard v2</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="../../index3.html" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard v3</p>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                @* TODO: Need to have a border above the "settings"; *@
+                @* TODO: Need to move the settings/trash to the bottom of the container *@
+                <!-- Settings -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Settings" class="nav-link">
+                        <i class="nav-icon fas fa-cogs"></i>
+                        <p>
+                            Settings
+                            <i class="right fas fa-angle-left"></i>
+                        </p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="../../index.html" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard v1</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="../../index2.html" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard v2</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="../../index3.html" class="nav-link">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Dashboard v3</p>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <!-- Trash -->
+                <!-- Add icons to the links using the .nav-icon class
+                     with font-awesome or any other icon font library -->
+                <li class="nav-item">
+                    <a href="~/Trash" class="nav-link">
+                        <i class="nav-icon fas fa-trash-alt"></i>
+                        <p>
+                            Trash (@Model.TrashCount)
+                        </p>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</aside>

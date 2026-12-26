@@ -1,0 +1,24 @@
+﻿@* @using ForeverNote.Core.Domain.Notes *@
+@model NoteCardsViewModel
+
+@*
+    TODO: Need to have some selenium tests created to make sure all of the sidebar navigations work...
+    /Pinned/{noteId}
+    /{notebookId}/{noteId}
+    /Trash/{noteId}
+*@
+
+@foreach (var note in Model.Notes)
+{
+    @* TODO: Put a "finger"/Link cursor on hover... *@
+    <div class="@Model.NoteWidth" onclick="window.location='@Model.NotebookUrlPrefix/@note.Id'">
+        <div id="@note.Id" class="card card-primary mb-2">
+            <div class="card-header">
+                @note.Title
+            </div>
+            <div class="card-body">
+                @note.ShortBody
+            </div>
+        </div>
+    </div>
+}

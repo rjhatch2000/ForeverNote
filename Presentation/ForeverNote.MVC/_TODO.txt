@@ -1,0 +1,14 @@
+Sidebar
+	/Pinned needs an endpoint / Display
+	/RecentNotes needs an endpoint
+	/Tasks needs an endpoint
+	/Notes needs an endpoint
+	/Notebooks needs to be completely done
+	/Tags needs to be completely done
+	/Settings needs to be completely done
+	/Trash needs an endpoint / Display
+
+Main
+	Need a way to list all note cards (Partial View? Component?)
+	Need a way to go to a specific note
+	Need a modal view for a note

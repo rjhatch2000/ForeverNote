@@ -158,7 +158,7 @@ namespace ForeverNote.Blazor.Services
 
         public async Task<int> GetPinnedNotebookCount()
         {
-            return await _noteService.GetPinnedNoteCount();
+            return await _noteService.GetPinnedNoteCountAsync();
         }
 
         public async Task<Notebook> CreateNotebook(NotebookCreateModel model)

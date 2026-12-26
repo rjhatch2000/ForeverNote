@@ -1,0 +1,61 @@
+{
+  "version": "3.0",
+  "defaultProvider": "jsdelivr",
+  "libraries": [
+    {
+      "library": "admin-lte@3.2.0",
+      "destination": "wwwroot/lib/admin-lte-3.2.0",
+      "fileMappings": [
+        {
+          "root": "dist",
+          "files": [
+            "css/adminlte.css",
+            "css/adminlte.css.map",
+            "css/adminlte.min.css",
+            "css/adminlte.min.css.map",
+            "js/adminlte.js",
+            "js/adminlte.js.map",
+            "js/adminlte.min.js",
+            "js/adminlte.min.js.map"
+          ]
+        }
+      ]
+    },
+    {
+      "library": "bootstrap@4.6.1",
+      "destination": "wwwroot/lib/bootstrap",
+      "fileMappings": [ { "root": "dist", "files": [ "js/*" ] } ]
+    },
+    {
+      "library": "@fortawesome/fontawesome-free@5.15.4",
+      "destination": "wwwroot/lib/fontawesome-free",
+      "files": [ "css/*", "webfonts/*" ]
+    },
+    {
+      "library": "icheck-bootstrap@3.0.1",
+      "destination": "wwwroot/lib/icheck-bootstrap",
+      "files": [ "icheck-bootstrap.css", "icheck-bootstrap.min.css", "LICENSE" ]
+    },
+    {
+      "library": "jquery@3.6.0",
+      "destination": "wwwroot/lib/jquery",
+      "fileMappings": [ { "root": "dist", "files": [ "*" ] } ]
+    },
+    {
+      "library": "jquery-validation@1.19.5",
+      "destination": "wwwroot/lib/jquery-validation",
+      "files": [
+        "LICENSE.md",
+        "dist/additional-methods.js",
+        "dist/additional-methods.min.js",
+        "dist/jquery.validate.js",
+        "dist/jquery.validate.min.js"
+      ]
+    },
+    {
+      "library": "jquery-validation-unobtrusive@4.0.0",
+      "destination": "wwwroot/lib/jquery-validation-unobtrusive",
+      "fileMappings": [ { "root": "dist", "files": [ "*" ] } ]
+    }
+  ]
+}

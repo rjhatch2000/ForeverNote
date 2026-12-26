@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -15,12 +15,14 @@
 
   <ItemGroup>
     <Compile Include="Services\AppState.cs" />
+    <Compile Include="Services\CookieManager.cs" />
     <Compile Include="Services\NotebookWrapper.cs" />
     <Compile Include="Services\NoteWrapper.cs" />
     <Compile Include="Services\TrashWrapper.cs" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
     <PackageReference Include="Radzen.Blazor" Version="4.24.3" />
     <PackageReference Include="System.Interactive.Async" Version="6.0.1" />
     <PackageReference Include="System.Linq.Async" Version="6.0.1" />
@@ -30,6 +32,7 @@
     <ProjectReference Include="..\..\Libraries\Bootstrap5\Bootstrap5.csproj" />
     <ProjectReference Include="..\..\Libraries\ForeverNote.Core\ForeverNote.Core.csproj" />
     <ProjectReference Include="..\..\Libraries\ForeverNote.Services\ForeverNote.Services.csproj" />
+    <ProjectReference Include="..\..\Libraries\ForeverNote.Web.Common\ForeverNote.Web.Common.csproj" />
     <ProjectReference Include="..\ForeverNote.API\ForeverNote.API.csproj" />
   </ItemGroup>
 

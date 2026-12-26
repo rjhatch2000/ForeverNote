@@ -1,33 +1,65 @@
 ﻿@page "/Login"
+@using ForeverNote.Blazor.Services
 @using ForeverNote.Services.Users
+@using System.Net
 @layout LoginLayout
+@* @inject IHttpContextAccessor httpContextAccessor; *@
+@inject CookieManager _cookieManager;
+@inject NavigationManager NavigationManager;
 @inject IUserManagerService _userManagerService;
+@inject IUserService _userService;
 
 <PageTitle>Login | ForeverNote</PageTitle>
 
 <main class="m-auto">
-    <div>
-        <ModalFormInput Title="Username" @ref=_username  />
-        <ModalFormInput Title="Password" @ref=_password Type="ModalFormInput.eModalInputType.password" />
-        <button class="btn btn-primary float-end mt-3" @onclick=LogUserInAsync>Login</button>
+    <div class="row">
+        <div class="col">
+            <TODO Title="Username Focus">
+                Need to assign the Username field as focus, so the cursor is there automagically...
+            </TODO>
+            <ModalFormInput Title="Username" @ref=_username  />
+            <TODO Title="Password Hit Enter">
+                When hitting enter on password, it needs to submit the thing...
+            </TODO>
+            <ModalFormInput Title="Password" @ref=_password Type="ModalFormInput.eModalInputType.password" />
+            <button class="btn btn-primary float-end mt-3" @onclick=LogUserInAsync>Login</button>
+        </div>
     </div>
+    <div class="row text-danger @LoginErrorMessageCss">Bad Username / Password; please try again.</div>
 </main>
 
 @code {
+    //TODO: About / other ideas https://stackoverflow.com/questions/60840986/blazor-redirect-to-login-if-user-is-not-authenticated#62326339
+
     private ModalFormInput _username;
     private ModalFormInput _password;
 
-    
+    private bool DisplayLoginErrorMessage = false;
+    private string LoginErrorMessageCss => DisplayLoginErrorMessage ? "" : "d-none";
 
     //TODO: Need to finish this page, yeah?
     private async Task LogUserInAsync(MouseEventArgs args)
     {
+
+        // httpContextAccessor.HttpContext.Response.Cookies..Append("test", "test");
+        // httpContextAccessor.HttpContext.Response.Cookies.Append("test", "test3");
         var un = _username;
         var pw = _password;
 
+        var loginResults = await _userManagerService.LoginUser(_username.Value, _password.Value);
 
-        var xyz = await _userManagerService.LoginUser(_username.Value, _password.Value);
-        var s = "";
+        if (loginResults == Core.Domain.Users.UserLoginResults.Successful)
+        {
+            var user = await _userService.GetUserByEmail(_username.Value);
+            //TODO: Shove into session/cookie
+            await _cookieManager.SetUserCookieAsync(user.UserGuid);
 
+            //redirect to / aka HOME
+            NavigationManager.NavigateTo("/");
+        }
+
+        // If bad / incorrect / NOT Successful, then display the generic "you shall not pass" message
+        // TODO: This will make the username/password/button stretch a bit... anyway to make it not?
+        DisplayLoginErrorMessage = true;
     }
 }

@@ -33,7 +33,7 @@ namespace ForeverNote.API.Factories.Notebooks
                     .Select(x =>
                         x.ToListModel(
                             children: prepareChildNotebooks(x.Id),
-                            noteCount: _noteService.GetNotebookNoteNumber(x.Id)
+                            noteCount: _noteService.GetNotebookNoteCount(x.Id)
                         )
                     ).ToList();
             }
@@ -43,7 +43,7 @@ namespace ForeverNote.API.Factories.Notebooks
                 model.Add(
                     notebook.ToListModel(
                         children: prepareChildNotebooks(notebook.Id),
-                        noteCount: _noteService.GetNotebookNoteNumber(notebook.Id)
+                        noteCount: _noteService.GetNotebookNoteCount(notebook.Id)
                     )
                 );
             }

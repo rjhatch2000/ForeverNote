@@ -8,3 +8,6 @@ Presentation/ForeverNote.GN.Web/App_Data/DataProtectionKeys/
 Presentation/ForeverNote.React/
 *.csproj.user
 Presentation/ForeverNote.Blazor/wwwroot/assets/images/
+Presentation/ForeverNote.Blazor/App_Data/DataProtectionKeys/
+Presentation/ForeverNote.MVC/App_Data/DataProtectionKeys/
+Presentation/ForeverNote.MVC/wwwroot/lib/

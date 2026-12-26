@@ -1,0 +1,30 @@
+﻿@model CreateNotebookModalViewModel
+
+<div id="create-notebook-modal" class="modal">
+    <div class="modal-dialog">
+        <form action="~/Notebooks/CreateNotebook" method="post">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Create Notebook</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <fn-label asp-for="SelectedParentNotebookId" class="" />
+                        <fn-select asp-for="SelectedParentNotebookId" asp-items="Model.AvailableNotebooks" />
+                    </div>
+                    <div class="form-group">
+                        <fn-label asp-for="Title" class="" />
+                        <fn-input asp-for="Title" />
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,35 @@
+﻿@using ForeverNote.Core.Domain.Notes
+@model NotebookViewModel
+
+@{
+    ForeverNoteHtml.SetActiveMenuItemSystemName($"notebook-{Model.Notebook.Id}");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>@Model.Notebook.Name</h2>
+                <h6>The Breadcrumbs go here...</h6>
+            </div>
+            <div class="col-md-9 text-right">
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-md-12">
+        @await Html.PartialAsync(
+            "_NoteCards",
+            new NoteCardsViewModel {
+                NotebookUrlPrefix = $"/Notebooks/notebook/{Model.Notebook.Id}",
+                Notes = Model.Notes,
+                NoteWidth = "col-md-3"
+            }
+        )
+        </div>
+    </div>
+</section>

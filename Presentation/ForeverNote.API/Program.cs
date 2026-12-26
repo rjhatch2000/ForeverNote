@@ -1,8 +1,5 @@
 using ForeverNote.API.Factories.Notebooks;
-using ForeverNote.Core.Infrastructure;
-using ForeverNote.Services.Infrastructure;
 using MassTransit;
-using Microsoft.Extensions.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 

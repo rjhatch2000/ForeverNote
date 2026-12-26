@@ -149,7 +149,7 @@ namespace ForeverNote.Services.Users
         ////    //add to 'Registered' role
         ////    var registeredRole = await _groupService.GetUserGroupBySystemName(SystemUserGroupNames.Registered);
         ////    if (registeredRole == null)
-        ////        throw new GrandException("'Registered' role could not be loaded");
+        ////        throw new ForeverNoteException("'Registered' role could not be loaded");
         ////    request.User.Groups.Add(registeredRole.Id);
         ////    await _userService.InsertUserGroupInUser(registeredRole, request.User.Id);
         ////    //remove from 'Guests' role

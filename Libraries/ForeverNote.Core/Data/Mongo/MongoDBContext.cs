@@ -77,7 +77,7 @@ namespace ForeverNote.Core.Data.Mongo
             var database = client.GetDatabase(databaseName);
             _ = await database.RunCommandAsync((Command<BsonDocument>)"{ping:1}");
 
-            var filter = new BsonDocument("name", "GrandNodeVersion");
+            var filter = new BsonDocument("name", "ForeverNoteVersion");
             var found = database.ListCollectionsAsync(new ListCollectionsOptions { Filter = filter }).Result;
             if (found.Any())
                 return true;

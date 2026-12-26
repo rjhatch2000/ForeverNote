@@ -31,3 +31,5 @@ meta
 Is there a way to find "0 references" for properties / methods / etc
 	https://stackoverflow.com/questions/30974433/how-to-get-list-of-zero-reference-unreferenced-code-in-visual-studio
 	^ That's thanks to Scott!
+
+Need to look at all consts to have correct naming convention

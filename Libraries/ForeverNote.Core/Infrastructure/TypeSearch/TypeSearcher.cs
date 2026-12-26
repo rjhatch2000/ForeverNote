@@ -93,7 +93,7 @@ namespace ForeverNote.Core.Infrastructure.TypeSearch
         }
 
         /// <summary>Gets the assemblies related to the current implementation.</summary>
-        /// <returns>A list of assemblies that should be loaded by the Grand factory.</returns>
+        /// <returns>A list of assemblies that should be loaded by the ForeverNote factory.</returns>
         public virtual IList<Assembly> GetAssemblies()
         {
             return AssembliesInAppDomain();

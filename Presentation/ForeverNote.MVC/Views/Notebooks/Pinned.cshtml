@@ -1,0 +1,31 @@
+﻿@using ForeverNote.Core.Domain.Notes
+@model IList<Note>
+
+@{
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Pinned");
+}
+
+@* TODO: Is there a way to move the "content header" / "content" into the template? *@
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>Pinned Notes</h2>
+            </div>
+            <div class="col-md-9 text-right">
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+<section class="content">
+    @await Html.PartialAsync(
+            "_NoteCards",
+            new NoteCardsViewModel
+    {
+        NotebookUrlPrefix = $"/Pinned",
+        Notes = Model,
+        NoteWidth = "col-md-3"
+    }
+            )
+</section>

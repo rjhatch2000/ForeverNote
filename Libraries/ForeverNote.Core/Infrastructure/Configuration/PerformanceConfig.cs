@@ -41,20 +41,20 @@
         public bool UseHtmlMinification { get; set; }
         public bool HtmlMinificationErrors { get; set; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether ignore InstallUrlMiddleware
-        /// </summary>
-        public bool IgnoreInstallUrlMiddleware { get; set; }
+        /////// <summary>
+        /////// Gets or sets a value indicating whether ignore InstallUrlMiddleware
+        /////// </summary>
+        ////public bool IgnoreInstallUrlMiddleware { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether ignore DbVersionCheckMiddleware
         /// </summary>
         public bool IgnoreDbVersionCheckMiddleware { get; set; }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether ignore IgnoreUsePoweredByMiddleware
-        /// </summary>
-        public bool IgnoreUsePoweredByMiddleware { get; set; }
+        /////// <summary>
+        /////// Gets or sets a value indicating whether ignore IgnoreUsePoweredByMiddleware
+        /////// </summary>
+        ////public bool IgnoreUsePoweredByMiddleware { get; set; }
 
     }
 }

@@ -482,7 +482,7 @@ namespace ForeverNote.Services.Notebooks
                         }
 
                         // Yield the update task for each note
-                        await noteService.UpdateNote(note, updateUpdatedOnField: false);
+                        await noteService.UpdateNoteAsync(note, updateUpdatedOnField: false);
                     }
                 };
 
