@@ -1,16 +1,12 @@
 ﻿using ForeverNote.Core.Data;
-using ForeverNote.Core.Data.LiteDb;
-using ForeverNote.Core.Data.Mongo;
 using ForeverNote.Core.Infrastructure;
 using ForeverNote.Core.Infrastructure.Configuration;
 //using ForeverNote.Services.Authentication;
 using ForeverNote.Web.Common.Infrastructure;
-using LiteDB;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using MongoDB.Driver;
 
 namespace ForeverNote.Web.Common.Startup
 {

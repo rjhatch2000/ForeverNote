@@ -21,6 +21,9 @@ namespace ForeverNote.Core.Data.LiteDb
 
         }
         //Not supported by LiteDB
+        //LiteDB has no schema
+        public void UpdateSchema() { }
+
         public bool InstallProcessCreateTable => false;
         public bool InstallProcessCreateIndex => true;
 

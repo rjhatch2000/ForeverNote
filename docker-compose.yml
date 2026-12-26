@@ -1,0 +1,25 @@
+name: forevernote
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: forevernote-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: forevernote
+      POSTGRES_USER: forevernote
+      # Set in .env (not committed); see .env.example
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      # Only reachable from this machine. 5434 avoids clashing with other local Postgres instances.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forevernote -d forevernote"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

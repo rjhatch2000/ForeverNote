@@ -1,8 +1,6 @@
 ﻿using ForeverNote.Core.Caching;
 using ForeverNote.Core.Configuration;
 using ForeverNote.Core.Data;
-using ForeverNote.Core.Data.LiteDb;
-using ForeverNote.Core.Data.Mongo;
 using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Media;
@@ -29,12 +27,10 @@ using ForeverNote.Services.Tasks;
 using ForeverNote.Services.Users;
 using ForeverNote.Web.Common.Menu;
 using ForeverNote.Web.Common.UI;
-using LiteDB;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using MongoDB.Driver;
 using System;
 using System.Collections.Generic;
 
@@ -50,7 +46,7 @@ namespace ForeverNote.Web.Common.Startup
             RegisterSettings(services);
             ////services.AddSettings();
             //////////Data Layer
-            ////////RegisterDataLayer(services, configuration);
+            ////////DataLayerRegistration.Register(services, configuration);
 
             ////////// Cache
             ////////RegisterCache(services, configuration);
@@ -139,61 +135,6 @@ namespace ForeverNote.Web.Common.Startup
             ////serviceCollection.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
             ////serviceCollection.AddScoped<IJwtBearerCustomerAuthenticationService, JwtBearerCustomerAuthenticationService>();
             ////serviceCollection.AddScoped<IRefreshTokenService, RefreshTokenService>();
-        }
-
-        private void RegisterDataLayer(IServiceCollection serviceCollection, IConfiguration configuration)
-        {
-            var dbConfig = new DatabaseConfig();
-            configuration.GetSection("Database").Bind(dbConfig);
-
-            var applicationInsights = new ApplicationInsightsConfig();
-            configuration.GetSection("ApplicationInsights").Bind(applicationInsights);
-
-            var dataProviderSettings = DataSettingsManager.LoadSettings();
-            if (string.IsNullOrEmpty(dataProviderSettings.ConnectionString))
-            {
-                _ = serviceCollection.AddTransient(_ => dataProviderSettings);
-
-                if (dbConfig.UseLiteDb)
-                    _ = serviceCollection.AddSingleton(_ => new LiteDatabase(dbConfig.LiteDbConnectionString));
-            }
-            if (dataProviderSettings.IsValid())
-                if (dataProviderSettings.DbProvider != DbProvider.LiteDB)
-                {
-                    var connectionString = dataProviderSettings.ConnectionString;
-                    var mongoUrl = new MongoUrl(connectionString);
-                    var databaseName = mongoUrl.DatabaseName;
-                    var clientSettings = MongoClientSettings.FromConnectionString(connectionString);
-
-                    ////if (applicationInsights.Enabled)
-                    ////    clientSettings.ClusterConfigurator = builder => { builder.Subscribe(new ApplicationInsightsSubscriber(serviceCollection)); };
-
-                    _ = serviceCollection.AddScoped(_ => new MongoClient(clientSettings).GetDatabase(databaseName));
-
-                }
-                else
-                    if (dbConfig.Singleton)
-                    _ = serviceCollection.AddSingleton(_ => new LiteDatabase(dataProviderSettings.ConnectionString) { UtcDate = true });
-                else
-                    _ = serviceCollection.AddScoped(_ => new LiteDatabase(dataProviderSettings.ConnectionString) { UtcDate = true });
-            if (!dbConfig.UseLiteDb)
-            {
-                //database context
-                _ = serviceCollection.AddScoped<IDatabaseContext, MongoDBContext>();
-                //store files context - grid fs
-                _ = serviceCollection.AddScoped<IStoreFilesContext, MongoStoreFilesContext>();
-                //Mongo Repository
-                _ = serviceCollection.AddScoped(typeof(IRepository<>), typeof(MongoRepository<>));
-            }
-            else
-            {
-                //database context
-                _ = serviceCollection.AddScoped<IDatabaseContext, LiteDBContext>();
-                //store files context - grid fs
-                _ = serviceCollection.AddScoped<IStoreFilesContext, LiteDBStoreFilesContext>();
-                //Mongo Repository
-                _ = serviceCollection.AddScoped(typeof(IRepository<>), typeof(LiteDBRepository<>));
-            }
         }
 
         private void RegisterCache(IServiceCollection serviceCollection, IConfiguration configuration)

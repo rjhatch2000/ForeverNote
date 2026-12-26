@@ -1,5 +1,6 @@
 ﻿using ForeverNote.Core.Data;
 using ForeverNote.Core.Infrastructure;
+using ForeverNote.Web.Common.Infrastructure;
 using ForeverNote.Core.Infrastructure.Configuration;
 using ForeverNote.Core.Infrastructure.Migrations;
 using Microsoft.AspNetCore;
@@ -24,14 +25,7 @@ namespace ForeverNote.Web.Common.Startup
         /// <param name="webHostEnvironment">WebHostEnvironment</param>
         public void Configure(IApplicationBuilder application, IWebHostEnvironment webHostEnvironment)
         {
-            if (!DataSettingsManager.DatabaseIsInstalled())
-                return;
-
-            var serviceProvider = application.ApplicationServices;
-            var appConfig = serviceProvider.GetRequiredService<AppConfig>();
-            if (appConfig.SkipMigrationProcess) return;
-            var migrationProcess = serviceProvider.GetRequiredService<IMigrationProcess>();
-            migrationProcess.RunMigrationProcess();
+            application.ApplicationServices.UpdateForeverNoteDatabase();
         }
 
         public int Priority => 1000;

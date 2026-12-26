@@ -2,6 +2,7 @@
 using FluentValidation.AspNetCore;
 using ForeverNote.Core.Configuration;
 using ForeverNote.Core.Data;
+using ForeverNote.Core.Data.Postgres;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Infrastructure;
 using ForeverNote.Core.Infrastructure.Configuration;
@@ -383,12 +384,9 @@ namespace ForeverNote.Web.Common.Infrastructure
 
         public static void AddForeverNoteHealthChecks(this IServiceCollection services)
         {
-            var connection = DataSettingsManager.LoadSettings();
             var hcBuilder = services.AddHealthChecks();
             _ = hcBuilder.AddCheck("self", () => HealthCheckResult.Healthy());
-            _ = hcBuilder.AddMongoDb(connection.ConnectionString,
-                name: "mongodb-check",
-                tags: new[] { "mongodb" });
+            _ = hcBuilder.AddDbContextCheck<ForeverNoteDbContext>("postgres-check", tags: new[] { "postgres" });
         }
 
         ////public static void AddHtmlMinification(this IServiceCollection services, IConfiguration configuration)

@@ -6,6 +6,10 @@ namespace ForeverNote.Core.Data
     public interface IDatabaseContext
     {
         void SetConnection(string connectionString);
+        /// <summary>
+        /// Create or upgrade the database schema
+        /// </summary>
+        void UpdateSchema();
         bool InstallProcessCreateTable { get; }
         bool InstallProcessCreateIndex { get; }
         Task<bool> DatabaseExist();

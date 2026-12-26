@@ -2,9 +2,7 @@
 {
     public enum DbProvider
     {
-        MongoDB,
-        CosmosDB,
-        DocumentDB,
-        LiteDB
+        PostgreSQL = 0,
+        LiteDB = 3
     }
 }

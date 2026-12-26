@@ -88,7 +88,7 @@ namespace ForeverNote.Services.Localization
             return await _cacheBase.GetAsync(key, async () =>
             {
                 var query = from q in _languageRepository.Table
-                            where q.UniqueSeoCode.ToLowerInvariant() == languageCode.ToLowerInvariant()
+                            where q.UniqueSeoCode.ToLower() == languageCode.ToLower()
                             select q;
                 return await Task.FromResult(query.FirstOrDefault());
             });

@@ -7,8 +7,6 @@ using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Notebooks;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -329,8 +327,6 @@ namespace ForeverNote.Services.Notes
                 throw new ArgumentNullException(nameof(note));
             var oldNote = await _noteRepository.GetByIdAsync(note.Id);
             //update
-            var builder = Builders<Note>.Filter;
-            var filter = builder.Eq(x => x.Id, note.Id);
             var update = UpdateBuilder<Note>.Create()
                 .Set(x => x.IsDeleted, note.IsDeleted)
                 .Set(x => x.AdminComment, note.AdminComment)

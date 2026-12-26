@@ -2,8 +2,6 @@ using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notes;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;

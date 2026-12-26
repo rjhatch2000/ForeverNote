@@ -1,8 +1,6 @@
 ﻿using ForeverNote.Core;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Messages;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;

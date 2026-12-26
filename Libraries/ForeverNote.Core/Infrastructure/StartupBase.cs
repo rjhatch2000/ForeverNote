@@ -1,9 +1,7 @@
-﻿using AutoMapper;
-using ForeverNote.Core.Configuration;
+﻿using ForeverNote.Core.Configuration;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Infrastructure.Configuration;
-using ForeverNote.Core.Infrastructure.Mapper;
 using ForeverNote.Core.Infrastructure.Roslyn;
 using ForeverNote.Core.Infrastructure.TypeConverters;
 using ForeverNote.Core.Infrastructure.TypeSearch;
@@ -39,34 +37,6 @@ namespace ForeverNote.Core.Infrastructure
                     DbProvider = (DbProvider)advancedConfig.DbProvider
                 });
             }
-        }
-
-        /// <summary>
-        /// Register and init AutoMapper
-        /// </summary>
-        /// <param name="typeSearcher">Type finder</param>
-        private static void InitAutoMapper(ITypeSearcher typeSearcher)
-        {
-            //find mapper configurations provided by other assemblies
-            var mapperConfigurations = typeSearcher.ClassesOfType<IAutoMapperProfile>();
-
-            //create and sort instances of mapper configurations
-            var instances = mapperConfigurations
-                ////.Where(PluginExtensions.OnlyInstalledPlugins)
-                .Select(mapperConfiguration => (IAutoMapperProfile)Activator.CreateInstance(mapperConfiguration))
-                .OrderBy(mapperConfiguration => mapperConfiguration!.Order);
-
-            //create AutoMapper configuration
-            var config = new MapperConfiguration(cfg =>
-            {
-                foreach (var instance in instances)
-                {
-                    cfg.AddProfile(instance.GetType());
-                }
-            });
-
-            //register automapper
-            AutoMapperConfig.Init(config);
         }
 
         /// <summary>
@@ -246,9 +216,6 @@ namespace ForeverNote.Core.Infrastructure
             //configure services
             foreach (var instance in instancesBefore)
                 instance.ConfigureServices(services, configuration);
-
-            //register mapper configurations
-            InitAutoMapper(typeSearcher);
 
             //Register custom type converters
             RegisterTypeConverter(typeSearcher);

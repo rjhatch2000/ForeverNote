@@ -68,6 +68,8 @@ builder.Services.ConfigureApplicationServices(builder);
 
 var app = builder.Build();
 
+app.Services.UpdateForeverNoteDatabase();
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {

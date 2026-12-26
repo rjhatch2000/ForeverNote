@@ -15,7 +15,6 @@ using ForeverNote.Services.Users;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using MongoDB.Driver;
 using System;
 using System.IO;
 using System.Linq;

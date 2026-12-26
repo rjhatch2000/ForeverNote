@@ -11,3 +11,5 @@ Presentation/ForeverNote.Blazor/wwwroot/assets/images/
 Presentation/ForeverNote.Blazor/App_Data/DataProtectionKeys/
 Presentation/ForeverNote.MVC/App_Data/DataProtectionKeys/
 Presentation/ForeverNote.MVC/wwwroot/lib/
+.env
+Presentation/ForeverNote.MVC/App_Data/Settings.cfg

@@ -5,8 +5,6 @@ using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Services.Notes;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,7 +68,7 @@ namespace ForeverNote.Services.Notebooks
                         select c;
 
             if (!string.IsNullOrWhiteSpace(notebookName))
-                query = query.Where(m => m.Name.ToLowerInvariant().Contains(notebookName.ToLowerInvariant()));
+                query = query.Where(m => m.Name.ToLower().Contains(notebookName.ToLower()));
 
             if (parentId != null)
                 query = query.Where(m => m.ParentNotebookId == parentId);

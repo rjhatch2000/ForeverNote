@@ -1,7 +1,6 @@
 using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Localization;
 using ForeverNote.Core.Extensions;
-using MongoDB.Bson.Serialization.Attributes;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -11,7 +10,6 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// Represents a note
     /// </summary>
-    [BsonIgnoreExtraElements]
     public partial class Note : BaseEntity, ILocalizedEntity
     {
 
@@ -47,7 +45,7 @@ namespace ForeverNote.Core.Domain.Notes
         {
             get
             {
-                var shortBody = Body
+                var shortBody = (Body ?? "")
                         .RegexReplace(@"<[^\]]*?>", " ")
                         .RegexReplace(" {2,}", " ");
                 return shortBody.Substring(0, Math.Min(shortBody.Length, 200));

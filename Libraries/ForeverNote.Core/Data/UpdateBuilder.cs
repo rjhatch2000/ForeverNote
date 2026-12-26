@@ -1,5 +1,4 @@
-﻿using MongoDB.Driver;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 
@@ -7,7 +6,6 @@ namespace ForeverNote.Core.Data
 {
     public class UpdateBuilder<T>
     {
-        private readonly List<UpdateDefinition<T>> _list = new();
         private readonly List<ExpressionFieldDefinition<T, object>> _expressionFieldDefinitions = new();
 
         protected UpdateBuilder() { }
@@ -19,18 +17,9 @@ namespace ForeverNote.Core.Data
 
         public UpdateBuilder<T> Set<TProperty>(Expression<Func<T, TProperty>> selector, TProperty value)
         {
-            //for mongodb
-            _list.Add(Builders<T>.Update.Set(selector, value));
-
-            //for other Db
             _expressionFieldDefinitions.Add(new ExpressionFieldDefinition<T, object>(selector, value));
 
             return this;
-        }
-
-        public IEnumerable<UpdateDefinition<T>> Fields
-        {
-            get { return _list; }
         }
 
         public IEnumerable<ExpressionFieldDefinition<T, object>> ExpressionFields

@@ -1,7 +1,5 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notes;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;

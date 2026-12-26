@@ -22,7 +22,7 @@
       ]
     },
     {
-      "library": "bootstrap@4.6.1",
+      "library": "bootstrap@4.6.2",
       "destination": "wwwroot/lib/bootstrap",
       "fileMappings": [ { "root": "dist", "files": [ "js/*" ] } ]
     },
@@ -37,12 +37,12 @@
       "files": [ "icheck-bootstrap.css", "icheck-bootstrap.min.css", "LICENSE" ]
     },
     {
-      "library": "jquery@3.6.0",
+      "library": "jquery@3.8.0",
       "destination": "wwwroot/lib/jquery",
       "fileMappings": [ { "root": "dist", "files": [ "*" ] } ]
     },
     {
-      "library": "jquery-validation@1.19.5",
+      "library": "jquery-validation@1.22.1",
       "destination": "wwwroot/lib/jquery-validation",
       "files": [
         "LICENSE.md",
