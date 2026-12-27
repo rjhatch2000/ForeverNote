@@ -1,0 +1,93 @@
+using SkiaSharp;
+using System.Net;
+using System.Security.Cryptography;
+
+namespace ForeverNote.Tests.Infrastructure;
+
+/// <summary>
+/// The things that many tests start with
+/// </summary>
+public static class AppExtensions
+{
+    /// <summary>A name that no other test uses</summary>
+    public static string NewName(string start = "Test") => $"{start} {Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(5))}";
+
+    public static async Task<string> AddNotebook(this App app, string name, string parentId = "", string description = "")
+    {
+        var response = await app.Client.Post("/Notebooks/CreateNotebook",
+            new() { ["Title"] = name, ["Description"] = description, ["SelectedParentNotebookId"] = parentId }, referrer: "/notebooks");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return (await app.Database.Get<string>("select id from notebooks where name = $1", name))!;
+    }
+
+    public static async Task<string> AddNote(this App app, string title, string body = "", string notebookId = "", string tags = "")
+    {
+        var response = await app.Client.Post("/Notes/CreateNoteFromModal",
+            new() { ["Title"] = title, ["Body"] = body, ["SelectedNotebookId"] = notebookId, ["Tags"] = tags });
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return response.Headers.Location!.ToString().Split('/').Last();
+    }
+
+    /// <summary>A note with a formatted text, like the editor stores it</summary>
+    public static async Task<string> AddHtmlNote(this App app, string title, string html, string notebookId = "")
+    {
+        var id = await app.AddNote(title, notebookId: notebookId);
+        _ = await app.SaveNote(id, title, html, notebookId);
+        return id;
+    }
+
+    public static Task<HttpResponseMessage> SaveNote(this App app, string id, string title, string html, string notebookId = "", string? referrer = null)
+    {
+        return app.Client.Post("/Notes/Save", new()
+        {
+            ["Note.Id"] = id,
+            ["Note.Title"] = title,
+            ["Note.Body"] = html,
+            ["Note.BodyIsHtml"] = "true",
+            ["Note.NotebookId"] = notebookId,
+        }, referrer ?? $"/notes/note/{id}");
+    }
+
+    public static Task<HttpResponseMessage> TrashNote(this App app, string id)
+    {
+        return app.Client.Post("/Notes/Delete", new() { ["Note.Id"] = id }, $"/notes/note/{id}");
+    }
+
+    /// <summary>One column of a note</summary>
+    public static Task<T?> GetNote<T>(this App app, string id, string column)
+    {
+        return app.Database.Get<T>($"select {column} from notes where id = $1", id);
+    }
+
+    /// <summary>One column of a notebook</summary>
+    public static Task<T?> GetNotebook<T>(this App app, string id, string column)
+    {
+        return app.Database.Get<T>($"select {column} from notebooks where id = $1", id);
+    }
+
+    /// <summary>For something that the page does without showing it</summary>
+    public static async Task WaitFor(Func<Task<bool>> condition, int seconds = 5)
+    {
+        for (var i = 0; i < seconds * 10; i++)
+        {
+            if (await condition())
+                return;
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+        Assert.Fail($"It didn't happen within {seconds} seconds.");
+    }
+
+    /// <summary>The left half is red, the right half is blue</summary>
+    public static byte[] CreateImage(int width, int height, SKEncodedImageFormat format = SKEncodedImageFormat.Png)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        using (var canvas = new SKCanvas(bitmap))
+        using (var red = new SKPaint { Color = SKColors.Red })
+        {
+            canvas.Clear(SKColors.Blue);
+            canvas.DrawRect(0, 0, width / 2, height, red);
+        }
+        using var data = bitmap.Encode(format, 95);
+        return data.ToArray();
+    }
+}

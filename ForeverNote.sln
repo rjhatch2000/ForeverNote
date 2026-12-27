@@ -26,6 +26,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ForeverNote.Web.Common", "L
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ForeverNote.MVC", "Presentation\ForeverNote.MVC\ForeverNote.MVC.csproj", "{A78FD878-2D3F-495B-8081-3B275B59769E}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ForeverNote.Tests", "Tests\ForeverNote.Tests\ForeverNote.Tests.csproj", "{6650459A-C119-41AF-B2C0-C4628C9A0335}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -60,6 +64,10 @@ Global
 		{A78FD878-2D3F-495B-8081-3B275B59769E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A78FD878-2D3F-495B-8081-3B275B59769E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A78FD878-2D3F-495B-8081-3B275B59769E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6650459A-C119-41AF-B2C0-C4628C9A0335}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6650459A-C119-41AF-B2C0-C4628C9A0335}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6650459A-C119-41AF-B2C0-C4628C9A0335}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6650459A-C119-41AF-B2C0-C4628C9A0335}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -72,6 +80,7 @@ Global
 		{E046CD7F-81B8-450B-BC32-17AED59F0B68} = {F2418F56-9620-4BA3-9078-D9732EC8DD48}
 		{B19693E6-722E-4EEA-8360-445F1E016E15} = {F2418F56-9620-4BA3-9078-D9732EC8DD48}
 		{A78FD878-2D3F-495B-8081-3B275B59769E} = {E4C90039-CE04-42BB-B58D-DDA45C605F68}
+		{6650459A-C119-41AF-B2C0-C4628C9A0335} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {65BA1180-F5CC-42E1-B689-71E14D588393}

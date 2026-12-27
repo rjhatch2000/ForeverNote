@@ -1,0 +1,160 @@
+using ForeverNote.Tests.Infrastructure;
+using System.Text.RegularExpressions;
+using static ForeverNote.Tests.Infrastructure.AppExtensions;
+using static Microsoft.Playwright.Assertions;
+
+namespace ForeverNote.Tests.Browser;
+
+/// <summary>
+/// The app on phones, tablets and computers, in portrait and in landscape. Every device has its own class, because those
+/// run at the same time.
+/// </summary>
+public abstract class ScreenTests(App app, Infrastructure.Browser browser, Screen device)
+{
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Every_page_fits(Orientation orientation)
+    {
+        var notebookId = await app.AddNotebook(NewName(new string('n', 60)), description: "A description");
+        var noteId = await app.AddHtmlNote(NewName(new string('t', 60)), $"<p>{new string('x', 200)}</p><ul class=\"checklist\"><li data-due=\"2031-02-03\">{new string('y', 80)}</li></ul>", notebookId);
+        await using var page = await browser.Open(app, "/", device.In(orientation));
+
+        foreach (var url in new[]
+        {
+            "/", "/notes", $"/notes/note/{noteId}", "/recent", "/search?q=xxx", "/notebooks", $"/notebooks/notebook/{notebookId}", $"/notebooks/notebook/{notebookId}/{noteId}",
+            "/pinned", "/tags", "/tasks", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
+        })
+        {
+            var response = await page.Page.GotoAsync(url);
+            Assert.True(response!.Ok, $"{url} gave {response.Status}");
+            await page.AssertFits();
+        }
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Sign_in(Orientation orientation)
+    {
+        await using var page = await browser.Open(app, "/", device.In(orientation), isSignedIn: false);
+
+        await page.AssertFits();
+        await page.AssertInScreen(page.Locate("input[type=password]"));
+        await page.AssertInScreen(page.Locate("button[type=submit]"));
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task The_menu_opens_and_all_of_it_can_be_reached(Orientation orientation)
+    {
+        await using var page = await browser.Open(app, "/tags", device.In(orientation));
+        var menu = page.Locate(".main-sidebar");
+
+        // It is in front of the page when there is no room next to it
+        if (page.Screen.Width < 992)
+        {
+            await Expect(menu).Not.ToBeInViewportAsync();
+            await page.Press(page.Locate("[data-widget=pushmenu]"));
+        }
+        await Expect(menu).ToBeInViewportAsync(new() { Ratio = 0.95f });
+
+        var last = menu.Locator(".nav-sidebar > .nav-item > .nav-link").Last;
+        await page.AssertInScreen(last);
+        await page.Press(menu.Locator("a[href='/trash' i]"));
+
+        await page.Page.WaitForURLAsync(new Regex("/trash$", RegexOptions.IgnoreCase), new() { Timeout = 5000 });
+        await page.AssertFits();
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Write_a_note_and_turn_the_screen(Orientation orientation)
+    {
+        var id = await app.AddNote(NewName());
+        await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
+
+        await page.Press(page.Editor);
+        await page.Page.Keyboard.TypeAsync("first");
+        await page.Turn();
+        await page.Page.Keyboard.TypeAsync(" second");
+
+        await page.AssertFits();
+        foreach (var button in await page.Locate(".note-toolbar button:visible").AllAsync())
+            await page.AssertInScreen(button);
+        await page.WaitUntilSaved();
+        Assert.Equal("first second", await app.GetNote<string>(id, "body_text"));
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Choose_a_due_date(Orientation orientation)
+    {
+        var id = await app.AddHtmlNote(NewName(), "<ul class=\"checklist\"><li>milk</li></ul>");
+        await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
+        await page.Press(page.Editor.Locator("li"));
+        await page.Press(page.Locate(".note-toolbar button[aria-label^='Due date']"));
+
+        await Expect(page.Locate(".due-picker")).ToBeVisibleAsync();
+        await page.AssertFits();
+        foreach (var button in await page.Locate(".due-picker button:visible").AllAsync())
+            await page.AssertInScreen(button);
+        await page.Press(page.Locate(".due-picker button", "Tomorrow"));
+
+        await page.WaitUntilSaved();
+        Assert.Contains("data-due=", await app.GetNote<string>(id, "body"));
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Edit_a_notebook(Orientation orientation)
+    {
+        var id = await app.AddNotebook(NewName());
+        var name = NewName("Renamed");
+        await using var page = await browser.Open(app, $"/notebooks/notebook/{id}", device.In(orientation));
+
+        await page.Press(page.Locate("[data-target='#edit-notebook-modal']"));
+        var form = page.Locate("#edit-notebook-modal");
+        await page.AssertInScreen(form.Locator("[name=Name]"));
+        await form.Locator("[name=Name]").FillAsync(name);
+        await page.AssertInScreen(form.Locator("button[type=submit]"));
+        await page.Press(form.Locator("button[type=submit]"));
+
+        await Expect(page.Locate("h2").First).ToHaveTextAsync(name);
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Look_at_an_image(Orientation orientation)
+    {
+        var id = await app.AddNote(NewName());
+        // Larger than every screen
+        _ = await app.Client.PostFile($"/notes/images/{id}", "file", CreateImage(2400, 2400), "a.png");
+        await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
+
+        await page.Press(page.Locate(".note-image a").First);
+        await Expect(page.Locate("#note-image-viewer")).ToBeVisibleAsync();
+        await page.Page.WaitForFunctionAsync("document.querySelector('.viewer-image').naturalWidth > 0");
+
+        await page.AssertInScreen(page.Locate(".viewer-image"));
+        await page.AssertInScreen(page.Locate(".viewer-description"));
+        await page.Turn();
+        await page.AssertInScreen(page.Locate(".viewer-image"));
+        await page.Press(page.Locate("#note-image-viewer .close"));
+        await Expect(page.Locate("#note-image-viewer")).ToBeHiddenAsync();
+        await page.AssertFits();
+    }
+}
+
+public class SmallPhoneTests(App app, Infrastructure.Browser browser) : ScreenTests(app, browser, new(320, 568, IsTouch: true));
+
+public class PhoneTests(App app, Infrastructure.Browser browser) : ScreenTests(app, browser, new(390, 844, IsTouch: true));
+
+public class TabletTests(App app, Infrastructure.Browser browser) : ScreenTests(app, browser, new(768, 1024, IsTouch: true));
+
+public class ComputerTests(App app, Infrastructure.Browser browser) : ScreenTests(app, browser, new(1080, 1920, IsTouch: false));

@@ -44,3 +44,20 @@ trash.
 The Import button on the same page loads such a ZIP file back in, from `notes.json` and the images. It adds the notebooks and
 notes that aren't in the app yet, and never changes or deletes what is there. Exports from before `notes.json` existed can't
 be imported. To put everything back as it was, including the trash, use the backups.
+
+## Tests
+
+Docker has to be running, with the database of `docker-compose.yml`. From the root of the repository:
+
+```powershell
+dotnet test Tests/ForeverNote.Tests                                  # all of them, in less than a minute
+dotnet test Tests/ForeverNote.Tests --filter FullyQualifiedName~NotebooksTests
+```
+
+They also run in the Test Explorer of Visual Studio. The tests start the real app, with a temporary folder and an empty
+database that is deleted afterwards (`forevernote_test_...`). They never open the database with your notes, so the app can stay
+open. The ones in the `Browser` folder use Microsoft Edge, without showing it. `ScreenTests` checks the app on two sizes of
+phone, a tablet and a computer, in portrait and in landscape. For one of them: `--filter FullyQualifiedName~TabletTests`.
+
+To use another Postgres server, set `FOREVERNOTE_TEST_POSTGRES` to its connection string. The test of the backups only works
+with the container of `docker-compose.yml`.
