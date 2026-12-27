@@ -4,6 +4,7 @@
 
 <link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
 <link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 
 @if (Model.NotebookPath?.Count > 0)
 {
@@ -88,4 +89,5 @@
 <script src="~/js/note-images.js" asp-append-version="true"></script>
 @* Deferred, because the layout loads jQuery at the end of the page *@
 <script src="~/lib/summernote/summernote-bs4.min.js" defer></script>
+<script src="~/js/due-dates.js" asp-append-version="true" defer></script>
 <script src="~/js/note-editor.js" asp-append-version="true" defer></script>

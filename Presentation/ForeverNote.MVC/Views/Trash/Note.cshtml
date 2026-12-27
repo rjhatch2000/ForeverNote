@@ -8,6 +8,7 @@
 }
 
 <link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 
 <section class="content-header">
     <div class="container-fluid">
@@ -28,3 +29,8 @@
     @await Html.PartialAsync("_NoteImageList", Model)
     @await Html.PartialAsync("_NoteImageViewer", Model)
 </section>
+
+@section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script>dueDates.show(document);</script>
+}

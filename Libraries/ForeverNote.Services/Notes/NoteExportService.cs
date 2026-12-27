@@ -203,6 +203,9 @@ namespace ForeverNote.Services.Notes
                 ul.checklist > li::before, .checklist ul > li::before { content: "\2610"; float: left; margin-left: -1.75rem; }
                 ul.checklist > li.checked::before, .checklist ul > li.checked::before { content: "\2611"; }
                 table, td, th { border-collapse: collapse; border: 1px solid #ccc; padding: .25rem .5rem; }
+                .checklist li[data-due] { position: relative; padding-right: 6rem; }
+                .checklist li[data-due] > :is(ul, ol) { margin-right: -6rem; }
+                .checklist li[data-due]::after { content: attr(data-due); position: absolute; right: 0; top: 0; color: #666; font-size: .875rem; }
                 figure { margin: 1.5rem 0; }
                 img { max-width: 100%; }
                 </style>

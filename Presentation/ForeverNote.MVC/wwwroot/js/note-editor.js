@@ -40,6 +40,7 @@
                 element.replaceWith.apply(element, Array.from(element.childNodes));
                 return;
             }
+            var due = tag === 'li' && dueDates.isDate(element.dataset.due) && element.dataset.due;
             var className = ['checklist', 'checked'].find(function (name) { return element.classList.contains(name); });
             var styles = STYLES.map(function (name) { return [name, element.style.getPropertyValue(name)]; });
             Array.from(element.attributes).forEach(function (attribute) {
@@ -49,6 +50,8 @@
             });
             if (className && (tag === 'ul' || tag === 'li'))
                 element.className = className;
+            if (due)
+                element.dataset.due = due;
             styles.forEach(function (style) {
                 if (style[1] && !['normal', 'none', 'start', '400'].includes(style[1]))
                     element.style.setProperty(style[0], style[1]);
@@ -110,6 +113,8 @@
                 if (!element.className)
                     element.removeAttribute('class');
             });
+            if (!isChecklist)
+                list.querySelectorAll('[data-due]').forEach(function (item) { item.removeAttribute('data-due'); });
         });
         editor.afterCommand();
     }
@@ -118,6 +123,29 @@
         item.classList.toggle('checked', isChecked);
         if (!item.className)
             item.removeAttribute('class');
+    }
+
+    // The place of the date is the padding right of the first line, see due-dates.css
+    async function pickDue(item) {
+        var rectangle = item.getBoundingClientRect();
+        var width = 112;
+        var selection = getSelection();
+        var range = editable.contains(selection.anchorNode) && selection.getRangeAt(0).cloneRange();
+        var due = await dueDates.pick(new DOMRect(rectangle.right - width, rectangle.top, width, 24), item.dataset.due);
+        // Back to where the cursor was, also for undo
+        if (range) {
+            editable.focus({ preventScroll: true });
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+        // The item may be gone by now
+        if (due === undefined || due === (item.dataset.due || '') || !editable.contains(item))
+            return;
+        if (due)
+            item.dataset.due = due;
+        else
+            item.removeAttribute('data-due');
+        body.summernote('editor.afterCommand');
     }
 
     function createButton(icon, tooltip, click) {
@@ -134,7 +162,7 @@
             ['style', ['style']],
             ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
             ['color', ['color']],
-            ['para', ['bullets', 'ol', 'checklist', 'paragraph']],
+            ['para', ['bullets', 'ol', 'checklist', 'due', 'paragraph']],
             ['insert', ['link', 'hr']]
         ],
         buttons: {
@@ -143,6 +171,15 @@
             },
             checklist: function (context) {
                 return createButton('far fa-check-square', 'Checklist (Ctrl+Enter checks an item)', function () { toggleList(context, true); });
+            },
+            due: function (context) {
+                return createButton('far fa-calendar-alt', 'Due date of a checklist item', function () {
+                    if (!getCheckItem(getSelection().anchorNode))
+                        toggleList(context, true);
+                    var item = getCheckItem(getSelection().anchorNode);
+                    if (item)
+                        pickDue(item);
+                });
             }
         },
         styleTags: ['p', 'h2', 'h3', 'h4', 'blockquote', 'pre'],
@@ -180,13 +217,26 @@
         return event.clientX < rectangle.left + size && event.clientY < rectangle.top + size ? item : null;
     }
 
+    function getClickedDue(event) {
+        var item = event.button === 0 && getCheckItem(event.target);
+        if (!item || !item.dataset.due)
+            return null;
+        var rectangle = item.getBoundingClientRect();
+        return event.clientX > rectangle.right - parseFloat(getComputedStyle(item).paddingRight) && event.clientY < rectangle.top + 28 ? item : null;
+    }
+
     // Keeps the cursor where it is, and the keyboard of a phone closed
     editable.addEventListener('mousedown', function (event) {
-        if (getClickedBox(event))
+        if (getClickedBox(event) || getClickedDue(event))
             event.preventDefault();
     });
     editable.addEventListener('click', function (event) {
-        var item = getClickedBox(event);
+        var item = getClickedDue(event);
+        if (item) {
+            pickDue(item);
+            return;
+        }
+        item = getClickedBox(event);
         if (!item)
             return;
         setChecked(item, !item.classList.contains('checked'));
@@ -202,14 +252,19 @@
             event.stopImmediatePropagation();
             setChecked(item, !item.classList.contains('checked'));
             body.summernote('editor.afterCommand');
-        } else if (item.classList.contains('checked') && !event.shiftKey) {
-            // The editor makes the new item a copy of this one, but an empty item isn't done yet
+        } else if ((item.classList.contains('checked') || item.dataset.due) && !event.shiftKey) {
+            // The editor makes the new item a copy of this one, but an empty item isn't done yet and only one has the date
             setTimeout(function () {
                 var added = getCheckItem(getSelection().anchorNode);
-                [added, added && added.previousElementSibling].forEach(function (one) {
+                if (!added || added === item)
+                    return;
+                var previous = added.previousElementSibling;
+                var isPreviousEmpty = previous && previous.textContent.trim() === '';
+                [added, previous].forEach(function (one) {
                     if (one && one.textContent.trim() === '')
                         setChecked(one, false);
                 });
+                (isPreviousEmpty ? previous : added).removeAttribute('data-due');
                 changed();
             });
         }
@@ -228,6 +283,7 @@
         return JSON.stringify(Array.from(content.entries()));
     }
 
+    dueDates.show(form);
     var saved = serialize(getContent());
     var saveNumber = 0;
     var timer, firstChange, running, isBlocked, isLeaving, hasFailed;
@@ -242,6 +298,7 @@
     }
 
     function changed() {
+        dueDates.show(form);
         // The editor also calls this while it starts
         if (saved === undefined || isBlocked || isLeaving)
             return;

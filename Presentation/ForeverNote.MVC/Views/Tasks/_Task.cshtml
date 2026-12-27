@@ -1,0 +1,25 @@
+@model ForeverNote.Services.Notes.NoteTask
+
+@{
+    // Only when the items of several notes are together
+    var note = (NoteTasksViewModel)ViewData["Note"];
+    var showNote = (bool)ViewData["ShowNote"];
+    var due = Model.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+}
+
+<label class="list-group-item d-flex mb-0 py-2 font-weight-normal task-item" data-note-id="@note.Note.Id" data-index="@Model.Index" data-text="@Model.Text" data-due="@due">
+    @* No autocomplete: a reloaded page has to show what is stored *@
+    <input type="checkbox" class="mr-3" autocomplete="off" />
+    <div class="mr-auto">
+        @if (Model.Parents != "")
+        {
+            <small class="d-block text-muted text-break">@Model.Parents</small>
+        }
+        <span class="task-text text-break">@Model.Text</span>
+        @if (showNote)
+        {
+            <small class="d-block text-break"><a href="/notes/note/@note.Note.Id">@(string.IsNullOrWhiteSpace(note.Note.Title) ? "(no title)" : note.Note.Title)</a></small>
+        }
+    </div>
+    <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span></button>
+</label>

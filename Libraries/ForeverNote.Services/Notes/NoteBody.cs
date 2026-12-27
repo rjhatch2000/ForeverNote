@@ -5,6 +5,7 @@ using ForeverNote.Core.Domain.Notes;
 using Ganss.Xss;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -17,6 +18,10 @@ namespace ForeverNote.Services.Notes
     /// </summary>
     public static class NoteBody
     {
+        // On an item of a checklist: the day it has to be done, like 2026-12-31
+        private const string DUE = "data-due";
+        private const string DUE_FORMAT = "yyyy-MM-dd";
+
         // Also in note-editor.js, which cleans what is pasted
         private static readonly string[] _tags =
         {
@@ -24,7 +29,7 @@ namespace ForeverNote.Services.Notes
             "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "code", "ul", "ol", "li", "a",
             "table", "thead", "tbody", "tfoot", "tr", "th", "td",
         };
-        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class" };
+        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class", DUE };
         // A checklist is a <ul class="checklist"> with <li class="checked"> for what is done. The lists in it are part of it.
         private static readonly string[] _classes = { "checklist", "checked" };
         private static readonly string[] _styles =
@@ -62,6 +67,8 @@ namespace ForeverNote.Services.Notes
                     link.SetAttribute("target", "_blank");
                     link.SetAttribute("rel", "noopener noreferrer");
                 }
+                if (e.Node is IElement element && element.HasAttribute(DUE) && (element.LocalName != "li" || GetDueOn(element) == null))
+                    element.RemoveAttribute(DUE);
             };
             return sanitizer;
 
@@ -118,16 +125,53 @@ namespace ForeverNote.Services.Notes
                     Text = GetItemText(item),
                     Parents = string.Join(" / ", item.Ancestors<IElement>().Where(IsCheckItem).Reverse().Select(GetItemText).Where(x => x != "")),
                     IsDone = item.ClassList.Contains("checked"),
+                    DueOn = GetDueOn(item),
                 })
                 .Where(x => x.Text != "")
                 .ToList();
         }
 
         /// <summary>
-        /// Checks or unchecks an item of a checklist. The note may have changed since the item was shown, so its text has to match.
+        /// Checks or unchecks an item of a checklist
         /// </summary>
         /// <returns>False when the item can't be found anymore</returns>
         public static bool SetTaskDone(Note note, int index, string text, bool isDone)
+        {
+            return ChangeTask(note, index, text, item =>
+            {
+                if (isDone)
+                    item.ClassList.Add("checked");
+                else
+                    item.ClassList.Remove("checked");
+                if (item.ClassName == "")
+                    item.RemoveAttribute("class");
+            });
+        }
+
+        /// <summary>
+        /// Sets or removes the day that an item of a checklist has to be done
+        /// </summary>
+        /// <returns>False when the item can't be found anymore</returns>
+        public static bool SetTaskDue(Note note, int index, string text, DateOnly? dueOn)
+        {
+            return ChangeTask(note, index, text, item =>
+            {
+                if (dueOn == null)
+                    item.RemoveAttribute(DUE);
+                else
+                    item.SetAttribute(DUE, dueOn.Value.ToString(DUE_FORMAT, CultureInfo.InvariantCulture));
+            });
+        }
+
+        public static DateOnly? ParseDueOn(string text)
+        {
+            return DateOnly.TryParseExact(text, DUE_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dueOn) ? dueOn : null;
+        }
+
+        private static DateOnly? GetDueOn(IElement item) => ParseDueOn(item.GetAttribute(DUE));
+
+        // The note may have changed since the item was shown, so its text has to match
+        private static bool ChangeTask(Note note, int index, string text, Action<IElement> change)
         {
             if (!note.BodyIsHtml)
                 return false;
@@ -145,12 +189,7 @@ namespace ForeverNote.Services.Notes
                 item = matches[0];
             }
 
-            if (isDone)
-                item.ClassList.Add("checked");
-            else
-                item.ClassList.Remove("checked");
-            if (item.ClassName == "")
-                item.RemoveAttribute("class");
+            change(item);
             note.Body = document.Body.InnerHtml;
             return true;
         }

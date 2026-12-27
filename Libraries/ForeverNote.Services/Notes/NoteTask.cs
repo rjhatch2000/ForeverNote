@@ -1,3 +1,5 @@
+using System;
+
 namespace ForeverNote.Services.Notes
 {
     /// <summary>
@@ -15,5 +17,8 @@ namespace ForeverNote.Services.Notes
         public string Parents { get; set; }
 
         public bool IsDone { get; set; }
+
+        /// <summary>The day it has to be done, if any</summary>
+        public DateOnly? DueOn { get; set; }
     }
 }

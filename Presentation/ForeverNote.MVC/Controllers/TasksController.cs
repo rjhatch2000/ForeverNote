@@ -1,3 +1,4 @@
+using ForeverNote.Core.Domain.Notes;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
@@ -49,13 +50,29 @@ namespace ForeverNote.MVC.Controllers
         }
 
         [HttpPost("SetDone")]
-        public async Task<IActionResult> SetDone(string noteId, int index, string text, bool isDone)
+        public Task<IActionResult> SetDone(string noteId, int index, string text, bool isDone)
+        {
+            return Change(noteId, note => NoteBody.SetTaskDone(note, index, text, isDone));
+        }
+
+        /// <param name="dueOn">Like 2026-12-31, or empty to remove the date</param>
+        [HttpPost("SetDue")]
+        public async Task<IActionResult> SetDue(string noteId, int index, string text, string dueOn)
+        {
+            var date = NoteBody.ParseDueOn(dueOn);
+            if (date == null && !string.IsNullOrEmpty(dueOn))
+                return BadRequest();
+
+            return await Change(noteId, note => NoteBody.SetTaskDue(note, index, text, date));
+        }
+
+        private async Task<IActionResult> Change(string noteId, Func<Note, bool> change)
         {
             using var _ = await _noteEditTracker.Lock(noteId);
 
             if (await _noteService.GetNoteById(noteId, fromDB: true) is not { IsDeleted: false } note)
                 return NotFound();
-            if (!NoteBody.SetTaskDone(note, index, text, isDone))
+            if (!change(note))
                 return Conflict();
 
             await _noteService.UpdateNoteAsync(note);

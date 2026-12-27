@@ -3,8 +3,14 @@
 @{
     ViewData["Title"] = "Tasks";
     ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+
+    var dated = Model
+        .SelectMany(note => note.Tasks.Where(x => x.DueOn != null).Select(task => (Note: note, Task: task)))
+        .OrderBy(x => x.Task.DueOn)
+        .ToList();
 }
 
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
 <section class="content-header">
@@ -27,7 +33,19 @@
         {
             <p id="no-tasks" class="text-muted">Nothing to do. The unchecked items of the checklists in your notes are shown here.</p>
         }
-        @foreach (var item in Model)
+        @if (dated.Count > 0)
+        {
+            @* tasks.js divides them into late, today and later *@
+            <div id="dated-tasks" class="card">
+                <div class="list-group list-group-flush">
+                    @foreach (var (item, task) in dated)
+                    {
+                        @await Html.PartialAsync("_Task", task, new ViewDataDictionary(ViewData) { ["Note"] = item, ["ShowNote"] = true })
+                    }
+                </div>
+            </div>
+        }
+        @foreach (var item in Model.Where(x => x.Tasks.Any(task => task.DueOn == null)))
         {
             <div class="card task-note">
                 <div class="card-header d-flex align-items-center">
@@ -38,19 +56,9 @@
                     }
                 </div>
                 <div class="list-group list-group-flush">
-                    @foreach (var task in item.Tasks)
+                    @foreach (var task in item.Tasks.Where(x => x.DueOn == null))
                     {
-                        <label class="list-group-item d-flex mb-0 py-2 font-weight-normal task-item">
-                            @* No autocomplete: a reloaded page has to show what is stored *@
-                            <input type="checkbox" class="mr-3" autocomplete="off" data-note-id="@item.Note.Id" data-index="@task.Index" data-text="@task.Text" />
-                            <div>
-                                @if (task.Parents != "")
-                                {
-                                    <small class="d-block text-muted text-break">@task.Parents</small>
-                                }
-                                <span class="task-text text-break">@task.Text</span>
-                            </div>
-                        </label>
+                        @await Html.PartialAsync("_Task", task, new ViewDataDictionary(ViewData) { ["Note"] = item, ["ShowNote"] = false })
                     }
                 </div>
             </div>
@@ -59,5 +67,6 @@
 </section>
 
 @section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
     <script src="~/js/tasks.js" asp-append-version="true"></script>
 }

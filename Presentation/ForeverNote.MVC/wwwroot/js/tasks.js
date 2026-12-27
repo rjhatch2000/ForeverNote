@@ -1,39 +1,83 @@
 // Checks items of checklists off. They stay on the page until it is loaded again, so a mistake is easy to undo.
-document.addEventListener('change', async function (event) {
-    var box = event.target;
-    if (!box.matches('.task-item input'))
-        return;
+(function () {
+    // Shows the dates, and puts a title above the late ones, the ones for today, and the rest
+    var titles = { late: 'Overdue', today: 'Today', later: 'Upcoming' };
+    var lastState;
+    document.querySelectorAll('.task-item').forEach(function (item) {
+        var due = item.dataset.due;
+        if (!due)
+            return;
+        var state = dueDates.getState(due);
+        var button = item.querySelector('.task-due');
+        button.classList.add('due-' + state);
+        button.querySelector('span').textContent = dueDates.format(due);
+        if (state !== lastState) {
+            var title = document.createElement('div');
+            title.className = 'list-group-item py-2 font-weight-bold task-title due-' + state;
+            title.textContent = titles[state];
+            item.before(title);
+            lastState = state;
+        }
+    });
 
-    var isDone = box.checked;
-    var error;
-    box.disabled = true; // One change at a time
-    try {
-        var response = await postForm('/tasks/setdone', {
-            noteId: box.dataset.noteId, index: box.dataset.index, text: box.dataset.text, isDone: isDone
-        });
-        if (response.redirected)
-            error = 'You are signed out. Sign in again, then try again.';
-        else if (response.status === 404)
-            error = 'The note was deleted.';
-        else if (response.status === 409)
-            error = 'The note was changed, and this item is not in it anymore. Reload the page to see what is.';
-        else if (!response.ok)
-            error = 'Something went wrong on the server.';
-        else
-            showMenuCount('Tasks', (await response.json()).taskCount);
-    } catch {
-        error = 'The server could not be reached.';
+    // Returns whether it is done
+    async function change(item, action, values) {
+        var error;
+        try {
+            var response = await postForm('/tasks/' + action, Object.assign({
+                noteId: item.dataset.noteId, index: item.dataset.index, text: item.dataset.text
+            }, values));
+            if (response.redirected)
+                error = 'You are signed out. Sign in again, then try again.';
+            else if (response.status === 404)
+                error = 'The note was deleted.';
+            else if (response.status === 409)
+                error = 'The note was changed, and this item is not in it anymore. Reload the page to see what is.';
+            else if (!response.ok)
+                error = 'Something went wrong on the server.';
+            else
+                showMenuCount('Tasks', (await response.json()).taskCount);
+        } catch {
+            error = 'The server could not be reached.';
+        }
+        if (error)
+            alert('The item could not be changed. ' + error);
+        return !error;
     }
-    box.disabled = false;
-    box.focus({ preventScroll: true });
-    if (error) {
-        box.checked = !isDone;
-        alert('The item could not be changed. ' + error);
-    }
-});
 
-// The browser kept the page as it was when it was left, but the notes may have changed since
-window.addEventListener('pageshow', function (event) {
-    if (event.persisted)
-        location.reload();
-});
+    document.addEventListener('change', async function (event) {
+        var box = event.target;
+        var item = box.closest('.task-item');
+        if (!item)
+            return;
+        box.disabled = true; // One change at a time
+        if (!await change(item, 'setdone', { isDone: box.checked }))
+            box.checked = !box.checked;
+        box.disabled = false;
+        box.focus({ preventScroll: true });
+    });
+
+    document.addEventListener('click', async function (event) {
+        var button = event.target.closest('.task-due');
+        if (!button)
+            return;
+        event.preventDefault(); // It is in the label of the box
+        var item = button.closest('.task-item');
+        var due = await dueDates.pick(button.getBoundingClientRect(), item.dataset.due);
+        if (due === undefined || due === item.dataset.due) {
+            button.focus({ preventScroll: true });
+            return;
+        }
+        button.disabled = true;
+        // The item moves to another place on the page
+        if (await change(item, 'setdue', { dueOn: due }))
+            location.reload();
+        button.disabled = false;
+    });
+
+    // The browser kept the page as it was when it was left, but the notes may have changed since
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted)
+            location.reload();
+    });
+})();
