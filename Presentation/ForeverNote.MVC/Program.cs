@@ -1,9 +1,9 @@
 using ForeverNote.API.Factories.Notebooks;
+using ForeverNote.API.Infrastructure.ApiKeys;
 using ForeverNote.MVC.Factories;
 using ForeverNote.Services.Tasks;
 using ForeverNote.Web.Common.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -80,8 +80,9 @@ builder.Services.ConfigureApplicationServices(builder);
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-//POST, PUT and DELETE need the token that the forms contain (scripts can send it in the X-CSRF-TOKEN header)
-builder.Services.Configure<MvcOptions>(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+//POST, PUT and DELETE need the token that the forms contain (scripts can send it in the X-CSRF-TOKEN header),
+//or for the API: a key that was made on the API keys page
+builder.Services.AddApiKeys();
 
 var app = builder.Build();
 

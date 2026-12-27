@@ -1,4 +1,6 @@
-﻿namespace ForeverNote.Core.Models.Notes
+﻿using System.Collections.Generic;
+
+namespace ForeverNote.Core.Models.Notes
 {
     public class NoteCreateModel
     {
@@ -21,5 +23,10 @@
         /// Gets or sets the notebook identifier
         /// </summary>
         public string NotebookId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the tags, or null
+        /// </summary>
+        public IList<string> Tags { get; set; }
     }
 }

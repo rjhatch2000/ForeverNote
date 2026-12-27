@@ -1322,6 +1322,52 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("schedule_tasks", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Users.ApiKey", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<bool>("HasFullAccess")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_full_access");
+
+                    b.Property<string>("KeyHash")
+                        .HasColumnType("text")
+                        .HasColumnName("key_hash");
+
+                    b.Property<DateTime?>("LastUsedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_on_utc");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.ToTable("api_keys", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Users.ExternalAuthenticationRecord", b =>
                 {
                     b.Property<string>("Id")

@@ -1,0 +1,106 @@
+@model ApiKeysViewModel
+
+@{
+    ViewData["Title"] = "API keys";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>API keys</h2>
+        <a asp-controller="Settings" asp-action="Index">Settings</a>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-lg-6">
+                <p>With a key, another program can use your notes without your password. Make one for each program, so you can delete one without the others.</p>
+
+                @if (Model.NewKey != null)
+                {
+                    <div class="alert alert-success" role="status">
+                        <label for="new-api-key">Your new key</label>
+                        <div class="input-group">
+                            <input type="text" id="new-api-key" class="form-control text-monospace" value="@Model.NewKey" readonly autocomplete="off" />
+                            <div class="input-group-append">
+                                <button type="button" id="copy-api-key" class="btn btn-light">Copy</button>
+                            </div>
+                        </div>
+                        <div class="mt-2">Copy it to the program now. It can't be shown again.</div>
+                    </div>
+                }
+
+                @if (Model.Keys.Count > 0)
+                {
+                    <div class="card">
+                        <ul id="api-keys" class="list-group list-group-flush">
+                            @foreach (var key in Model.Keys)
+                            {
+                                <li class="list-group-item d-flex align-items-center">
+                                    <div class="flex-grow-1 text-break mr-3">
+                                        <strong>@key.Name</strong>
+                                        <div class="text-muted small">
+                                            @(key.HasFullAccess ? "Everything" : "Add notes")<br />
+                                            Last used:
+                                            <partial name="_Time" model="key.LastUsedOnUtc ?? default(DateTime)" />
+                                        </div>
+                                    </div>
+                                    <form method="post" asp-action="Delete" onsubmit="return confirm('Delete this key? The program that has it can\'t use your notes anymore.')">
+                                        <input type="hidden" name="id" value="@key.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete the key @key.Name">Delete</button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <form id="api-key-form" class="card" method="post" asp-action="Create" novalidate>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label asp-for="Name"></label>
+                            <input asp-for="Name" class="form-control" autocomplete="off" placeholder="Browser plugin" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+                        <div class="form-group">
+                            <div class="custom-control custom-radio">
+                                <input type="radio" asp-for="HasFullAccess" id="api-key-add" value="false" class="custom-control-input" />
+                                <label for="api-key-add" class="custom-control-label">Add notes</label>
+                                <small class="d-block text-muted">It also sees your notebooks, but it can't read or change your notes.</small>
+                            </div>
+                            <div class="custom-control custom-radio mt-2">
+                                <input type="radio" asp-for="HasFullAccess" id="api-key-full" value="true" class="custom-control-input" />
+                                <label for="api-key-full" class="custom-control-label">Everything</label>
+                                <small class="d-block text-muted">It can read, change and delete all notes and notebooks.</small>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success">Make Key</button>
+                    </div>
+                </form>
+
+                <p class="text-muted small">
+                    The address for the program is <code>@($"{Context.Request.Scheme}://{Context.Request.Host}")</code>.
+                    Keys keep working when you change your password.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $('#copy-api-key').on('click', async function () {
+            var input = document.getElementById('new-api-key');
+            input.select();
+            try {
+                await navigator.clipboard.writeText(input.value);
+                this.textContent = 'Copied';
+            } catch (error) {
+                // Not allowed, but it is selected now
+                this.textContent = 'Press Ctrl+C';
+            }
+        });
+    </script>
+}

@@ -101,6 +101,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<ITrashService, TrashService>();
 
             // Security
+            _ = services.AddScoped<IApiKeyService, ApiKeyService>();
             _ = services.AddScoped<IEncryptionService, EncryptionService>();
 
             // Tasks

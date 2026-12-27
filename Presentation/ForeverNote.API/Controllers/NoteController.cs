@@ -1,4 +1,5 @@
-﻿using ForeverNote.Core.Models.Extensions;
+﻿using ForeverNote.API.Infrastructure.ApiKeys;
+using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Models.Notes;
 using ForeverNote.Services.Notes;
@@ -98,6 +99,7 @@ namespace ForeverNote.API.Controllers
 
         ////[SwaggerOperation(summary: "Add new entity to Note", OperationId = "CreateNote")]
         [HttpPost]
+        [AllowAddNotesKey]
         ////[ProducesResponseType((int)HttpStatusCode.Forbidden)]
         ////[ProducesResponseType((int)HttpStatusCode.OK)]
         ////[ProducesResponseType((int)HttpStatusCode.BadRequest)]
@@ -106,20 +108,31 @@ namespace ForeverNote.API.Controllers
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
             //model = await _mediator.Send(new AddNoteCommand() { Model = model });
+            if (string.IsNullOrWhiteSpace(model?.Title) && string.IsNullOrWhiteSpace(model?.Body))
+                return BadRequest("A note needs a title or a text.");
+
             var entity = model.ToEntity();
-            //TODO: If the notebook id is null/empty, assign to "Inbox" (aka, the default)
+            // Postgres text can't contain \0
+            entity.Title = entity.Title?.Replace("\0", "").Trim();
+            await _noteService.SetTags(entity, string.Join(',', model.Tags ?? []));
+            // Without a notebook it goes to the Inbox
             await _noteService.InsertNoteAsync(entity);
             return Ok(entity);
         }
 
-        // The model has no tags, so keep the ones the note has
-        private async Task<Note> GetEntity(NoteUpdateModel model)
+        // Null when there is no such note
+        private async Task<Note?> GetEntity(NoteUpdateModel? model)
         {
-            var entity = model.ToEntity();
-            var note = await _noteService.GetNoteById(model.Id, isDeleted: true);
-            foreach (var tag in note?.NoteTags ?? [])
+            var note = await _noteService.GetNoteById(model?.Id, isDeleted: true);
+            if (note == null)
+                return null;
+
+            // The model has no tags, so keep the ones the note has. The day that it was made can't change.
+            var entity = model!.ToEntity();
+            foreach (var tag in note.NoteTags)
                 entity.NoteTags.Add(tag);
-            entity.BodyIsHtml = model.BodyIsHtml ?? note?.BodyIsHtml ?? false;
+            entity.BodyIsHtml = model.BodyIsHtml ?? note.BodyIsHtml;
+            entity.CreatedOnUtc = note.CreatedOnUtc;
             return entity;
         }
 
@@ -133,7 +146,10 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            await _noteService.UpdateNoteAsync(await GetEntity(model));
+            var entity = await GetEntity(model);
+            if (entity == null)
+                return NotFound();
+            await _noteService.UpdateNoteAsync(entity);
 
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
             ////if (!note.Any()) return NotFound();
@@ -152,7 +168,10 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            await _noteService.UpdateNoteAsync(await GetEntity(model), false);
+            var entity = await GetEntity(model);
+            if (entity == null)
+                return NotFound();
+            await _noteService.UpdateNoteAsync(entity, false);
 
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
             ////if (!note.Any()) return NotFound();
@@ -190,6 +209,8 @@ namespace ForeverNote.API.Controllers
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
             var note = await _noteService.GetNoteById(key);
+            if (note == null)
+                return NotFound();
             note.IsDeleted = true;
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
             ////if (!note.Any()) return NotFound();
@@ -209,6 +230,8 @@ namespace ForeverNote.API.Controllers
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
             var note = await _noteService.GetNoteById(key);
+            if (note == null)
+                return NotFound();
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
             ////if (!note.Any()) return NotFound();
 

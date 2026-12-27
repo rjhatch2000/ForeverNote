@@ -1,4 +1,5 @@
 ﻿using ForeverNote.API.Factories.Notebooks;
+using ForeverNote.API.Infrastructure.ApiKeys;
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Models.Notebooks;
 using ForeverNote.Services.Notebooks;
@@ -67,6 +68,7 @@ namespace ForeverNote.API.Controllers
 
         [SwaggerOperation(summary: "Get entities from Notebook", OperationId = "GetNotebookHierarchy")]
         [HttpGet]
+        [AllowAddNotesKey]
         [EnableQuery(HandleNullPropagation = HandleNullPropagationOption.False)]
         [ProducesResponseType((int)HttpStatusCode.Forbidden)]
         [ProducesResponseType((int)HttpStatusCode.OK)]
@@ -89,6 +91,9 @@ namespace ForeverNote.API.Controllers
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
 
             //model = await _mediator.Send(new AddNotebookCommand() { Model = model });
+            if (string.IsNullOrWhiteSpace(model?.Name))
+                return BadRequest("A notebook needs a name.");
+
             var entity = model.ToEntity();
             await _notebookService.InsertNotebook(entity);
             return Ok(entity);
@@ -104,7 +109,16 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
 
-            await _notebookService.UpdateNotebook(model.ToEntity());
+            var notebook = await _notebookService.GetNotebookById(model?.Id);
+            if (notebook == null)
+                return NotFound();
+
+            // The model doesn't have all of these, and a program may leave out the picture
+            var entity = model!.ToEntity();
+            entity.IsInbox = notebook.IsInbox;
+            entity.PictureId = notebook.PictureId;
+            entity.CreatedOnUtc = notebook.CreatedOnUtc;
+            await _notebookService.UpdateNotebook(entity);
 
             ////var notebook = await _mediator.Send(new GetGenericQuery<NotebookDto, Core.Domain.Notebooks.Notebook>(model.Id));
             ////if (!notebook.Any()) return NotFound();
@@ -142,6 +156,8 @@ namespace ForeverNote.API.Controllers
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
 
             var notebook = await _notebookService.GetNotebookById(key);
+            if (notebook == null)
+                return NotFound();
             ////var notebook = await _mediator.Send(new GetGenericQuery<NotebookDto, Core.Domain.Notebooks.Notebook>(key));
             ////if (!notebook.Any()) return NotFound();
 

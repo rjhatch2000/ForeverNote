@@ -73,6 +73,7 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<User>().HasIndex(x => x.UserGuid);
             _ = modelBuilder.Entity<UserHistoryPassword>().HasIndex(x => new { x.UserId, x.CreatedOnUtc });
             _ = modelBuilder.Entity<PasswordReset>().HasIndex(x => x.ExpiresOnUtc);
+            _ = modelBuilder.Entity<ApiKey>().HasIndex(x => x.KeyHash).IsUnique();
             _ = modelBuilder.Entity<Setting>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<TranslationResource>().HasIndex(x => new { x.LanguageId, x.Name });
             _ = modelBuilder.Entity<Log>().HasIndex(x => x.CreatedOnUtc);
@@ -86,7 +87,8 @@ namespace ForeverNote.Core.Data.Postgres
         private static string ToTableName(string name)
         {
             var snake = ToSnakeCase(name);
-            return snake.EndsWith('y') ? snake[..^1] + "ies" : snake + "s";
+            //activity -> activities, but key -> keys
+            return Regex.IsMatch(snake, "[^aeiou]y$") ? snake[..^1] + "ies" : snake + "s";
         }
 
         private static string ToSnakeCase(string name)
