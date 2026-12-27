@@ -21,6 +21,7 @@ namespace ForeverNote.Services.Notes
         // A small ZIP file can hold a file that doesn't fit in memory
         private const long MAX_DATA_BYTES = 256L * 1024 * 1024;
         private const long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
+        private const long MAX_RECORDING_BYTES = (NoteRecordingService.MAX_MEGABYTES + 1) * 1024L * 1024;
 
         private static readonly uint[] _crcTable = CreateCrcTable();
 
@@ -34,6 +35,7 @@ namespace ForeverNote.Services.Notes
         private readonly INotebookPictureService _notebookPictureService;
         private readonly INoteService _noteService;
         private readonly INoteImageService _noteImageService;
+        private readonly INoteRecordingService _noteRecordingService;
 
         public NoteImportService(
             ForeverNoteDbContext context,
@@ -42,7 +44,8 @@ namespace ForeverNote.Services.Notes
             INotebookService notebookService,
             INotebookPictureService notebookPictureService,
             INoteService noteService,
-            INoteImageService noteImageService
+            INoteImageService noteImageService,
+            INoteRecordingService noteRecordingService
         )
         {
             _context = context;
@@ -52,6 +55,7 @@ namespace ForeverNote.Services.Notes
             _notebookPictureService = notebookPictureService;
             _noteService = noteService;
             _noteImageService = noteImageService;
+            _noteRecordingService = noteRecordingService;
         }
 
         public async Task<NoteImportResult> Import(Stream input, CancellationToken cancellationToken = default)
@@ -263,6 +267,8 @@ namespace ForeverNote.Services.Notes
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var images = item.Images?.Where(x => x != null).ToList() ?? new();
+                // Exports from before there were recordings don't have the list
+                var recordings = item.Recordings?.Where(x => x != null).ToList() ?? new();
                 if (isInTrash.TryGetValue(item.Id ?? "", out var isDeleted))
                 {
                     if (isDeleted)
@@ -284,8 +290,8 @@ namespace ForeverNote.Services.Notes
                     UpdatedOnUtc = GetTime(item.UpdatedOnUtc),
                     LastViewedOn = GetTime(item.LastViewedOnUtc),
                 };
-                // The same note, but not from this export. Its images can't be compared, so with images it is added.
-                if (images.Count == 0 && texts.Contains((note.Title ?? "", note.Body ?? "")))
+                // The same note, but not from this export. Images and recordings can't be compared, so with those it is added.
+                if (images.Count == 0 && recordings.Count == 0 && texts.Contains((note.Title ?? "", note.Body ?? "")))
                 {
                     result.NotesSkipped++;
                     continue;
@@ -301,6 +307,16 @@ namespace ForeverNote.Services.Notes
                         result.ImagesAdded++;
                     else
                         result.ImagesMissing++;
+                }
+                foreach (var recording in recordings)
+                {
+                    var content = files.TryGetValue(recording.File ?? "", out var file)
+                        ? await Read(file, MAX_RECORDING_BYTES, cancellationToken)
+                        : null;
+                    if (content != null && await _noteRecordingService.AddRecordingToNewNote(note, content, recording.Title, recording.DurationSeconds, GetTime(recording.CreatedOnUtc)))
+                        result.RecordingsAdded++;
+                    else
+                        result.RecordingsMissing++;
                 }
                 await _noteService.InsertNoteAsync(note);
                 // The export could have it twice

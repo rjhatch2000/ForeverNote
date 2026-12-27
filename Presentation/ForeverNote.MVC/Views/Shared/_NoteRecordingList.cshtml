@@ -1,0 +1,27 @@
+@using ForeverNote.Core.Domain.Notes
+@using ForeverNote.Services.Notes
+@model Note
+@inject INoteRecordingService NoteRecordingService
+
+@foreach (var recording in await NoteRecordingService.GetRecordings(Model.Id))
+{
+    <div class="note-recording mb-3" data-recording-id="@recording.Id">
+        <div class="d-flex align-items-center mb-1">
+            @if (Model.IsDeleted)
+            {
+                <span class="flex-fill text-break">@recording.Title</span>
+            }
+            else
+            {
+                @* No name, so it isn't part of the form *@
+                <input type="text" class="recording-title form-control form-control-sm" value="@recording.Title" maxlength="@ForeverNote.Services.Notes.NoteRecordingService.MAX_TITLE_LENGTH" aria-label="Title of the recording" autocomplete="off" />
+            }
+            <span class="text-muted small text-nowrap ml-2">@TimeSpan.FromSeconds(recording.DurationSeconds).ToString(recording.DurationSeconds < 3600 ? @"m\:ss" : @"h\:mm\:ss")</span>
+            @if (!Model.IsDeleted)
+            {
+                <button type="button" class="recording-remove btn btn-danger btn-xs ml-2" title="Remove recording" aria-label="Remove recording"><i class="fas fa-times fa-fw"></i></button>
+            }
+        </div>
+        <audio controls preload="none" src="/notes/recordings/@Model.Id/@recording.Id"></audio>
+    </div>
+}

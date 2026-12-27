@@ -25,3 +25,9 @@
 
 /* The title of a page can be one long word, like a web address */
 .content-header h2 { overflow-wrap: anywhere; }
+
+/* The title gets all the room that the buttons next to it don't need */
+@media (min-width: 768px) {
+    .content-header .row > [class*="col-md-"]:first-child { flex: 1 1 0; min-width: 0; max-width: none; }
+    .content-header .row > .text-right { flex: 0 1 auto; width: auto; max-width: 75%; }
+}

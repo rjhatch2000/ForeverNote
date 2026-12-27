@@ -18,6 +18,7 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
     {
         var notebookId = await app.AddNotebook(NewName(new string('n', 60)), description: "A description");
         var noteId = await app.AddHtmlNote(NewName(new string('t', 60)), $"<p>{new string('x', 200)}</p><ul class=\"checklist\"><li data-due=\"2031-02-03\">{new string('y', 80)}</li></ul>", notebookId);
+        _ = await app.AddRecording(noteId, new string('r', 100));
         await using var page = await browser.Open(app, "/", device.In(orientation));
 
         foreach (var url in new[]
@@ -125,6 +126,41 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         await page.Press(form.Locator("button[type=submit]"));
 
         await Expect(page.Locate("h2").First).ToHaveTextAsync(name);
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task A_long_title_uses_the_room(Orientation orientation)
+    {
+        var id = await app.AddNote(NewName(string.Join(' ', Enumerable.Repeat("word", 40))));
+        await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
+
+        var title = (await page.Locate(".content-header h2").BoundingBoxAsync())!;
+        var buttons = (await page.Locate(".content-header .text-right .btn").First.BoundingBoxAsync())!;
+        // Next to the title, or below it
+        var room = buttons.Y < title.Y + title.Height ? buttons.X - title.X : page.Screen.Width;
+        Assert.True(title.Width > room - 40, $"The title is {title.Width:0} wide, and there is room for {room:0}.");
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Record_a_sound(Orientation orientation)
+    {
+        var id = await app.AddNote(NewName());
+        await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
+
+        await page.Press(page.Locate(".recorder-start"));
+        await Expect(page.Locate(".recorder-time")).ToHaveTextAsync("0:01");
+        foreach (var button in await page.Locate(".recorder-active button").AllAsync())
+            await page.AssertInScreen(button);
+        await page.Press(page.Locate(".recorder-stop"));
+
+        await page.AssertInScreen(page.Locate(".note-recording audio"));
+        await page.AssertInScreen(page.Locate(".recording-title"));
+        await page.AssertInScreen(page.Locate(".recording-remove"));
+        await page.AssertFits();
     }
 
     [Theory]

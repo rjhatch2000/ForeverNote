@@ -17,14 +17,19 @@ public sealed class Browser : IAsyncLifetime
     /// Opens a page in a window of its own, signed in to the app
     /// </summary>
     /// <param name="screen">Without one, a window on a computer</param>
-    public async Task<TestPage> Open(App app, string url, Screen? screen = null, string? timeZone = null, bool isSignedIn = true)
+    public async Task<TestPage> Open(App app, string url, Screen? screen = null, string? timeZone = null, bool isSignedIn = true, bool hasMicrophone = true)
     {
         await _lock.WaitAsync();
         try
         {
             _playwright ??= await Playwright.CreateAsync();
             // The one that comes with Windows. Playwright would download its own.
-            _browser ??= await _playwright.Chromium.LaunchAsync(new() { Channel = "msedge" });
+            _browser ??= await _playwright.Chromium.LaunchAsync(new()
+            {
+                Channel = "msedge",
+                // A microphone that beeps
+                Args = ["--use-fake-device-for-media-stream"],
+            });
         }
         finally
         {
@@ -39,6 +44,7 @@ public sealed class Browser : IAsyncLifetime
             IsMobile = screen.IsTouch,
             HasTouch = screen.IsTouch,
             TimezoneId = timeZone,
+            Permissions = hasMicrophone ? ["microphone"] : [],
         });
         context.SetDefaultTimeout(10_000);
         if (isSignedIn)

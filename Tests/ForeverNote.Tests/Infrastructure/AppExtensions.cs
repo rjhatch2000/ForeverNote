@@ -53,6 +53,18 @@ public static class AppExtensions
         return app.Client.Post("/Notes/Delete", new() { ["Note.Id"] = id }, $"/notes/note/{id}");
     }
 
+    /// <summary>Not a real one, but it starts like the ones of Edge</summary>
+    public static byte[] CreateRecording(int length = 1000) => [0x1A, 0x45, 0xDF, 0xA3, .. RandomNumberGenerator.GetBytes(length)];
+
+    /// <returns>The id of the recording</returns>
+    public static async Task<string> AddRecording(this App app, string noteId, string title, byte[]? content = null, int duration = 65)
+    {
+        using var response = await app.Client.PostFile($"/notes/recordings/{noteId}", "file", content ?? CreateRecording(), "recording",
+            new() { ["title"] = title, ["duration"] = $"{duration}" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await app.Database.Get<string>("select id from note_recordings where note_id = $1 and title = $2", noteId, title))!;
+    }
+
     /// <summary>One column of a note</summary>
     public static Task<T?> GetNote<T>(this App app, string id, string column)
     {

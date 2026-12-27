@@ -72,6 +72,7 @@ namespace ForeverNote.Services.Notes
         private readonly IRepository<Note> _noteRepository;
         private readonly INotebookService _notebookService;
         private readonly IRepository<Picture> _pictureRepository;
+        private readonly IRepository<NoteRecording> _recordingRepository;
 
         ////private readonly IRepository<NoteTag> _noteTagRepository;
         ////private readonly IRepository<User> _userRepository;
@@ -92,7 +93,8 @@ namespace ForeverNote.Services.Notes
             ////ICacheManager cacheManager,
             IRepository<Note> noteRepository,
             INotebookService notebookService,
-            IRepository<Picture> pictureRepository
+            IRepository<Picture> pictureRepository,
+            IRepository<NoteRecording> recordingRepository
             ////IRepository<User> userRepository,
             ////IRepository<UserTagNote> userTagNoteRepository,
             ////IRepository<NoteTag> noteTagRepository,
@@ -105,6 +107,7 @@ namespace ForeverNote.Services.Notes
             _noteRepository = noteRepository;
             _notebookService = notebookService;
             _pictureRepository = pictureRepository;
+            _recordingRepository = recordingRepository;
             ////_userRepository = userRepository;
             ////_userTagNoteRepository = userTagNoteRepository;
             ////_noteTagRepository = noteTagRepository;
@@ -157,9 +160,10 @@ namespace ForeverNote.Services.Notes
             //deleted note
             _ = await _noteRepository.DeleteAsync(note);
 
-            //and its images
+            //and its images and recordings
             if (pictureIds?.Count > 0)
                 await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
+            await _recordingRepository.DeleteManyAsync(x => x.NoteId == note.Id);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);

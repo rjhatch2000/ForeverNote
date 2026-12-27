@@ -57,6 +57,34 @@
                 <button type="button" class="btn btn-default btn-sm image-add"><i class="fas fa-image mr-1"></i><span>Add Images</span></button>
                 <small class="text-muted ml-2"><span class="d-none d-md-inline">Or drag them here, or paste a screenshot.</span> Images are saved right away.</small>
             </div>
+            <div id="note-recordings" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteRecordingService.MAX_MEGABYTES">
+                <label>Recordings</label>
+                <div class="recording-list">
+                    @await Html.PartialAsync("_NoteRecordingList", Model.Note)
+                </div>
+                <div class="text-danger recording-error" role="alert"></div>
+                <div class="recorder-idle">
+                    <button type="button" class="recorder-start btn btn-default btn-sm"><i class="fas fa-microphone mr-1"></i><span>Record</span></button>
+                    <small class="text-muted ml-2">With the microphone. Saved when you stop.</small>
+                </div>
+                <div class="recorder-active" hidden>
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="recorder-dot fas fa-circle text-danger mr-2"></i>
+                        <span class="recorder-time mr-3" role="timer">0:00</span>
+                        <div class="recorder-level" aria-hidden="true"><div></div></div>
+                    </div>
+                    <button type="button" class="recorder-stop btn btn-success btn-sm"><i class="fas fa-stop mr-1"></i>Stop and Save</button>
+                    <button type="button" class="recorder-pause btn btn-default btn-sm">Pause</button>
+                    <button type="button" class="recorder-cancel btn btn-default btn-sm">Cancel</button>
+                    <div class="recorder-silent small text-danger mt-2" role="status"></div>
+                </div>
+                @* The recording is only in this page then *@
+                <div class="recorder-failed" hidden>
+                    <button type="button" class="recorder-retry btn btn-success btn-sm">Try Again</button>
+                    <a class="recorder-download btn btn-default btn-sm">Download</a>
+                    <button type="button" class="recorder-discard btn btn-default btn-sm">Discard</button>
+                </div>
+            </div>
         </div>
         <div class="col-lg-3">
             <div class="form-group">
@@ -83,6 +111,7 @@
 @await Html.PartialAsync("_NoteImageViewer", Model.Note)
 
 <script src="~/js/note-images.js" asp-append-version="true"></script>
+<script src="~/js/note-recordings.js" asp-append-version="true"></script>
 @* Deferred, because the layout loads jQuery at the end of the page *@
 <script src="~/lib/summernote/summernote-bs4.min.js" defer></script>
 <script src="~/js/due-dates.js" asp-append-version="true" defer></script>

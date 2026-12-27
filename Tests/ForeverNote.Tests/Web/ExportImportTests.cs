@@ -29,6 +29,8 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         var id = await app.AddHtmlNote(title, "<p>text</p>", child);
         _ = await app.Client.PostFile($"/notes/images/{id}", "file", CreateImage(20, 10), "a.png");
         _ = await app.Client.PostFile("/Notebooks/EditNotebook", "Picture", CreateImage(20, 20), "p.png", new() { ["NotebookId"] = parent, ["Name"] = parentName });
+        var recording = CreateRecording();
+        _ = await app.AddRecording(id, "Call: 14:05", recording, duration: 65);
         var trashed = await app.AddNote(NewName("Trashed"), notebookId: child);
         _ = await app.TrashNote(trashed);
 
@@ -51,6 +53,7 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         Assert.Contains("Import finished", await Import(export));
         Assert.Equal("<p>text</p>", await app.GetNote<string>(id, "body"));
         Assert.Equal(1, await app.GetNote<int>(id, "jsonb_array_length(note_pictures)"));
+        Assert.Equal(recording, await app.Database.Get<byte[]>("select content from note_recordings where note_id = $1 and title = 'Call: 14:05' and duration_seconds = 65", id));
         Assert.Equal(child, await app.GetNote<string>(id, "notebook_id"));
         Assert.Equal(parent, await app.GetNotebook<string>(child, "parent_notebook_id"));
         Assert.Equal("About work", await app.GetNotebook<string>(parent, "description"));

@@ -44,6 +44,13 @@ public sealed class Client(string address) : IDisposable
         return Send(url, new FormUrlEncodedContent(fields), referrer, tokenPage);
     }
 
+    public Task<HttpResponseMessage> GetPart(string url, long from, long to)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Range = new(from, to);
+        return Http.SendAsync(request);
+    }
+
     public Task<HttpResponseMessage> PostFile(string url, string field, byte[] content, string fileName, Dictionary<string, string>? fields = null)
     {
         var form = new MultipartFormDataContent { { new ByteArrayContent(content), field, fileName } };

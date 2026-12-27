@@ -21,3 +21,13 @@ ul.checklist > li.checked, .checklist ul > li.checked { text-decoration: line-th
 .note-pin-field :checked + .fa-star { font-weight: 900; color: #e0a800; }
 .note-pin-field:focus-within { box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb; }
 .note-editor.note-frame .note-editable { min-height: 420px; }
+
+/* Recordings */
+.note-recording { max-width: 36rem; }
+.note-recording audio { display: block; width: 100%; height: 2.5rem; }
+.recorder-time { font-variant-numeric: tabular-nums; }
+.recorder-level { width: 8rem; height: .5rem; border-radius: .25rem; background: rgba(128, 128, 128, .3); overflow: hidden; }
+.recorder-level > div { width: 0; height: 100%; background: #28a745; }
+.recorder-dot { animation: recorder-dot 1.5s infinite; }
+.is-paused .recorder-dot { animation: none; opacity: .3; }
+@keyframes recorder-dot { 50% { opacity: .3; } }

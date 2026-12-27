@@ -27,10 +27,12 @@
         <div class="card-body note-body">@Html.Raw(NoteBody.ToHtml(Model))</div>
     </div>
     @await Html.PartialAsync("_NoteImageList", Model)
+    <div id="note-recordings">@await Html.PartialAsync("_NoteRecordingList", Model)</div>
     @await Html.PartialAsync("_NoteImageViewer", Model)
 </section>
 
 @section Scripts {
     <script src="~/js/due-dates.js" asp-append-version="true"></script>
     <script>dueDates.show(document);</script>
+    <script src="~/js/note-recordings.js" asp-append-version="true"></script>
 }

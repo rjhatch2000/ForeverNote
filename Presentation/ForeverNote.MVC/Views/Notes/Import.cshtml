@@ -26,7 +26,7 @@
                 <div class="card-body">
                     <h5>@(result.NotesAdded + result.NotebooksAdded == 0 ? "There was nothing new in this file" : "Import finished")</h5>
                     <ul class="mb-2">
-                        <li>Added: @Count(result.NotesAdded, "note"), @Count(result.NotebooksAdded, "notebook"), @Count(result.ImagesAdded, "image")</li>
+                        <li>Added: @Count(result.NotesAdded, "note"), @Count(result.NotebooksAdded, "notebook"), @Count(result.ImagesAdded, "image"), @Count(result.RecordingsAdded, "recording")</li>
                         @if (result.NotesSkipped > 0)
                         {
                             <li>Skipped, because you already have them: @Count(result.NotesSkipped, "note")</li>
@@ -39,6 +39,10 @@
                         {
                             <li class="text-danger">Left out, because they are missing in the file or can't be shown: @Count(result.ImagesMissing, "image")</li>
                         }
+                        @if (result.RecordingsMissing > 0)
+                        {
+                            <li class="text-danger">Left out, because they are missing in the file or can't be played: @Count(result.RecordingsMissing, "recording")</li>
+                        }
                     </ul>
                     <a href="/notes">Go to your notes</a>
                 </div>
@@ -48,7 +52,7 @@
         <form id="import-form" class="card" asp-action="Import" method="post" enctype="multipart/form-data" autocomplete="off">
             <div class="card-body">
                 <p>
-                    Choose a ZIP file that was made with Export All. Notes, notebooks and images that aren't here yet are added.
+                    Choose a ZIP file that was made with Export All. Notes with their images and recordings, and notebooks, that aren't here yet are added.
                     Notes that you already have stay as they are now, also when the file has another version of them.
                 </p>
                 <div class="form-group">

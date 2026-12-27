@@ -41,7 +41,7 @@ The Export All button on the Notes page downloads a ZIP file with a folder per n
 images. Extract it and open `index.html`. It is for reading the notes without the app, and doesn't have the notes in the
 trash.
 
-The Import button on the same page loads such a ZIP file back in, from `notes.json` and the images. It adds the notebooks and
+The Import button on the same page loads such a ZIP file back in, from `notes.json`, the images and the recordings. It adds the notebooks and
 notes that aren't in the app yet, and never changes or deletes what is there. Exports from before `notes.json` existed can't
 be imported. To put everything back as it was, including the trash, use the backups.
 
