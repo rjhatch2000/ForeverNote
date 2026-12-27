@@ -1,6 +1,5 @@
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.MVC.Factories;
-using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,38 +14,24 @@ namespace ForeverNote.MVC.Controllers
     public class TasksController : Controller
     {
         private readonly INoteService _noteService;
-        private readonly NotebookWrapper _notebookWrapper;
         private readonly NoteEditTracker _noteEditTracker;
-        private readonly NoteSortSetting _noteSortSetting;
+        private readonly NoteTaskList _noteTaskList;
 
         public TasksController(
             INoteService noteService,
-            NotebookWrapper notebookWrapper,
             NoteEditTracker noteEditTracker,
-            NoteSortSetting noteSortSetting
+            NoteTaskList noteTaskList
         )
         {
             _noteService = noteService;
-            _notebookWrapper = notebookWrapper;
             _noteEditTracker = noteEditTracker;
-            _noteSortSetting = noteSortSetting;
+            _noteTaskList = noteTaskList;
         }
 
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
-            var notes = await _noteService.GetNotesWithChecklist(await _noteSortSetting.Get());
-            var notebookNames = (await _notebookWrapper.GetNotebooks()).ToDictionary(x => x.Id, x => x.Name);
-
-            return View(notes
-                .Select(x => new NoteTasksViewModel
-                {
-                    Note = x,
-                    NotebookName = notebookNames.GetValueOrDefault(x.NotebookId ?? ""),
-                    Tasks = NoteBody.GetTasks(x.Body).Where(task => !task.IsDone).ToList(),
-                })
-                .Where(x => x.Tasks.Count > 0)
-                .ToList());
+            return View(await _noteTaskList.Get());
         }
 
         [HttpPost("SetDone")]

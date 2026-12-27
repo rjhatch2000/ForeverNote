@@ -8,6 +8,13 @@
         if (!due)
             return;
         var state = dueDates.getState(due);
+        var list = item.closest('[data-due-only]'); // On the Home page
+        if (list && state === 'later') {
+            item.remove();
+            return;
+        }
+        if (list)
+            list.classList.remove('d-none');
         var button = item.querySelector('.task-due');
         button.classList.add('due-' + state);
         button.querySelector('span').textContent = dueDates.format(due);
@@ -22,6 +29,13 @@
 
     // Returns whether it is done
     async function change(item, action, values) {
+        var editor = window.noteEditor && noteEditor.noteId === item.dataset.noteId && noteEditor;
+        // Otherwise the editor and this change don't know of each other
+        if (editor && !await editor.save()) {
+            alert('The item could not be changed, because the changes in its note are not saved.');
+            return false;
+        }
+
         var error;
         try {
             var response = await postForm('/tasks/' + action, Object.assign({
@@ -42,6 +56,8 @@
         }
         if (error)
             alert('The item could not be changed. ' + error);
+        else if (editor)
+            editor.reload();
         return !error;
     }
 

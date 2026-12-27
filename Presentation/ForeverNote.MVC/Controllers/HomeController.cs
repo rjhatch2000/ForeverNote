@@ -1,3 +1,4 @@
+using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
 using ForeverNote.Services.Tasks;
@@ -15,32 +16,57 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly IScheduleTaskService _scheduleTaskService;
         private readonly ScheduleTaskRunner _scheduleTaskRunner;
+        private readonly NoteTaskList _noteTaskList;
+        private readonly ScratchpadSetting _scratchpadSetting;
+        private readonly NotebookWrapper _notebookWrapper;
 
         public HomeController(
             INoteService noteService,
             IScheduleTaskService scheduleTaskService,
-            ScheduleTaskRunner scheduleTaskRunner
+            ScheduleTaskRunner scheduleTaskRunner,
+            NoteTaskList noteTaskList,
+            ScratchpadSetting scratchpadSetting,
+            NotebookWrapper notebookWrapper
         )
         {
             _noteService = noteService;
             _scheduleTaskService = scheduleTaskService;
             _scheduleTaskRunner = scheduleTaskRunner;
+            _noteTaskList = noteTaskList;
+            _scratchpadSetting = scratchpadSetting;
+            _notebookWrapper = notebookWrapper;
         }
 
         public async Task<IActionResult> Index()
         {
-            var pinnedNotes = await _noteService.GetPinnedNotes();
+            // Don't show a note twice
+            var scratchpad = await _scratchpadSetting.Get();
+            var pinnedNotes = (await _noteService.GetPinnedNotes()).Where(x => x.Id != scratchpad?.Id).ToList();
             var shownPinnedNotes = pinnedNotes.Take(MAX_NOTES).ToList();
-            var recentNotes = await _noteService.GetRecentNotes(MAX_NOTES + shownPinnedNotes.Count);
+            var recentNotes = await _noteService.GetRecentNotes(MAX_NOTES + shownPinnedNotes.Count + 1);
+
+            // It can be tomorrow already where the browser is. tasks.js leaves out what isn't due there.
+            var lastDay = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
 
             return View(new HomeViewModel
             {
+                Scratchpad = scratchpad,
+                DueTasks = await _noteTaskList.Get(x => x.DueOn <= lastDay),
                 PinnedNotes = shownPinnedNotes,
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,
-                // Don't show a note twice
-                RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id), x => x.Id).Take(MAX_NOTES).ToList(),
+                RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),
                 FailingTasks = (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList(),
             });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateScratchpad()
+        {
+            await _scratchpadSetting.Create();
+            _notebookWrapper.ClearCache();
+
+            // note-editor.js puts the cursor in it
+            return Redirect("/#scratchpad");
         }
 
         [AllowAnonymous]

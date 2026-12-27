@@ -6,6 +6,7 @@
     var MAX_KEEPALIVE_BYTES = 60000; // Browsers send at most 64 KB while a page is closing
 
     var form = document.getElementById('note-form');
+    var isSmall = form.dataset.isSmall === 'true'; // The scratchpad on the Home page
     var body = $('#Note_Body');
     var status = document.getElementById('note-status');
     var conflict = document.getElementById('note-conflict');
@@ -153,11 +154,15 @@
     }
 
     body.summernote({
-        minHeight: 420,
+        minHeight: isSmall ? null : 420, // The scratchpad has it in home.css
         dialogsInBody: true, // Not in the form: Enter would submit it
         disableDragAndDrop: true, // note-images.js adds images below the text
         allowClipboardImagePasting: false,
-        toolbar: [
+        toolbar: isSmall ? [
+            ['font', ['bold', 'italic', 'strikethrough']],
+            ['para', ['bullets', 'checklist', 'due']],
+            ['insert', ['link']]
+        ] : [
             ['history', ['undo', 'redo']],
             ['style', ['style']],
             ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
@@ -414,6 +419,8 @@
             }
         }
 
+        if (isSmall)
+            return; // Nothing else of the note is on the page
         document.title = document.title.replace(/^.*(?= - )/s, function () { return result.title; });
         var card = document.getElementById(noteId);
         var heading = document.getElementById('note-page-title');
@@ -493,6 +500,21 @@
             save();
         }
     });
+
+    // For tasks.js, which changes checklists of notes that may be open here
+    window.noteEditor = {
+        noteId: noteId,
+        save: save,
+        reload: function () {
+            isLeaving = true;
+            location.reload();
+        }
+    };
+
+    if (location.hash === '#scratchpad') {
+        history.replaceState(null, '', location.pathname);
+        body.summernote('focus');
+    }
 
     // ---- Leaving the page ----
 

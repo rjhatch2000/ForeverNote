@@ -35,11 +35,7 @@
         </label>
         <span id="note-status" class="ml-2 text-muted" role="status"></span>
     </div>
-    <div id="note-conflict" class="alert alert-warning d-none" role="alert">
-        <p>This note was changed somewhere else, for example in another tab. Your changes on this page aren't saved.</p>
-        <button type="button" class="btn btn-default btn-sm" data-action="load">Load the other version</button>
-        <button type="button" class="btn btn-default btn-sm" data-action="keep">Keep what is on this page</button>
-    </div>
+    @await Html.PartialAsync("_NoteConflict")
     <div class="row">
         <div class="col-lg-9">
             <div class="form-group">

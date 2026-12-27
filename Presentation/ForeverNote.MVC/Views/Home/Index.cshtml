@@ -4,7 +4,18 @@
 
 @{
     ViewData["Title"] = "Home";
+
+    var dueTasks = Model.DueTasks
+        .SelectMany(note => note.Tasks.Select(task => (Note: note, Task: task)))
+        .OrderBy(x => x.Task.DueOn)
+        .ToList();
 }
+
+<link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
+<link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 
 <section class="content-header">
     <div class="container-fluid">
@@ -30,14 +41,35 @@
             </div>
         }
 
-        <form id="quick-note" class="card" asp-controller="Notes" asp-action="CreateNoteFromModal" method="post">
-            <div class="card-body">
-                <input type="text" name="Title" class="form-control mb-2" placeholder="Title of a new note" aria-label="Title" autocomplete="off" required />
-                <textarea name="Body" class="form-control mb-2" rows="3" placeholder="Write something..." aria-label="Note"></textarea>
-                <button type="submit" class="btn btn-success">Save Note</button>
-                <small class="text-muted ml-2">Goes to @(await NotebookWrapper.GetInboxName())</small>
+        <div class="row">
+            <div class="col-lg-7">
+                @if (dueTasks.Count > 0)
+                {
+                    @* tasks.js shows it when something is late or for today, and leaves out the rest *@
+                    <div id="due-tasks" class="card d-none" data-due-only="true">
+                        <div class="list-group list-group-flush">
+                            @foreach (var (item, task) in dueTasks)
+                            {
+                                @await Html.PartialAsync("~/Views/Tasks/_Task.cshtml", task, new ViewDataDictionary(ViewData) { ["Note"] = item, ["ShowNote"] = true })
+                            }
+                        </div>
+                        <div class="card-footer py-2"><a href="/tasks">All tasks</a></div>
+                    </div>
+                }
+
+                <form id="quick-note" class="card" asp-controller="Notes" asp-action="CreateNoteFromModal" method="post">
+                    <div class="card-body">
+                        <input type="text" name="Title" class="form-control mb-2" placeholder="Title of a new note" aria-label="Title" autocomplete="off" required />
+                        <textarea name="Body" class="form-control mb-2" rows="3" placeholder="Write something..." aria-label="Note"></textarea>
+                        <button type="submit" class="btn btn-success">Save Note</button>
+                        <small class="text-muted ml-2">Goes to @(await NotebookWrapper.GetInboxName())</small>
+                    </div>
+                </form>
             </div>
-        </form>
+            <div class="col-lg-5">
+                @await Html.PartialAsync("_Scratchpad", Model.Scratchpad)
+            </div>
+        </div>
 
         @if (Model.PinnedNotes.Count > 0)
         {
@@ -77,3 +109,13 @@
         }
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+    @if (Model.Scratchpad != null)
+    {
+        <script src="~/lib/summernote/summernote-bs4.min.js"></script>
+        <script src="~/js/note-editor.js" asp-append-version="true"></script>
+    }
+}
