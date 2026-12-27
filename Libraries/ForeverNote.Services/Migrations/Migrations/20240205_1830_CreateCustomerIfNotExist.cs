@@ -36,19 +36,7 @@ namespace ForeverNote.Services.Migrations.Migrations
                 if (generatePassword)
                     password = Convert.ToHexString(RandomNumberGenerator.GetBytes(10)).ToLowerInvariant();
 
-                // Insert the user...
-                var user = new User
-                {
-                    Active = true,
-                    //CreatedOnUtc = DateTime.UtcNow, //TODO: Make sure this has a value...
-                    Deleted = false,
-                    Email = string.IsNullOrWhiteSpace(email) ? "admin@forevernote.com" : email.Trim().ToLowerInvariant(),
-                    FirstName = "Admin",
-                    LastName = "User",
-                    //IsSystemAccount = true,
-                    Username = "admin",
-                };
-                UserPasswordHasher.SetPassword(user, password);
+                var user = FirstUser.Create(string.IsNullOrWhiteSpace(email) ? "admin@forevernote.com" : email, password);
                 _ = repository.Insert(user);
 
                 //the only time this password can be seen

@@ -51,6 +51,9 @@ public class App : IAsyncLifetime
     /// <summary>Whether the scheduler runs. The first thing it does is a backup.</summary>
     protected virtual bool RunsTasks => false;
 
+    /// <summary>Whether the app knows its database. If not, it starts with the install page.</summary>
+    protected virtual bool IsInstalled => true;
+
     /// <summary>The container that the app makes its backups in</summary>
     protected virtual string BackupContainer => "forevernote-postgres";
 
@@ -87,7 +90,8 @@ public class App : IAsyncLifetime
             foreach (var file in Directory.GetFiles(folder))
                 File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
         }
-        File.WriteAllText(Path.Combine(appData, "Settings.cfg"), JsonSerializer.Serialize(new { Database.ConnectionString }));
+        if (IsInstalled)
+            File.WriteAllText(Path.Combine(appData, "Settings.cfg"), JsonSerializer.Serialize(new { Database.ConnectionString }));
     }
 
     /// <summary>Starts the app, and signs in. After a stop it has another address.</summary>
@@ -95,7 +99,7 @@ public class App : IAsyncLifetime
     {
         _address = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var address = _address;
-        var start = new ProcessStartInfo("dotnet", [Paths.AppProgram, "--contentRoot", Folder, "--urls", "http://127.0.0.1:0"])
+        var start = new ProcessStartInfo("dotnet", [Paths.AppProgram, "--contentRoot", Folder, "--urls", $"http://127.0.0.1:{(IsInstalled ? 0 : GetFreePort())}"])
         {
             WorkingDirectory = Folder,
             RedirectStandardOutput = true,
@@ -124,7 +128,15 @@ public class App : IAsyncLifetime
         {
             throw new InvalidOperationException($"The app didn't start. It wrote:\n{Output}", exception);
         }
-        Client = await SignIn();
+        Client = IsInstalled ? await SignIn() : CreateClient();
+    }
+
+    // The install page and the app after it have the same address, so that can't be left to the app
+    private static int GetFreePort()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        return ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     private void Read(string? line)
@@ -210,4 +222,19 @@ public sealed class OwnAppWithBrokenBackups : App
 {
     protected override bool RunsTasks => true;
     protected override string BackupContainer => "forevernote-no-such-container";
+}
+
+/// <summary>
+/// An app that starts with the install page. Every test needs a new one.
+/// </summary>
+public sealed class NewApp : App
+{
+    protected override bool IsInstalled => false;
+
+    public static async Task<NewApp> Create()
+    {
+        var app = new NewApp();
+        await app.InitializeAsync();
+        return app;
+    }
 }

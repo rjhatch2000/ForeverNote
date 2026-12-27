@@ -1,5 +1,20 @@
 # ForeverNote
 
+## Setting up on a new computer
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Docker](https://www.docker.com/products/docker-desktop/).
+From the root of the repository:
+
+1. Copy `.env.example` to `.env`, and choose a password for the database in it.
+2. Start the database: `docker compose up -d`
+3. To bring your notes from another computer, copy a backup to `Presentation/ForeverNote.MVC/App_Data/Backups` and
+   [restore it](#backups) now.
+4. Start the app: `dotnet run --project Presentation/ForeverNote.MVC`
+5. Open http://localhost:5192 and choose your email and password.
+
+The page of step 5 is there as long as `App_Data/Settings.cfg`, which has the connection to the database, doesn't exist.
+It only opens on the computer that the app runs on.
+
 ## Forgot your password?
 
 Click "I forgot my password" on the login page. The app writes a code to `Presentation/ForeverNote.MVC/App_Data/PasswordReset.txt`,
@@ -50,7 +65,7 @@ be imported. To put everything back as it was, including the trash, use the back
 Docker has to be running, with the database of `docker-compose.yml`. From the root of the repository:
 
 ```powershell
-dotnet test Tests/ForeverNote.Tests                                  # all of them, in less than a minute
+dotnet test Tests/ForeverNote.Tests                                  # all of them, in about a minute
 dotnet test Tests/ForeverNote.Tests --filter FullyQualifiedName~NotebooksTests
 ```
 

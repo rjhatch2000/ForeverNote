@@ -1,0 +1,36 @@
+@model Installer
+
+<h1 class="h4">ForeverNote is ready</h1>
+@if (Model.ExistingEmail != null)
+{
+    <p>This database already has an account, and that stays as it is. Sign in with <strong class="text-break">@Model.ExistingEmail</strong> and the password that you had.</p>
+}
+<p id="starting" role="status">The app is starting...</p>
+<p class="mb-0"><a href="/login" class="btn btn-primary btn-block">Sign In</a></p>
+<script>
+    (function () {
+        var button = document.querySelector('.btn');
+        var hasMessage = @(Model.ExistingEmail != null ? "true" : "false");
+        button.hidden = true;
+
+        async function check() {
+            try {
+                // A redirect is also from the real app: it can prefer https
+                var response = await fetch('/login', { cache: 'no-store', redirect: 'manual' });
+                if (response.type === 'opaqueredirect' || response.ok && !response.headers.has('@InstallApp.HEADER')) {
+                    if (!hasMessage) {
+                        location.replace('/login');
+                        return;
+                    }
+                    document.getElementById('starting').hidden = true;
+                    button.hidden = false;
+                    return;
+                }
+            } catch {
+                // Nothing listens between the two
+            }
+            setTimeout(check, 500);
+        }
+        check();
+    })();
+</script>

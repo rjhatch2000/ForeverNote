@@ -1,10 +1,15 @@
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.API.Infrastructure.ApiKeys;
+using ForeverNote.MVC.Areas.Install;
 using ForeverNote.MVC.Factories;
 using ForeverNote.Services.Tasks;
 using ForeverNote.Web.Common.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
+
+//asks for the database and the first account when the app has none yet
+if (!await InstallApp.Run(args))
+    return;
 
 var builder = WebApplication.CreateBuilder(args);
 
