@@ -1,4 +1,5 @@
-﻿using ForeverNote.Core.Domain.Notebooks;
+﻿using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Services.Media;
 using ForeverNote.Services.Notebooks;
@@ -25,6 +26,7 @@ namespace ForeverNote.Web.Common.Menu
         private readonly INotebookService _notebookService;
         private readonly INoteService _noteService;
         private readonly ITrashService _trashService;
+        private readonly NoteAppSettings _noteAppSettings;
 
         #endregion
 
@@ -37,7 +39,8 @@ namespace ForeverNote.Web.Common.Menu
             IMediaFileStore fileStore,
             INotebookService notebookService,
             INoteService noteService,
-            ITrashService trashService
+            ITrashService trashService,
+            NoteAppSettings noteAppSettings
         )
         {
             RootNode = new SiteMapNode();
@@ -45,6 +48,7 @@ namespace ForeverNote.Web.Common.Menu
             _notebookService = notebookService;
             _noteService = noteService;
             _trashService = trashService;
+            _noteAppSettings = noteAppSettings;
         }
 
         #endregion
@@ -199,7 +203,7 @@ namespace ForeverNote.Web.Common.Menu
                 {
                     SystemName = $"notebook-{x.Id}",
                     Url = $"/Notebooks/Notebook/{x.Id}",
-                    Title = $"{x.Name} ({_noteService.GetNotebookNoteCount(x.Id, isRecursive: true)})", //TODO: make "isRecursive" a setting
+                    Title = $"{x.Name} ({_noteService.GetNotebookNoteCount(x.Id, _noteAppSettings.ShowNotesOfNotebooksInside)})",
                     IconClass = x.IsInbox ? "fas fa-inbox" : "fas fa-book",
                     Visible = true,
                     Expanded = x.NavigationExpanded,
@@ -214,7 +218,7 @@ namespace ForeverNote.Web.Common.Menu
                 {
                     SystemName = $"notebook-{notebook.Id}",
                     Url = $"/Notebooks/Notebook/{notebook.Id}",
-                    Title = $"{notebook.Name} ({_noteService.GetNotebookNoteCount(notebook.Id, isRecursive: true)})", //TODO: make "isRecursive" a setting
+                    Title = $"{notebook.Name} ({_noteService.GetNotebookNoteCount(notebook.Id, _noteAppSettings.ShowNotesOfNotebooksInside)})",
                     IconClass = notebook.IsInbox ? "fas fa-inbox" : "fas fa-book",
                     Visible = true,
                     Expanded = notebook.NavigationExpanded,

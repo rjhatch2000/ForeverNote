@@ -1,5 +1,7 @@
+using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.MVC.Factories;
+using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,18 +16,17 @@ namespace ForeverNote.MVC.Controllers
     [Route("notes/images/{noteId}")]
     public class NoteImagesController : Controller
     {
-        // Also in note-images.js
-        private const int MAX_MEGABYTES = 20;
-
         private readonly INoteImageService _noteImageService;
         private readonly INoteService _noteService;
         private readonly NoteEditTracker _noteEditTracker;
+        private readonly NoteAppSettings _noteAppSettings;
 
-        public NoteImagesController(INoteImageService noteImageService, INoteService noteService, NoteEditTracker noteEditTracker)
+        public NoteImagesController(INoteImageService noteImageService, INoteService noteService, NoteEditTracker noteEditTracker, NoteAppSettings noteAppSettings)
         {
             _noteImageService = noteImageService;
             _noteService = noteService;
             _noteEditTracker = noteEditTracker;
+            _noteAppSettings = noteAppSettings;
         }
 
         [HttpGet("{pictureId}")]
@@ -44,13 +45,13 @@ namespace ForeverNote.MVC.Controllers
         }
 
         [HttpPost("")]
-        [RequestSizeLimit((MAX_MEGABYTES + 1) * 1024 * 1024)]
+        [RequestSizeLimit((SettingsViewModel.MAX_IMAGE_MEGABYTES + 1) * 1024 * 1024)]
         public async Task<IActionResult> Add(string noteId, IFormFile file)
         {
             if (file == null || file.Length == 0)
                 return BadRequest("The file is empty.");
-            if (file.Length > MAX_MEGABYTES * 1024 * 1024)
-                return BadRequest($"The file is larger than {MAX_MEGABYTES} MB.");
+            if (file.Length > _noteAppSettings.MaxImageMegabytes * 1024L * 1024)
+                return BadRequest($"The file is larger than {_noteAppSettings.MaxImageMegabytes} MB.");
 
             using var content = new MemoryStream((int)file.Length);
             await file.CopyToAsync(content);

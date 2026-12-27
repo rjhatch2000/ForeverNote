@@ -258,7 +258,7 @@ namespace ForeverNote.Services.Notes
             bool showDeleted = false
         )
         {
-            var notebooks = (await _notebookService.GetAllNotebooksByParentNotebookId(notebookId, isRecursive))
+            var notebooks = !isRecursive ? [] : (await _notebookService.GetAllNotebooksByParentNotebookId(notebookId, includeAllLevels: true))
                 .Select(x => x.Id)
                 .ToList();
             //notebooks.Add(await _notebookService.GetNotebookById(notebookId));
@@ -536,7 +536,7 @@ namespace ForeverNote.Services.Notes
             ////if (notebookIds != null && notebookIds.Contains(""))
             ////    _ = notebookIds.Remove("");
 
-            var notebooks = _notebookService.GetAllNotebooksByParentNotebookId(notebookId, isRecursive)
+            var notebooks = !isRecursive ? [] : _notebookService.GetAllNotebooksByParentNotebookId(notebookId, includeAllLevels: true)
                 .Result
                 .Select(x => x.Id)
                 .ToList();

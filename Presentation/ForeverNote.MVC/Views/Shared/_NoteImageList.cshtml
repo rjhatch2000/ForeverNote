@@ -1,6 +1,10 @@
 @using ForeverNote.Core.Domain.Notes
 @model Note
 
+@{
+    var height = NoteAppSettings.ImageHeight;
+}
+
 @* A click opens the image in the pop-up of _NoteImageViewer, which also changes the title and description here *@
 @foreach (var picture in Model.NotePictures)
 {
@@ -8,7 +12,7 @@
     var description = string.IsNullOrEmpty(picture.AltAttribute) ? picture.TitleAttribute : picture.AltAttribute;
     <div class="note-image d-inline-block position-relative align-top mr-2 mb-2" data-picture-id="@picture.PictureId" data-title="@(picture.TitleAttribute ?? "")" data-description="@(picture.AltAttribute ?? "")">
         <a href="@url" target="_blank" title="@picture.TitleAttribute">
-            <img src="@url" alt="@description" loading="lazy" class="img-thumbnail" style="height: 140px; min-width: 60px; max-width: 280px; object-fit: cover" />
+            <img src="@url" alt="@description" loading="lazy" class="img-thumbnail" style="height: @(height)px; min-width: 60px; max-width: min(@(height * 2)px, 100vw - 4rem); object-fit: cover" />
         </a>
         @* As wide as the image *@
         <div class="note-image-title small text-muted text-truncate" style="width: 0; min-width: 100%">@picture.TitleAttribute</div>

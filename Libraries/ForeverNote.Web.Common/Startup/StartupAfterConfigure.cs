@@ -172,6 +172,7 @@ namespace ForeverNote.Web.Common.Startup
                 (ISettings)Activator.CreateInstance(typeof(SecuritySettings)),
                 (ISettings)Activator.CreateInstance(typeof(MediaSettings)),
                 (ISettings)Activator.CreateInstance(typeof(StorageSettings)),
+                (ISettings)Activator.CreateInstance(typeof(NoteAppSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),

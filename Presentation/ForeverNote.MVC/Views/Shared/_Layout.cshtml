@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ForeverNote.MVC</title>
+    <title>@(string.IsNullOrWhiteSpace(ViewData["Title"] as string) ? "" : ViewData["Title"] + " - ")@NoteAppSettings.AppName</title>
 
     <!-- Google Font: Source Sans Pro -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="~/css/phone.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/dark.css" asp-append-version="true">
 </head>
-<body class="hold-transition sidebar-mini layout-fixed @(Context.Request.Cookies["theme"] == "dark" ? "dark-mode" : "")">
+<body data-app-name="@NoteAppSettings.AppName" class="hold-transition sidebar-mini layout-fixed @(Context.Request.Cookies["theme"] == "dark" ? "dark-mode" : "")">
     <div class="wrapper">
         @await Component.InvokeAsync("Header")
         @await Component.InvokeAsync("Sidebar")

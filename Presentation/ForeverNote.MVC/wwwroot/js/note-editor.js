@@ -440,7 +440,7 @@
 
         if (isSmall)
             return; // Nothing else of the note is on the page
-        document.title = document.title.replace(/^.*(?= - )/s, function () { return result.title; });
+        document.title = (result.title.trim() ? result.title + ' - ' : '') + document.body.dataset.appName;
         var card = document.getElementById(noteId);
         var heading = document.getElementById('note-page-title');
         if (heading)

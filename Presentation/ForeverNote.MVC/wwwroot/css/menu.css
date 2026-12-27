@@ -1,3 +1,6 @@
+/* A long name of the app */
+.main-sidebar .brand-link { overflow: hidden; text-overflow: ellipsis; }
+
 /* The actions of a notebook, at the end of its line in the menu */
 .nav-sidebar .nav-item { position: relative; }
 /* Without this, notebooks in notebooks are wider than the menu, and it scrolls sideways */

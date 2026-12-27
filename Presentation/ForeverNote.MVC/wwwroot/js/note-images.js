@@ -1,7 +1,7 @@
 // Adds and removes the images of the note on the page, without touching text that isn't saved yet.
 (function () {
-    var MAX_MEGABYTES = 20; // Also in NoteImagesController
     var section = document.getElementById('note-images');
+    var maxMegabytes = Number(section.dataset.maxMegabytes);
     var list = section.querySelector('.image-list');
     var error = section.querySelector('.image-error');
     var input = document.getElementById('note-images-input');
@@ -41,8 +41,8 @@
             queue = queue.then(async function () {
                 buttonText.textContent = 'Adding...';
                 try {
-                    if (file.size > MAX_MEGABYTES * 1024 * 1024)
-                        throw new Error('The file is larger than ' + MAX_MEGABYTES + ' MB.');
+                    if (file.size > maxMegabytes * 1024 * 1024)
+                        throw new Error('The file is larger than ' + maxMegabytes + ' MB.');
                     var body = new FormData();
                     body.append('file', file);
                     await post(url, body);

@@ -1,4 +1,5 @@
-﻿using ForeverNote.Core.Domain.Notebooks;
+﻿using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Models.Notebooks;
 using ForeverNote.Services.Notes;
@@ -9,12 +10,15 @@ namespace ForeverNote.API.Factories.Notebooks
     {
 
         private readonly INoteService _noteService;
+        private readonly NoteAppSettings _noteAppSettings;
 
         public NotebookFactory(
-            INoteService noteService
+            INoteService noteService,
+            NoteAppSettings noteAppSettings
         )
         {
             _noteService = noteService;
+            _noteAppSettings = noteAppSettings;
         }
 
         public IList<NotebookListModel> GetNotebookHierarchy(IList<Notebook> notebooks)
@@ -33,7 +37,7 @@ namespace ForeverNote.API.Factories.Notebooks
                     .Select(x =>
                         x.ToListModel(
                             children: prepareChildNotebooks(x.Id),
-                            noteCount: _noteService.GetNotebookNoteCount(x.Id)
+                            noteCount: _noteService.GetNotebookNoteCount(x.Id, _noteAppSettings.ShowNotesOfNotebooksInside)
                         )
                     ).ToList();
             }
@@ -43,7 +47,7 @@ namespace ForeverNote.API.Factories.Notebooks
                 model.Add(
                     notebook.ToListModel(
                         children: prepareChildNotebooks(notebook.Id),
-                        noteCount: _noteService.GetNotebookNoteCount(notebook.Id)
+                        noteCount: _noteService.GetNotebookNoteCount(notebook.Id, _noteAppSettings.ShowNotesOfNotebooksInside)
                     )
                 );
             }

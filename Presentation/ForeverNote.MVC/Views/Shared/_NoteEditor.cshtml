@@ -46,7 +46,7 @@
                 <fn-label asp-for="Note.Body" class="" />
                 <textarea id="Note_Body" name="Note.Body" class="form-control" rows="20">@NoteBody.ToHtml(Model.Note)</textarea>
             </div>
-            <div id="note-images" class="form-group" data-note-id="@Model.Note.Id">
+            <div id="note-images" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteAppSettings.MaxImageMegabytes">
                 <label for="note-images-input">Images</label>
                 <div class="image-list">
                     @await Html.PartialAsync("_NoteImageList", Model.Note)

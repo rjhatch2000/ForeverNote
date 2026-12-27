@@ -1,4 +1,5 @@
 using ForeverNote.API.Factories.Notebooks;
+using ForeverNote.Core.Domain.Common;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Authentication;
@@ -19,6 +20,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly INotebookService _notebookService;
         private readonly INoteService _noteService;
         private readonly NoteSortSetting _noteSortSetting;
+        private readonly NoteAppSettings _noteAppSettings;
 
         public NotebooksController(
             NotebookWrapper notebookWrapper,
@@ -26,7 +28,8 @@ namespace ForeverNote.MVC.Controllers
             INotebookFactory notebookFactory,
             INotebookService notebookService,
             INoteService noteService,
-            NoteSortSetting noteSortSetting
+            NoteSortSetting noteSortSetting,
+            NoteAppSettings noteAppSettings
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -35,6 +38,7 @@ namespace ForeverNote.MVC.Controllers
             _notebookService = notebookService;
             _noteService = noteService;
             _noteSortSetting = noteSortSetting;
+            _noteAppSettings = noteAppSettings;
         }
 
         public async Task<IActionResult> Index()
@@ -48,7 +52,7 @@ namespace ForeverNote.MVC.Controllers
             var model = new NotebookViewModel
             {
                 Notebook = await _notebookService.GetNotebookById(id),
-                Notes = await _noteService.GetNotesByNotebook(notebookId: id, orderBy: await _noteSortSetting.Get())
+                Notes = await _noteService.GetNotesByNotebook(notebookId: id, isRecursive: _noteAppSettings.ShowNotesOfNotebooksInside, orderBy: await _noteSortSetting.Get())
             };
             if (model.Notebook == null)
                 return RedirectToAction(nameof(Index));
@@ -61,7 +65,8 @@ namespace ForeverNote.MVC.Controllers
             {
                 NotebookId = id,
                 Name = model.Notebook.Name,
-                NoteCount = model.Notes.Count,
+                // Also the ones that the page may leave out
+                NoteCount = _noteService.GetNotebookNoteCount(id, isRecursive: true),
                 SubNotebookCount = subNotebooks.Count,
                 HasInbox = subNotebooks.Append(model.Notebook).Any(x => x.IsInbox),
                 // Without the {root}
@@ -234,7 +239,7 @@ namespace ForeverNote.MVC.Controllers
             var model = new NoteViewModel
             {
                 Notebook = await _notebookService.GetNotebookById(notebookId),
-                Notes = await _noteService.GetNotesByNotebook(notebookId: notebookId, orderBy: await _noteSortSetting.Get()),
+                Notes = await _noteService.GetNotesByNotebook(notebookId: notebookId, isRecursive: _noteAppSettings.ShowNotesOfNotebooksInside, orderBy: await _noteSortSetting.Get()),
                 // Not from the cache: the editor has to start with what is stored
                 Note = await _noteService.GetNoteById(noteId, fromDB: true),
             };
