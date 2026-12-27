@@ -21,6 +21,8 @@ namespace ForeverNote.Services.Notes
         // On an item of a checklist: the day it has to be done, like 2026-12-31
         private const string DUE = "data-due";
         private const string DUE_FORMAT = "yyyy-MM-dd";
+        // On an item with a date: how often it comes back, see IsRepeat. due-dates.js moves the date when the item is done.
+        private const string REPEAT = "data-repeat";
 
         // Also in note-editor.js, which cleans what is pasted
         private static readonly string[] _tags =
@@ -29,7 +31,7 @@ namespace ForeverNote.Services.Notes
             "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "code", "ul", "ol", "li", "a",
             "table", "thead", "tbody", "tfoot", "tr", "th", "td",
         };
-        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class", DUE };
+        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class", DUE, REPEAT };
         // A checklist is a <ul class="checklist"> with <li class="checked"> for what is done. The lists in it are part of it.
         private static readonly string[] _classes = { "checklist", "checked" };
         private static readonly string[] _styles =
@@ -69,6 +71,8 @@ namespace ForeverNote.Services.Notes
                 }
                 if (e.Node is IElement element && element.HasAttribute(DUE) && (element.LocalName != "li" || GetDueOn(element) == null))
                     element.RemoveAttribute(DUE);
+                if (e.Node is IElement item && item.HasAttribute(REPEAT) && (GetDueOn(item) == null || !IsRepeat(item.GetAttribute(REPEAT))))
+                    item.RemoveAttribute(REPEAT);
             };
             return sanitizer;
 
@@ -126,6 +130,7 @@ namespace ForeverNote.Services.Notes
                     Parents = string.Join(" / ", item.Ancestors<IElement>().Where(IsCheckItem).Reverse().Select(GetItemText).Where(x => x != "")),
                     IsDone = item.ClassList.Contains("checked"),
                     DueOn = GetDueOn(item),
+                    Repeat = GetDueOn(item) != null && IsRepeat(item.GetAttribute(REPEAT)) ? item.GetAttribute(REPEAT) : null,
                 })
                 .Where(x => x.Text != "")
                 .ToList();
@@ -151,8 +156,9 @@ namespace ForeverNote.Services.Notes
         /// <summary>
         /// Sets or removes the day that an item of a checklist has to be done
         /// </summary>
+        /// <param name="repeat">How often it comes back, or empty. Only with a date.</param>
         /// <returns>False when the item can't be found anymore</returns>
-        public static bool SetTaskDue(Note note, int index, string text, DateOnly? dueOn)
+        public static bool SetTaskDue(Note note, int index, string text, DateOnly? dueOn, string repeat = null)
         {
             return ChangeTask(note, index, text, item =>
             {
@@ -160,12 +166,25 @@ namespace ForeverNote.Services.Notes
                     item.RemoveAttribute(DUE);
                 else
                     item.SetAttribute(DUE, dueOn.Value.ToString(DUE_FORMAT, CultureInfo.InvariantCulture));
+                if (dueOn == null || !IsRepeat(repeat))
+                    item.RemoveAttribute(REPEAT);
+                else
+                    item.SetAttribute(REPEAT, repeat);
             });
         }
 
         public static DateOnly? ParseDueOn(string text)
         {
             return DateOnly.TryParseExact(text, DUE_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dueOn) ? dueOn : null;
+        }
+
+        /// <summary>
+        /// Like 1d, 2w, 3m or 1y: a number of days, weeks, months or years. 1m-31 is every month on the 31st, or on
+        /// the last day of a shorter month.
+        /// </summary>
+        public static bool IsRepeat(string text)
+        {
+            return text != null && Regex.IsMatch(text, @"^([1-9][0-9]?[dw]|[1-9][0-9]?[my](-(29|30|31))?)\z");
         }
 
         private static DateOnly? GetDueOn(IElement item) => ParseDueOn(item.GetAttribute(DUE));

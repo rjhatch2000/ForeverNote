@@ -42,6 +42,7 @@
                 return;
             }
             var due = tag === 'li' && dueDates.isDate(element.dataset.due) && element.dataset.due;
+            var repeat = dueDates.isRepeat(element.dataset.repeat) && element.dataset.repeat;
             var className = ['checklist', 'checked'].find(function (name) { return element.classList.contains(name); });
             var styles = STYLES.map(function (name) { return [name, element.style.getPropertyValue(name)]; });
             Array.from(element.attributes).forEach(function (attribute) {
@@ -52,7 +53,7 @@
             if (className && (tag === 'ul' || tag === 'li'))
                 element.className = className;
             if (due)
-                element.dataset.due = due;
+                setDue(element, due, repeat);
             styles.forEach(function (style) {
                 if (style[1] && !['normal', 'none', 'start', '400'].includes(style[1]))
                     element.style.setProperty(style[0], style[1]);
@@ -115,7 +116,7 @@
                     element.removeAttribute('class');
             });
             if (!isChecklist)
-                list.querySelectorAll('[data-due]').forEach(function (item) { item.removeAttribute('data-due'); });
+                list.querySelectorAll('[data-due]').forEach(function (item) { setDue(item, ''); });
         });
         editor.afterCommand();
     }
@@ -126,13 +127,37 @@
             item.removeAttribute('class');
     }
 
+    // A repeating item isn't checked when it is done, but gets its next date
+    function toggleChecked(item) {
+        if (!item.classList.contains('checked') && dueDates.isDate(item.dataset.due) && dueDates.isRepeat(item.dataset.repeat)) {
+            var next = dueDates.getNext(item.dataset.due, item.dataset.repeat);
+            setDue(item, next.due, next.repeat);
+            var rectangle = item.getBoundingClientRect();
+            dueDates.showNext(new DOMRect(rectangle.left, rectangle.top, 0, 24), next.due);
+        } else {
+            setChecked(item, !item.classList.contains('checked'));
+        }
+        body.summernote('editor.afterCommand');
+    }
+
+    function setDue(item, due, repeat) {
+        if (due)
+            item.dataset.due = due;
+        else
+            item.removeAttribute('data-due');
+        if (due && repeat)
+            item.dataset.repeat = repeat;
+        else
+            item.removeAttribute('data-repeat');
+    }
+
     // The place of the date is the padding right of the first line, see due-dates.css
     async function pickDue(item) {
         var rectangle = item.getBoundingClientRect();
         var width = 112;
         var selection = getSelection();
         var range = editable.contains(selection.anchorNode) && selection.getRangeAt(0).cloneRange();
-        var due = await dueDates.pick(new DOMRect(rectangle.right - width, rectangle.top, width, 24), item.dataset.due);
+        var chosen = await dueDates.pick(new DOMRect(rectangle.right - width, rectangle.top, width, 24), item.dataset.due, item.dataset.repeat);
         // Back to where the cursor was, also for undo
         if (range) {
             editable.focus({ preventScroll: true });
@@ -140,12 +165,9 @@
             selection.addRange(range);
         }
         // The item may be gone by now
-        if (due === undefined || due === (item.dataset.due || '') || !editable.contains(item))
+        if (!chosen || !editable.contains(item))
             return;
-        if (due)
-            item.dataset.due = due;
-        else
-            item.removeAttribute('data-due');
+        setDue(item, chosen.due, chosen.repeat);
         body.summernote('editor.afterCommand');
     }
 
@@ -242,10 +264,8 @@
             return;
         }
         item = getClickedBox(event);
-        if (!item)
-            return;
-        setChecked(item, !item.classList.contains('checked'));
-        body.summernote('editor.afterCommand');
+        if (item)
+            toggleChecked(item);
     });
     editable.addEventListener('keydown', function (event) {
         var item = event.key === 'Enter' && !event.isComposing && getCheckItem(getSelection().anchorNode);
@@ -255,8 +275,7 @@
             // Otherwise the editor adds a line
             event.preventDefault();
             event.stopImmediatePropagation();
-            setChecked(item, !item.classList.contains('checked'));
-            body.summernote('editor.afterCommand');
+            toggleChecked(item);
         } else if ((item.classList.contains('checked') || item.dataset.due) && !event.shiftKey) {
             // The editor makes the new item a copy of this one, but an empty item isn't done yet and only one has the date
             setTimeout(function () {
@@ -269,7 +288,7 @@
                     if (one && one.textContent.trim() === '')
                         setChecked(one, false);
                 });
-                (isPreviousEmpty ? previous : added).removeAttribute('data-due');
+                setDue(isPreviousEmpty ? previous : added, '');
                 changed();
             });
         }

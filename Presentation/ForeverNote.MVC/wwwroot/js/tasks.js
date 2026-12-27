@@ -1,5 +1,15 @@
 // Checks items of checklists off. They stay on the page until it is loaded again, so a mistake is easy to undo.
 (function () {
+    function showDue(item, due) {
+        var button = item.querySelector('.task-due');
+        ['late', 'today', 'later'].forEach(function (state) {
+            button.classList.toggle('due-' + state, state === dueDates.getState(due));
+        });
+        button.querySelector('span').textContent = dueDates.format(due);
+        if (item.dataset.repeat)
+            button.title = dueDates.formatRepeat(item.dataset.repeat);
+    }
+
     // Shows the dates, and puts a title above the late ones, the ones for today, and the rest
     var titles = { late: 'Overdue', today: 'Today', later: 'Upcoming' };
     var lastState;
@@ -15,9 +25,7 @@
         }
         if (list)
             list.classList.remove('d-none');
-        var button = item.querySelector('.task-due');
-        button.classList.add('due-' + state);
-        button.querySelector('span').textContent = dueDates.format(due);
+        showDue(item, due);
         if (state !== lastState) {
             var title = document.createElement('div');
             title.className = 'list-group-item py-2 font-weight-bold task-title due-' + state;
@@ -67,8 +75,21 @@
         if (!item)
             return;
         box.disabled = true; // One change at a time
-        if (!await change(item, 'setdone', { isDone: box.checked }))
+        if (item.dataset.repeat) {
+            // It isn't checked in the note, but gets its next date. Unchecking it here brings the old date back.
+            var date = box.checked ? dueDates.getNext(item.dataset.due, item.dataset.repeat) : item.dataset;
+            if (await change(item, 'setdue', { dueOn: date.due, repeat: date.repeat })) {
+                showDue(item, date.due);
+                var button = item.querySelector('.task-due');
+                button.disabled = box.checked;
+                if (box.checked)
+                    button.querySelector('span').prepend('Next: ');
+            } else {
+                box.checked = !box.checked;
+            }
+        } else if (!await change(item, 'setdone', { isDone: box.checked })) {
             box.checked = !box.checked;
+        }
         box.disabled = false;
         box.focus({ preventScroll: true });
     });
@@ -79,14 +100,14 @@
             return;
         event.preventDefault(); // It is in the label of the box
         var item = button.closest('.task-item');
-        var due = await dueDates.pick(button.getBoundingClientRect(), item.dataset.due);
-        if (due === undefined || due === item.dataset.due) {
+        var chosen = await dueDates.pick(button.getBoundingClientRect(), item.dataset.due, item.dataset.repeat);
+        if (!chosen) {
             button.focus({ preventScroll: true });
             return;
         }
         button.disabled = true;
         // The item moves to another place on the page
-        if (await change(item, 'setdue', { dueOn: due }))
+        if (await change(item, 'setdue', { dueOn: chosen.due, repeat: chosen.repeat }))
             location.reload();
         button.disabled = false;
     });

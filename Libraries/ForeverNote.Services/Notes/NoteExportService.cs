@@ -206,6 +206,7 @@ namespace ForeverNote.Services.Notes
                 .checklist li[data-due] { position: relative; padding-right: 6rem; }
                 .checklist li[data-due] > :is(ul, ol) { margin-right: -6rem; }
                 .checklist li[data-due]::after { content: attr(data-due); position: absolute; right: 0; top: 0; color: #666; font-size: .875rem; }
+                .checklist li[data-due][data-repeat]::after { content: attr(data-due) " ↻"; }
                 figure { margin: 1.5rem 0; }
                 img { max-width: 100%; }
                 </style>

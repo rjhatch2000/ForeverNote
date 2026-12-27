@@ -5,11 +5,13 @@
 .checklist li[data-due] { padding-right: 7rem; }
 .checklist li[data-due] > ul, .checklist li[data-due] > ol { margin-right: -7rem; width: calc(100% + 7rem); }
 .checklist li[data-due]::after {
-    content: attr(data-due); position: absolute; right: 0; top: 0; max-width: 6.75rem; line-height: 1.5rem; font-size: .875rem;
+    content: attr(data-due); position: absolute; right: 0; top: 0; line-height: 1.5rem; font-size: .875rem;
     white-space: nowrap; cursor: pointer; color: var(--due);
 }
 .checklist li.checked[data-due]::after { display: inline-block; opacity: .6; }
 .note-body .checklist li::after { cursor: auto; }
+
+.due-next { position: absolute; z-index: 1060; padding: .25rem .6rem; border-radius: .25rem; background: #1e7e34; color: white; font-size: .875rem; pointer-events: none; }
 
 /* The box to choose a date */
 .due-picker { position: absolute; z-index: 1060; width: 16rem; }

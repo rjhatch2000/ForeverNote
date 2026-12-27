@@ -3,3 +3,4 @@
 .task-text { white-space: pre-line; }
 .task-item input:checked ~ div .task-text { text-decoration: line-through; opacity: .6; }
 .task-due span:not(:empty) { margin-left: .4rem; }
+.task-repeat { font-size: .7rem; }

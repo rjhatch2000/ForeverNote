@@ -20,5 +20,8 @@ namespace ForeverNote.Services.Notes
 
         /// <summary>The day it has to be done, if any</summary>
         public DateOnly? DueOn { get; set; }
+
+        /// <summary>How often it comes back, see <see cref="NoteBody.IsRepeat"/>, or null</summary>
+        public string Repeat { get; set; }
     }
 }

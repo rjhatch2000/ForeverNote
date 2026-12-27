@@ -41,14 +41,15 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <param name="dueOn">Like 2026-12-31, or empty to remove the date</param>
+        /// <param name="repeat">How often it comes back, see <see cref="NoteBody.IsRepeat"/>, or empty</param>
         [HttpPost("SetDue")]
-        public async Task<IActionResult> SetDue(string noteId, int index, string text, string dueOn)
+        public async Task<IActionResult> SetDue(string noteId, int index, string text, string dueOn, string repeat)
         {
             var date = NoteBody.ParseDueOn(dueOn);
-            if (date == null && !string.IsNullOrEmpty(dueOn))
+            if (date == null && !string.IsNullOrEmpty(dueOn) || !string.IsNullOrEmpty(repeat) && !NoteBody.IsRepeat(repeat))
                 return BadRequest();
 
-            return await Change(noteId, note => NoteBody.SetTaskDue(note, index, text, date));
+            return await Change(noteId, note => NoteBody.SetTaskDue(note, index, text, date, repeat));
         }
 
         private async Task<IActionResult> Change(string noteId, Func<Note, bool> change)
