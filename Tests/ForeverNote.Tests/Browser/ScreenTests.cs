@@ -19,6 +19,7 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         var notebookId = await app.AddNotebook(NewName(new string('n', 60)), description: "A description");
         var noteId = await app.AddHtmlNote(NewName(new string('t', 60)), $"<p>{new string('x', 200)}</p><ul class=\"checklist\"><li data-due=\"2031-02-03\">{new string('y', 80)}</li></ul>", notebookId);
         _ = await app.AddRecording(noteId, new string('r', 100));
+        _ = await app.AddFile(noteId, new string('f', 100) + ".mp4", [1]);
         await using var page = await browser.Open(app, "/", device.In(orientation));
 
         foreach (var url in new[]
@@ -160,6 +161,27 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         await page.AssertInScreen(page.Locate(".note-recording audio"));
         await page.AssertInScreen(page.Locate(".recording-title"));
         await page.AssertInScreen(page.Locate(".recording-remove"));
+        await page.AssertFits();
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Make_a_voice_note_and_add_a_file(Orientation orientation)
+    {
+        await using var page = await browser.Open(app, "/", device.In(orientation));
+
+        await page.AssertInScreen(page.Locate("button", "Voice Note"));
+        await page.Press(page.Locate("button", "Voice Note"));
+        await Expect(page.Locate(".recorder-time")).ToHaveTextAsync("0:01");
+        await Expect(page.Locate(".recorder-stop")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await page.Press(page.Locate(".recorder-stop"));
+        await Expect(page.Locate(".note-recording")).ToHaveCountAsync(1);
+
+        await page.Locate("#note-files-input").SetInputFilesAsync(new Microsoft.Playwright.FilePayload { Name = "a long name of a tone.wav", MimeType = "audio/wav", Buffer = CreateSound() });
+        await page.AssertInScreen(page.Locate(".note-file audio"));
+        await page.AssertInScreen(page.Locate(".file-remove"));
+        await page.AssertInScreen(page.Locate(".file-add"));
         await page.AssertFits();
     }
 

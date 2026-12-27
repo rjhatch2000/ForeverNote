@@ -85,6 +85,16 @@
                     <button type="button" class="recorder-discard btn btn-default btn-sm">Discard</button>
                 </div>
             </div>
+            <div id="note-files" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteFileService.MAX_MEGABYTES">
+                <label for="note-files-input">Files</label>
+                <div class="file-list">
+                    @await Html.PartialAsync("_NoteFileList", Model.Note)
+                </div>
+                <div class="text-danger file-error" role="alert"></div>
+                <input type="file" id="note-files-input" class="d-none" multiple />
+                <button type="button" class="btn btn-default btn-sm file-add"><i class="fas fa-paperclip mr-1"></i><span role="status">Add Files</span></button>
+                <small class="text-muted ml-2"><span class="d-none d-md-inline">Or drag them here.</span> Any type, up to @NoteFileService.MAX_MEGABYTES MB each.</small>
+            </div>
         </div>
         <div class="col-lg-3">
             <div class="form-group">
@@ -112,6 +122,7 @@
 
 <script src="~/js/note-images.js" asp-append-version="true"></script>
 <script src="~/js/note-recordings.js" asp-append-version="true"></script>
+<script src="~/js/note-files.js" asp-append-version="true"></script>
 @* Deferred, because the layout loads jQuery at the end of the page *@
 <script src="~/lib/summernote/summernote-bs4.min.js" defer></script>
 <script src="~/js/due-dates.js" asp-append-version="true" defer></script>

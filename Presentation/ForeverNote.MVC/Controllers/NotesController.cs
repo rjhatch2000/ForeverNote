@@ -11,13 +11,15 @@ namespace ForeverNote.MVC.Controllers
     [Authorize]
     public class NotesController : Controller
     {
-        private const int MAX_IMPORT_MEGABYTES = 1024;
+        private const int MAX_IMPORT_MEGABYTES = 4096;
 
         private readonly NotebookWrapper _notebookWrapper;
         private readonly INotebookService _notebookService;
         private readonly INoteService _noteService;
         private readonly INoteExportService _noteExportService;
         private readonly INoteImportService _noteImportService;
+        private readonly INoteRecordingService _noteRecordingService;
+        private readonly INoteFileService _noteFileService;
         private readonly NoteEditTracker _noteEditTracker;
         private readonly NoteSortSetting _noteSortSetting;
 
@@ -27,6 +29,8 @@ namespace ForeverNote.MVC.Controllers
             INoteService noteService,
             INoteExportService noteExportService,
             INoteImportService noteImportService,
+            INoteRecordingService noteRecordingService,
+            INoteFileService noteFileService,
             NoteEditTracker noteEditTracker,
             NoteSortSetting noteSortSetting
         )
@@ -36,6 +40,8 @@ namespace ForeverNote.MVC.Controllers
             _noteService = noteService;
             _noteExportService = noteExportService;
             _noteImportService = noteImportService;
+            _noteRecordingService = noteRecordingService;
+            _noteFileService = noteFileService;
             _noteEditTracker = noteEditTracker;
             _noteSortSetting = noteSortSetting;
         }
@@ -69,11 +75,15 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Search(string q)
         {
             var terms = NoteSearchTerms.Parse(q);
+            var notes = await _noteService.SearchNotes(terms);
+            var noteIds = notes.Select(x => x.Id).ToList();
             return View(new NoteSearchViewModel
             {
                 Search = q,
                 Terms = terms,
-                Notes = await _noteService.SearchNotes(terms),
+                Notes = notes,
+                Recordings = (await _noteRecordingService.Search(noteIds, terms)).ToLookup(x => x.NoteId, x => x.Title),
+                Files = (await _noteFileService.Search(noteIds, terms)).ToLookup(x => x.NoteId, x => x.Name),
                 NotebookPaths = await _notebookWrapper.GetPathNames(),
             });
         }
@@ -154,6 +164,21 @@ namespace ForeverNote.MVC.Controllers
 
             // Redirect to the page we are on...
             return Redirect($"/notes/note/{note.Id}");
+        }
+
+        /// <summary>
+        /// Makes a note in the Inbox, and note-recordings.js starts to record on its page
+        /// </summary>
+        /// <param name="title">From the browser, which knows what time it is there</param>
+        [HttpPost]
+        public async Task<IActionResult> CreateVoiceNote(string title)
+        {
+            var note = new Note { Title = string.IsNullOrWhiteSpace(title) ? "Voice note" : title.Trim() };
+            await _noteService.InsertNoteAsync(note);
+
+            _notebookWrapper.ClearCache();
+
+            return Redirect($"/notes/note/{note.Id}#record");
         }
 
         [Route("{controller}/Note/{noteId}")]

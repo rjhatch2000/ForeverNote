@@ -68,6 +68,38 @@ public static class AppExtensions
         return (await app.Database.Get<string>("select id from note_recordings where note_id = $1 and title = $2", noteId, title))!;
     }
 
+    /// <returns>The id of the file</returns>
+    public static async Task<string> AddFile(this App app, string noteId, string name, byte[] content)
+    {
+        using var response = await app.Client.PostFile($"/notes/files/{noteId}", "file", content, name);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await app.Database.Get<string>("select id from note_files where note_id = $1 order by created_on_utc desc limit 1", noteId))!;
+    }
+
+    /// <summary>A WAV file with a tone, which every browser can play</summary>
+    public static byte[] CreateSound(int seconds = 2)
+    {
+        const int RATE = 8000;
+        var length = RATE * seconds;
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + length);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(RATE);
+        writer.Write(RATE);
+        writer.Write((short)1);
+        writer.Write((short)8);
+        writer.Write("data"u8);
+        writer.Write(length);
+        for (var i = 0; i < length; i++)
+            writer.Write((byte)(128 + 60 * Math.Sin(i * 2 * Math.PI * 440 / RATE)));
+        return stream.ToArray();
+    }
+
     /// <returns>The key, which is only shown once</returns>
     public static async Task<string> AddKey(this App app, string name, bool hasFullAccess = false)
     {

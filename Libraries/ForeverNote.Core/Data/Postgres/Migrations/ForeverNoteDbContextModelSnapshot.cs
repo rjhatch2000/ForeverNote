@@ -1101,6 +1101,47 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("notes", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Notes.NoteFile", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NoteId")
+                        .HasColumnType("text")
+                        .HasColumnName("note_id");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NoteId");
+
+                    b.ToTable("note_files", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Notes.NoteRecording", b =>
                 {
                     b.Property<string>("Id")

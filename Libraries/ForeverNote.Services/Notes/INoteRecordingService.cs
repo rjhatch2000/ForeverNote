@@ -20,6 +20,11 @@ namespace ForeverNote.Services.Notes
         /// </summary>
         Task<NoteRecording> GetRecording(string noteId, string recordingId);
 
+        /// <summary>
+        /// The recordings of these notes that have one of the words in their title, without their content
+        /// </summary>
+        Task<IList<NoteRecording>> Search(IEnumerable<string> noteIds, IEnumerable<string> terms);
+
         /// <returns>False when the content isn't a recording that browsers make</returns>
         Task<bool> AddRecording(Note note, byte[] content, string title, int durationSeconds);
 

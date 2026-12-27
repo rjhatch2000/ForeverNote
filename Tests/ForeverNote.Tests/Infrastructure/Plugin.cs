@@ -55,7 +55,13 @@ public sealed class Plugin : IAsyncDisposable
         return page;
     }
 
-    public Task<IPage> OpenOptions() => Open("options.html", "");
+    public async Task<IPage> OpenOptions()
+    {
+        var page = await Open("options.html", "");
+        // The page fills in what it knows first
+        await Assertions.Expect(page.Locator("#address")).Not.ToHaveValueAsync("");
+        return page;
+    }
 
     /// <summary>Opens what the button of the plugin shows</summary>
     /// <param name="website">The tab that it is for</param>

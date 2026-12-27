@@ -10,6 +10,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -32,13 +33,15 @@ namespace ForeverNote.Services.Notes
         private readonly INoteService _noteService;
         private readonly INoteImageService _noteImageService;
         private readonly INoteRecordingService _noteRecordingService;
+        private readonly INoteFileService _noteFileService;
 
         public NoteExportService(
             INotebookService notebookService,
             INotebookPictureService notebookPictureService,
             INoteService noteService,
             INoteImageService noteImageService,
-            INoteRecordingService noteRecordingService
+            INoteRecordingService noteRecordingService,
+            INoteFileService noteFileService
         )
         {
             _notebookService = notebookService;
@@ -46,6 +49,7 @@ namespace ForeverNote.Services.Notes
             _noteService = noteService;
             _noteImageService = noteImageService;
             _noteRecordingService = noteRecordingService;
+            _noteFileService = noteFileService;
         }
 
         public async Task Export(Stream output, CancellationToken cancellationToken = default)
@@ -221,6 +225,28 @@ namespace ForeverNote.Services.Notes
                 });
                 html.Append($"<figure><audio controls preload=\"none\" src=\"{GetUrl($"{recordingsFolder}/{recordingName}")}\"></audio>");
                 html.Append($"<figcaption><strong>{Encode(recording.Title)}</strong> ({TimeSpan.FromSeconds(recording.DurationSeconds):h\\:mm\\:ss})</figcaption></figure>\n");
+            }
+
+            string filesFolder = null;
+            var fileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var info in await _noteFileService.GetFiles(note.Id))
+            {
+                var file = await _noteFileService.GetFile(note.Id, info.Id);
+                if (file == null)
+                    continue;
+
+                filesFolder ??= GetFileName(Path.GetFileNameWithoutExtension(fileName), " files", names);
+                // Something strange after the last dot stays a part of the name, where it is cleaned
+                var extension = Path.GetExtension(file.Name);
+                if (!Regex.IsMatch(extension, @"^\.[A-Za-z0-9]{1,10}\z"))
+                    extension = "";
+                var entry = zip.CreateEntry($"{path}{filesFolder}/{GetFileName(file.Name[..^extension.Length], extension, fileNames, "File")}", CompressionLevel.Fastest);
+                SetTime(entry, file.CreatedOnUtc);
+                await using (var stream = await entry.OpenAsync(cancellationToken))
+                    await stream.WriteAsync(file.Content, cancellationToken);
+
+                data.Files.Add(new NoteExportData.FileData { File = entry.FullName, Name = file.Name, CreatedOnUtc = file.CreatedOnUtc });
+                html.Append($"<p>File: <a href=\"{GetUrl(entry.FullName[path.Length..])}\">{Encode(file.Name)}</a></p>\n");
             }
 
             await AddPage(zip, path + fileName, GetTitle(note), html.ToString(), note.UpdatedOnUtc, cancellationToken);

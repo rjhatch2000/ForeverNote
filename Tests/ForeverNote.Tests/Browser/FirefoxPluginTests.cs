@@ -50,6 +50,8 @@ public class FirefoxPluginTests(App app)
         await firefox.Install(file);
 
         await firefox.OpenOptions();
+        // The page fills in what it knows first
+        await WaitFor(async () => await firefox.RunInPage("return document.querySelector('#address').value") != "");
         _ = await firefox.RunInPage("document.querySelector('#address').value = args[0]; document.querySelector('#key').value = args[1]",
             app.Address, await app.AddKey(NewName("Firefox")));
         await firefox.Click("button[type=submit]");
@@ -61,6 +63,7 @@ public class FirefoxPluginTests(App app)
         await firefox.OpenPopup();
         await firefox.ExpectInPopup("#message", "Click Connect in the settings");
         await firefox.OpenOptions();
+        await WaitFor(async () => await firefox.RunInPage("return document.querySelector('#key').value") != "");
         await firefox.Click("button[type=submit]");
         await firefox.Allow();
         await firefox.ExpectInPage("#message", "Connected");

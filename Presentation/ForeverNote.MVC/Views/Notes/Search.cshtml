@@ -41,6 +41,14 @@
                             }
                         </div>
                         <div class="text-muted text-break">@Model.Highlight(Model.GetSnippet(note))</div>
+                        @foreach (var recording in Model.Recordings[note.Id])
+                        {
+                            <div class="small text-break"><i class="fas fa-microphone fa-fw text-muted mr-1"></i>@Model.Highlight(recording)</div>
+                        }
+                        @foreach (var file in Model.Files[note.Id])
+                        {
+                            <div class="small text-break"><i class="fas fa-paperclip fa-fw text-muted mr-1"></i>@Model.Highlight(file)</div>
+                        }
                         @foreach (var tag in note.NoteTags)
                         {
                             <span class="badge badge-info text-wrap text-break">@Model.Highlight(tag)</span>

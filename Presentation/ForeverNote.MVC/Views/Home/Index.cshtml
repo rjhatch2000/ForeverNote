@@ -62,8 +62,12 @@
                         <input type="text" name="Title" class="form-control mb-2" placeholder="Title of a new note" aria-label="Title" autocomplete="off" required />
                         <textarea name="Body" class="form-control mb-2" rows="3" placeholder="Write something..." aria-label="Note"></textarea>
                         <button type="submit" class="btn btn-success">Save Note</button>
+                        <button type="submit" form="voice-note" class="btn btn-default" title="Makes a note and starts to record"><i class="fas fa-microphone mr-1"></i>Voice Note</button>
                         <small class="text-muted ml-2">Goes to @(await NotebookWrapper.GetInboxName())</small>
                     </div>
+                </form>
+                <form id="voice-note" asp-controller="Notes" asp-action="CreateVoiceNote" method="post">
+                    <input type="hidden" name="title" />
                 </form>
             </div>
             <div class="col-lg-5">
@@ -111,6 +115,11 @@
 </section>
 
 @section Scripts {
+    <script>
+        document.getElementById('voice-note').addEventListener('submit', function () {
+            this.elements.title.value = 'Voice note ' + new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        });
+    </script>
     <script src="~/js/due-dates.js" asp-append-version="true"></script>
     <script src="~/js/tasks.js" asp-append-version="true"></script>
     @if (Model.Scratchpad != null)

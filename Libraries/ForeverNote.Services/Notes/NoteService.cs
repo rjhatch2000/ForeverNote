@@ -73,6 +73,7 @@ namespace ForeverNote.Services.Notes
         private readonly INotebookService _notebookService;
         private readonly IRepository<Picture> _pictureRepository;
         private readonly IRepository<NoteRecording> _recordingRepository;
+        private readonly IRepository<NoteFile> _fileRepository;
 
         ////private readonly IRepository<NoteTag> _noteTagRepository;
         ////private readonly IRepository<User> _userRepository;
@@ -94,7 +95,8 @@ namespace ForeverNote.Services.Notes
             IRepository<Note> noteRepository,
             INotebookService notebookService,
             IRepository<Picture> pictureRepository,
-            IRepository<NoteRecording> recordingRepository
+            IRepository<NoteRecording> recordingRepository,
+            IRepository<NoteFile> fileRepository
             ////IRepository<User> userRepository,
             ////IRepository<UserTagNote> userTagNoteRepository,
             ////IRepository<NoteTag> noteTagRepository,
@@ -108,6 +110,7 @@ namespace ForeverNote.Services.Notes
             _notebookService = notebookService;
             _pictureRepository = pictureRepository;
             _recordingRepository = recordingRepository;
+            _fileRepository = fileRepository;
             ////_userRepository = userRepository;
             ////_userTagNoteRepository = userTagNoteRepository;
             ////_noteTagRepository = noteTagRepository;
@@ -160,10 +163,11 @@ namespace ForeverNote.Services.Notes
             //deleted note
             _ = await _noteRepository.DeleteAsync(note);
 
-            //and its images and recordings
+            //and its images, recordings and files
             if (pictureIds?.Count > 0)
                 await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
             await _recordingRepository.DeleteManyAsync(x => x.NoteId == note.Id);
+            await _fileRepository.DeleteManyAsync(x => x.NoteId == note.Id);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
@@ -357,7 +361,9 @@ namespace ForeverNote.Services.Notes
                 var lowerTerm = term.ToLowerInvariant();
                 query = query.Where(n => n.Title.ToLower().Contains(lowerTerm)
                     || (n.BodyText ?? n.Body).ToLower().Contains(lowerTerm)
-                    || n.NoteTags.Any(t => t.ToLower().Contains(lowerTerm)));
+                    || n.NoteTags.Any(t => t.ToLower().Contains(lowerTerm))
+                    || _recordingRepository.Table.Any(r => r.NoteId == n.Id && r.Title.ToLower().Contains(lowerTerm))
+                    || _fileRepository.Table.Any(f => f.NoteId == n.Id && f.Name.ToLower().Contains(lowerTerm)));
             }
 
             return await Task.FromResult(query

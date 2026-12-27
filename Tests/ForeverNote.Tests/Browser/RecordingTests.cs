@@ -107,6 +107,51 @@ public class RecordingTests(App app, Infrastructure.Browser browser)
     }
 
     [Fact]
+    public async Task The_voice_note_button_makes_a_note_and_records()
+    {
+        await using var page = await browser.Open(app, "/");
+
+        await page.Locate("button", "Voice Note").ClickAsync();
+        await Expect(page.Locate(".recorder-time")).ToHaveTextAsync("0:01");
+        await Expect(page.Locate(".recorder-stop")).ToBeInViewportAsync();
+        await page.Locate(".recorder-stop").ClickAsync();
+        await Expect(page.Locate(".note-recording")).ToHaveCountAsync(1);
+
+        var id = page.Page.Url.Split('/').Last();
+        Assert.Matches("^Voice note .*\\d", await app.GetNote<string>(id, "title"));
+        Assert.Equal(1, await Count(id));
+        Assert.True(await app.GetNotebook<bool>((await app.GetNote<string>(id, "notebook_id"))!, "is_inbox"));
+
+        // Not again after a refresh
+        _ = await page.Page.ReloadAsync();
+        await Expect(page.Locate(".recorder-start")).ToBeVisibleAsync();
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        await Expect(page.Locate(".recorder-active")).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task A_cancelled_voice_note_only_stays_when_something_is_in_it()
+    {
+        await using var page = await browser.Open(app, "/");
+        await page.Locate("button", "Voice Note").ClickAsync();
+        await Expect(page.Locate(".recorder-time")).ToHaveTextAsync("0:01");
+        var empty = page.Page.Url.Split('/').Last();
+        await page.Locate(".recorder-cancel").ClickAsync();
+        await Expect(page.Locate("h2").First).ToHaveTextAsync("Home");
+        Assert.True(await app.GetNote<bool>(empty, "is_deleted"));
+
+        await page.Locate("button", "Voice Note").ClickAsync();
+        await Expect(page.Locate(".recorder-time")).ToHaveTextAsync("0:01");
+        var written = page.Page.Url.Split('/').Last();
+        await page.Editor.ClickAsync();
+        await page.Page.Keyboard.TypeAsync("text");
+        await page.Locate(".recorder-cancel").ClickAsync();
+        await page.WaitUntilSaved();
+        await Expect(page.Locate(".recorder-start")).ToBeVisibleAsync();
+        Assert.False(await app.GetNote<bool>(written, "is_deleted"));
+    }
+
+    [Fact]
     public async Task Without_a_microphone_it_says_why()
     {
         var id = await app.AddNote(NewName());

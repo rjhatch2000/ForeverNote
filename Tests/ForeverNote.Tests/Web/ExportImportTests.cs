@@ -31,6 +31,10 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         _ = await app.Client.PostFile("/Notebooks/EditNotebook", "Picture", CreateImage(20, 20), "p.png", new() { ["NotebookId"] = parent, ["Name"] = parentName });
         var recording = CreateRecording();
         _ = await app.AddRecording(id, "Call: 14:05", recording, duration: 65);
+        // Two with the same name, and one of which the extension isn't one
+        _ = await app.AddFile(id, "bill.pdf", [1, 2, 3]);
+        _ = await app.AddFile(id, "bill.pdf", [4, 5]);
+        _ = await app.AddFile(id, "a: b.c d?", [6]);
         var trashed = await app.AddNote(NewName("Trashed"), notebookId: child);
         _ = await app.TrashNote(trashed);
 
@@ -41,6 +45,7 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
             Assert.All(zip.Entries, x => Assert.DoesNotMatch("[<>:\"|?*\\\\]", x.FullName));
             Assert.DoesNotContain(zip.Entries, x => x.FullName.Contains("Trashed"));
             Assert.NotNull(zip.GetEntry("index.html"));
+            Assert.Single(zip.Entries, x => x.FullName.EndsWith(" files/bill (2).pdf"));
         }
 
         // Nothing twice
@@ -54,6 +59,8 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         Assert.Equal("<p>text</p>", await app.GetNote<string>(id, "body"));
         Assert.Equal(1, await app.GetNote<int>(id, "jsonb_array_length(note_pictures)"));
         Assert.Equal(recording, await app.Database.Get<byte[]>("select content from note_recordings where note_id = $1 and title = 'Call: 14:05' and duration_seconds = 65", id));
+        Assert.Equal("a: b.c d?=06, bill.pdf=010203, bill.pdf=0405", await app.Database.Get<string>(
+            "select string_agg(name || '=' || encode(content, 'hex'), ', ' order by name, content) from note_files where note_id = $1 and size = length(content)", id));
         Assert.Equal(child, await app.GetNote<string>(id, "notebook_id"));
         Assert.Equal(parent, await app.GetNotebook<string>(child, "parent_notebook_id"));
         Assert.Equal("About work", await app.GetNotebook<string>(parent, "description"));

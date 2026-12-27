@@ -12,6 +12,10 @@ namespace ForeverNote.MVC.Models
         public string Search { get; set; }
         public IList<string> Terms { get; set; }
         public IList<Note> Notes { get; set; }
+        /// <summary>The ones with a search term in their title, by note id</summary>
+        public ILookup<string, string> Recordings { get; set; }
+        /// <summary>The names of the files with a search term in it, by note id</summary>
+        public ILookup<string, string> Files { get; set; }
         /// <summary>By notebook id</summary>
         public IDictionary<string, string> NotebookPaths { get; set; }
 

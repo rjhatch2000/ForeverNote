@@ -56,6 +56,7 @@ namespace ForeverNote.Services.Notes
             public DateTime LastViewedOnUtc { get; set; }
             public List<ImageData> Images { get; set; } = new();
             public List<RecordingData> Recordings { get; set; } = new();
+            public List<FileData> Files { get; set; } = new();
         }
 
         public class ImageData
@@ -64,6 +65,14 @@ namespace ForeverNote.Services.Notes
             public string File { get; set; }
             public string Title { get; set; }
             public string Description { get; set; }
+        }
+
+        public class FileData
+        {
+            /// <summary>The path in the ZIP file</summary>
+            public string File { get; set; }
+            public string Name { get; set; }
+            public DateTime CreatedOnUtc { get; set; }
         }
 
         public class RecordingData

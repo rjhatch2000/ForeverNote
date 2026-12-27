@@ -23,6 +23,8 @@ namespace ForeverNote.Services.Notes
         private const long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
         private const long MAX_RECORDING_BYTES = (NoteRecordingService.MAX_MEGABYTES + 1) * 1024L * 1024;
 
+        private const long MAX_FILE_BYTES = (NoteFileService.MAX_MEGABYTES + 1) * 1024L * 1024;
+
         private static readonly uint[] _crcTable = CreateCrcTable();
 
         // One at a time, so two imports of the same file don't both add the notes
@@ -36,6 +38,7 @@ namespace ForeverNote.Services.Notes
         private readonly INoteService _noteService;
         private readonly INoteImageService _noteImageService;
         private readonly INoteRecordingService _noteRecordingService;
+        private readonly INoteFileService _noteFileService;
 
         public NoteImportService(
             ForeverNoteDbContext context,
@@ -45,7 +48,8 @@ namespace ForeverNote.Services.Notes
             INotebookPictureService notebookPictureService,
             INoteService noteService,
             INoteImageService noteImageService,
-            INoteRecordingService noteRecordingService
+            INoteRecordingService noteRecordingService,
+            INoteFileService noteFileService
         )
         {
             _context = context;
@@ -56,6 +60,7 @@ namespace ForeverNote.Services.Notes
             _noteService = noteService;
             _noteImageService = noteImageService;
             _noteRecordingService = noteRecordingService;
+            _noteFileService = noteFileService;
         }
 
         public async Task<NoteImportResult> Import(Stream input, CancellationToken cancellationToken = default)
@@ -267,8 +272,9 @@ namespace ForeverNote.Services.Notes
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var images = item.Images?.Where(x => x != null).ToList() ?? new();
-                // Exports from before there were recordings don't have the list
+                // Exports from before there were recordings or files don't have these lists
                 var recordings = item.Recordings?.Where(x => x != null).ToList() ?? new();
+                var noteFiles = item.Files?.Where(x => x != null).ToList() ?? new();
                 if (isInTrash.TryGetValue(item.Id ?? "", out var isDeleted))
                 {
                     if (isDeleted)
@@ -290,8 +296,8 @@ namespace ForeverNote.Services.Notes
                     UpdatedOnUtc = GetTime(item.UpdatedOnUtc),
                     LastViewedOn = GetTime(item.LastViewedOnUtc),
                 };
-                // The same note, but not from this export. Images and recordings can't be compared, so with those it is added.
-                if (images.Count == 0 && recordings.Count == 0 && texts.Contains((note.Title ?? "", note.Body ?? "")))
+                // The same note, but not from this export. Images, recordings and files can't be compared, so with those it is added.
+                if (images.Count == 0 && recordings.Count == 0 && noteFiles.Count == 0 && texts.Contains((note.Title ?? "", note.Body ?? "")))
                 {
                     result.NotesSkipped++;
                     continue;
@@ -317,6 +323,19 @@ namespace ForeverNote.Services.Notes
                         result.RecordingsAdded++;
                     else
                         result.RecordingsMissing++;
+                }
+                foreach (var noteFile in noteFiles)
+                {
+                    var content = files.TryGetValue(noteFile.File ?? "", out var file)
+                        ? await Read(file, MAX_FILE_BYTES, cancellationToken)
+                        : null;
+                    if (content == null)
+                    {
+                        result.FilesMissing++;
+                        continue;
+                    }
+                    await _noteFileService.AddFileToNewNote(note, content, noteFile.Name, GetTime(noteFile.CreatedOnUtc));
+                    result.FilesAdded++;
                 }
                 await _noteService.InsertNoteAsync(note);
                 // The export could have it twice

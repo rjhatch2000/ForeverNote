@@ -54,6 +54,15 @@
         });
     }
 
+    // The rest is for note-files.js
+    function addDropped(files) {
+        var isImage = function (file) { return input.accept.split(',').includes(file.type); };
+        var others = Array.from(files).filter(function (x) { return !isImage(x); });
+        add(Array.from(files).filter(isImage));
+        if (others.length > 0)
+            document.dispatchEvent(new CustomEvent('note-files-added', { detail: others }));
+    }
+
     button.addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () {
         add(input.files);
@@ -79,7 +88,7 @@
         if (event.dataTransfer.files.length === 0)
             return;
         event.preventDefault();
-        add(event.dataTransfer.files);
+        addDropped(event.dataTransfer.files);
     });
 
     document.addEventListener('paste', function (event) {
@@ -87,6 +96,6 @@
         if (event.clipboardData.files.length === 0 || event.clipboardData.types.includes('text/plain') || event.target.closest('.modal'))
             return;
         event.preventDefault();
-        add(event.clipboardData.files);
+        addDropped(event.clipboardData.files);
     });
 })();

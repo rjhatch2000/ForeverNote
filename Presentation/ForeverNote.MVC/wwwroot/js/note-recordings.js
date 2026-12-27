@@ -52,6 +52,7 @@
 
     var recorder; // While it records
     var unsaved; // The recording that isn't on the server yet
+    var isVoiceNote = location.hash === '#record'; // The note was made for this recording
 
     async function post(address, body) {
         var response;
@@ -189,7 +190,8 @@
                 return;
             analyser.getFloatTimeDomainData(samples);
             var peak = samples.reduce(function (max, x) { return Math.max(max, Math.abs(x)); }, 0);
-            hasSound = hasSound || peak > NO_SOUND;
+            // Browsers can keep it off until there is a click on the page. Then it says nothing about the microphone.
+            hasSound = hasSound || peak > NO_SOUND || audio.state !== 'running';
             level.style.width = current.state === 'recording' ? Math.min(100, Math.sqrt(peak) * 100) + '%' : 0;
             silent.textContent = !hasSound && getSeconds() > 4 ? 'There is no sound yet. Is this the right microphone, and is it on?' : '';
         }
@@ -211,6 +213,7 @@
             body.append('duration', unsaved.duration);
             list.innerHTML = await post(url, body);
             unsaved = null;
+            isVoiceNote = false;
         } catch (e) {
             error.textContent = 'The recording isn\'t saved yet, so keep this page open. ' + e.message;
             URL.revokeObjectURL(download.href);
@@ -240,8 +243,11 @@
     });
     section.querySelector('.recorder-cancel').addEventListener('click', function () {
         // It can have stopped by itself while the question was open
-        if (recorder && confirm('Stop without saving this recording?') && recorder)
+        if (recorder && confirm('Stop without saving this recording?') && recorder) {
             recorder.cancel();
+            if (isVoiceNote)
+                removeNote();
+        }
     });
     section.querySelector('.recorder-retry').addEventListener('click', function () {
         error.textContent = '';
@@ -258,6 +264,39 @@
         if (recorder || unsaved)
             event.preventDefault();
     });
+
+    // ---- The Voice Note button of the Home page ----
+
+    // Without its recording there is nothing in the note, unless something was added in the meantime
+    async function removeNote() {
+        var form = section.closest('form');
+        var title = form.querySelector('[name="Note.Title"]');
+        var text = form.querySelector('.note-editable');
+        if (title.value !== title.defaultValue || !text || text.textContent.trim() || form.querySelector('.note-recording, .note-image, .note-file'))
+            return;
+        var body = new FormData();
+        body.append('Note.Id', section.dataset.noteId);
+        try {
+            // To the trash
+            var response = await fetch('/Notes/Delete', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': form.querySelector('[name=__RequestVerificationToken]').value },
+                body: body
+            });
+            if (response.ok)
+                location.href = '/';
+        } catch {
+            // The note stays, and can be deleted
+        }
+    }
+
+    if (isVoiceNote) {
+        // Not again after a refresh
+        history.replaceState(null, '', location.pathname);
+        // The editor changes the height of the page
+        window.addEventListener('load', function () { section.scrollIntoView({ block: 'center' }); });
+        record();
+    }
 
     // ---- The list ----
 

@@ -33,8 +33,19 @@ namespace ForeverNote.Services.Notes
 
         public async Task<IList<NoteRecording>> GetRecordings(string noteId)
         {
-            return await _recordingRepository.Table
-                .Where(x => x.NoteId == noteId)
+            return await GetInfo(_recordingRepository.Table.Where(x => x.NoteId == noteId));
+        }
+
+        public async Task<IList<NoteRecording>> Search(IEnumerable<string> noteIds, IEnumerable<string> terms)
+        {
+            var ids = noteIds.ToList();
+            var lowerTerms = terms.Select(x => x.ToLowerInvariant()).ToList();
+            return await GetInfo(_recordingRepository.Table.Where(x => ids.Contains(x.NoteId) && lowerTerms.Any(term => x.Title.ToLower().Contains(term))));
+        }
+
+        private static async Task<IList<NoteRecording>> GetInfo(IQueryable<NoteRecording> recordings)
+        {
+            return await recordings
                 .OrderBy(x => x.CreatedOnUtc).ThenBy(x => x.Id)
                 .Select(x => new NoteRecording
                 {

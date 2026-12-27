@@ -1,0 +1,53 @@
+@using ForeverNote.Core.Domain.Notes
+@using ForeverNote.Services.Notes
+@model Note
+@inject INoteFileService NoteFileService
+
+@{
+    string GetSize(long bytes) => bytes < 1000 ? $"{bytes} bytes"
+        : bytes < 1_000_000 ? $"{bytes / 1000d:0} KB"
+        : $"{bytes / 1_000_000d:0.0} MB";
+}
+
+@foreach (var file in await NoteFileService.GetFiles(Model.Id))
+{
+    var url = $"/notes/files/{Model.Id}/{file.Id}";
+    var kind = NoteFileType.GetKind(file.Name);
+    var icon = kind switch
+    {
+        NoteFileKind.Sound => "fa-file-audio",
+        NoteFileKind.Video => "fa-file-video",
+        NoteFileKind.Document => "fa-file-alt",
+        _ => "fa-file",
+    };
+    <div class="note-file mb-2" data-file-id="@file.Id">
+        <div class="d-flex align-items-center">
+            <i class="far @icon fa-fw text-muted mr-2"></i>
+            <div class="flex-fill text-break">
+                @if (kind == NoteFileKind.Document)
+                {
+                    <a href="@url?open=true" target="_blank" rel="noopener">@file.Name</a>
+                }
+                else
+                {
+                    <a href="@url">@file.Name</a>
+                }
+                <span class="text-muted small text-nowrap ml-1">@GetSize(file.Size)</span>
+            </div>
+            <a href="@url" class="btn btn-default btn-xs ml-2" title="Download" aria-label="Download @file.Name"><i class="fas fa-download fa-fw"></i></a>
+            @if (!Model.IsDeleted)
+            {
+                <button type="button" class="file-remove btn btn-danger btn-xs ml-2" title="Remove file" aria-label="Remove @file.Name"><i class="fas fa-times fa-fw"></i></button>
+            }
+        </div>
+        @if (kind == NoteFileKind.Sound)
+        {
+            <audio controls preload="none" src="@url?open=true" class="mt-1"></audio>
+        }
+        else if (kind == NoteFileKind.Video)
+        {
+            <video controls preload="none" src="@url?open=true" class="mt-1"></video>
+        }
+        <div class="file-unplayable text-muted small" hidden>This browser can't play it. You can download it.</div>
+    </div>
+}

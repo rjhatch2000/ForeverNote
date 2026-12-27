@@ -97,6 +97,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<INoteService, NoteService>();
             _ = services.AddScoped<INoteImageService, NoteImageService>();
             _ = services.AddScoped<INoteRecordingService, NoteRecordingService>();
+            _ = services.AddScoped<INoteFileService, NoteFileService>();
             _ = services.AddScoped<INoteExportService, NoteExportService>();
             _ = services.AddScoped<INoteImportService, NoteImportService>();
             _ = services.AddScoped<ITrashService, TrashService>();
