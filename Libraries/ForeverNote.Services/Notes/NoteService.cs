@@ -190,7 +190,9 @@ namespace ForeverNote.Services.Notes
             // TODO: Can probs be refactored...
 
             // If the note isn't flagged as deleted, return it
-            if (!note.IsDeleted)
+            if (note == null)
+                return null;
+            else if (!note.IsDeleted)
                 return note;
             // If the note is deleted, but we want deleted records, return the note
             else if (note.IsDeleted && isDeleted)
@@ -293,6 +295,34 @@ namespace ForeverNote.Services.Notes
                 .Where(n => n.ShowOnHomePage && !n.IsDeleted);
 
             return await Task.FromResult(query.Count());
+        }
+
+        public virtual async Task<IList<Note>> GetAllNotes(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
+        {
+            return await Task.FromResult(_noteRepository.Table.Where(n => !n.IsDeleted).Sort(orderBy).ToList());
+        }
+
+        public virtual async Task<int> GetNoteCountAsync()
+        {
+            return await Task.FromResult(_noteRepository.Table.Count(n => !n.IsDeleted));
+        }
+
+        public virtual async Task<IList<Note>> GetRecentNotes(int count = 20)
+        {
+            return await Task.FromResult(_noteRepository.Table
+                .Where(n => !n.IsDeleted)
+                .OrderByDescending(n => n.LastViewedOn > n.UpdatedOnUtc ? n.LastViewedOn : n.UpdatedOnUtc)
+                .Take(count)
+                .ToList());
+        }
+
+        public virtual async Task UpdateLastViewedAsync(Note note)
+        {
+            if (note == null)
+                throw new ArgumentNullException(nameof(note));
+
+            note.LastViewedOn = DateTime.UtcNow;
+            await _noteRepository.UpdateField(note.Id, x => x.LastViewedOn, note.LastViewedOn);
         }
 
         /// <summary>

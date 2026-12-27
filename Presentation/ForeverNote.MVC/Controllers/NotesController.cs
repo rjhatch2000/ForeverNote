@@ -1,5 +1,6 @@
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
+using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,28 +11,29 @@ namespace ForeverNote.MVC.Controllers
     public class NotesController : Controller
     {
         private readonly NotebookWrapper _notebookWrapper;
-        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly INotebookService _notebookService;
         private readonly INoteService _noteService;
 
         public NotesController(
             NotebookWrapper notebookWrapper,
-            IHttpContextAccessor httpContextAccessor,
+            INotebookService notebookService,
             INoteService noteService
         )
         {
             _notebookWrapper = notebookWrapper;
-            _httpContextAccessor = httpContextAccessor;
+            _notebookService = notebookService;
             _noteService = noteService;
         }
 
         public async Task<IActionResult> Index()
         {
-            //TODO: Need a way to set this via attributes... default should be everything requires login, but there could be an "AllowAnonymous" attribute either on the method or the class...
-            //var user = await _authenticationService.GetAuthenticatedUser();
-            //if (user == null || !user.Active)
-            //    return Redirect("/login");
+            return View(await _noteService.GetAllNotes());
+        }
 
-            return View();
+        [Route("Recent")]
+        public async Task<IActionResult> Recent()
+        {
+            return View(await _noteService.GetRecentNotes());
         }
 
         [HttpPost]
@@ -54,12 +56,18 @@ namespace ForeverNote.MVC.Controllers
         [Route("{controller}/Note/{noteId}")]
         public async Task<IActionResult> Note(string noteId)
         {
+            var note = await _noteService.GetNoteById(noteId: noteId);
+            if (note == null)
+                return RedirectToAction(nameof(Index));
+
+            await _noteService.UpdateLastViewedAsync(note);
+
             var model = new NoteViewModel
             {
                 Notebook = null,
                 AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(),
                 Notes = null,
-                Note = await _noteService.GetNoteById(noteId: noteId),
+                Note = note,
             };
 
             return View(model);
@@ -69,42 +77,61 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Save(NoteViewModel model)
         {
             var note = await _noteService.GetNoteById(model.Note.Id);
+            if (note == null)
+                return RedirectToAction(nameof(Index));
 
             //TODO: Fill out the remaining fields as we add to the list
             note.Title = model.Note.Title;
             note.Body = model.Note.Body;
             note.ShowOnHomePage = model.Note.ShowOnHomePage;
 
+            // An empty notebook is the {root}
+            var notebookId = model.Note.NotebookId ?? "";
+            var isMoved = notebookId != (note.NotebookId ?? "") &&
+                (notebookId == "" || await _notebookService.GetNotebookById(notebookId) != null);
+            if (isMoved)
+                note.NotebookId = notebookId;
+
             await _noteService.UpdateNoteAsync(note);
 
             _notebookWrapper.ClearCache();
 
+            // The page we are on may be the note inside its old notebook
+            var referrer = GetReferrerPath();
+            if (isMoved && referrer.StartsWith("/notebooks/", StringComparison.OrdinalIgnoreCase))
+                return Redirect(notebookId == "" ? $"/notes/note/{note.Id}" : $"/notebooks/notebook/{notebookId}/{note.Id}");
+
             // Redirect to the page we are on...
-            return Redirect(_httpContextAccessor.HttpContext.Request.Headers.Referer);
+            return Redirect(referrer);
         }
 
         [HttpPost]
         public async Task<IActionResult> Delete(NoteViewModel model)
         {
             var note = await _noteService.GetNoteById(model.Note.Id);
+            if (note == null)
+                return RedirectToAction(nameof(Index));
+
+            // Moves it to the trash
             note.IsDeleted = true;
-
-            //TODO: Get the notebook
-            var notebookId = note.NotebookId;
-
-            //TODO: Need a soft delete...
             await _noteService.UpdateNoteAsync(note);
 
             _notebookWrapper.ClearCache();
 
-            //TODO: Where do we go if we delete a note? How will we know the parent?
-            // Redirect to the page we are on...
-            var referrer = _httpContextAccessor.HttpContext.Request.Headers.Referer.ToString();
-            if (referrer.ToLower().Contains("/notes/note/"))
-                return Redirect($"/notebooks/notebook/{notebookId}");
+            // The note's own page is gone now, so go to its notebook
+            var referrer = GetReferrerPath();
+            if (referrer.StartsWith("/notes/note/", StringComparison.OrdinalIgnoreCase))
+                return Redirect(string.IsNullOrEmpty(note.NotebookId) ? "/notes" : $"/notebooks/notebook/{note.NotebookId}");
 
-            //TODO: When redirecting, after a soft delete, I think it will still pull the note...
+            // The pages of notebooks and pinned notes show their list when the note isn't there
             return Redirect(referrer);
+        }
+
+        private string GetReferrerPath()
+        {
+            return Uri.TryCreate(Request.Headers.Referer, UriKind.Absolute, out var referrer) && referrer.Host == Request.Host.Host
+                ? referrer.PathAndQuery
+                : "/notes";
         }
     }
 }

@@ -32,7 +32,7 @@ namespace ForeverNote.Core.Domain.Users
         /// <summary>
         /// Gets or sets a minimum password length
         /// </summary>
-        public int PasswordMinLength { get; set; }
+        public int PasswordMinLength { get; set; } = 8;
 
         /// <summary>
         /// Gets or sets a number of passwords that should not be the same as the previous one; 0 if the user can use the same password time after time
@@ -72,12 +72,12 @@ namespace ForeverNote.Core.Domain.Users
         /// <summary>
         /// Gets or sets maximum login failures to lockout account. Set 0 to disable this feature
         /// </summary>
-        public int FailedPasswordAllowedAttempts { get; set; }
+        public int FailedPasswordAllowedAttempts { get; set; } = 5;
 
         /// <summary>
         /// 
         /// </summary>
-        public int FailedPasswordLockoutMinutes { get; set; }
+        public int FailedPasswordLockoutMinutes { get; set; } = 5;
 
         /// <summary>
         /// Gets or sets a number of days for password expiration

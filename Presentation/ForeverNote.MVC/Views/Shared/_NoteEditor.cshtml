@@ -1,6 +1,6 @@
 ﻿@model NoteViewModel
 
-<form action="/Notes/Save" method="post">
+<form action="/Notes/Save" method="post" asp-antiforgery="true">
     <input type="hidden" asp-for="Note.Id" />
     <div class="row">
         <div class="col-md-12">

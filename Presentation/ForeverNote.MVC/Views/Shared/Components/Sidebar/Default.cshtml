@@ -508,7 +508,7 @@
                 <!-- Add icons to the links using the .nav-icon class
                      with font-awesome or any other icon font library -->
                 <li class="nav-item">
-                    <a href="~/Pinned" class="nav-link">
+                    <a href="~/Pinned" class="nav-link @(ForeverNoteHtml.GetActiveMenuItemSystemName() == "Pinned" ? "active" : "")">
                         <i class="nav-icon fas fa-star"></i>
                         <p>
                             Pinned (@Model.PinnedCount)
@@ -520,7 +520,7 @@
                 <!-- Add icons to the links using the .nav-icon class
                      with font-awesome or any other icon font library -->
                 <li class="nav-item">
-                    <a href="~/Recent" class="nav-link">
+                    <a href="~/Recent" class="nav-link @(ForeverNoteHtml.GetActiveMenuItemSystemName() == "Recent" ? "active" : "")">
                         <i class="nav-icon fas fa-stopwatch"></i>
                         <p>
                             Recent Notes
@@ -543,7 +543,7 @@
                 <!-- Add icons to the links using the .nav-icon class
                      with font-awesome or any other icon font library -->
                 <li class="nav-item">
-                    <a href="~/Notes" class="nav-link">
+                    <a href="~/Notes" class="nav-link @(ForeverNoteHtml.GetActiveMenuItemSystemName() == "Notes" ? "active" : "")">
                         <i class="nav-icon fas fa-file-alt"></i>
                         <p>
                             Notes (@Model.NotesCount)
@@ -642,7 +642,7 @@
                 <!-- Add icons to the links using the .nav-icon class
                      with font-awesome or any other icon font library -->
                 <li class="nav-item">
-                    <a href="~/Trash" class="nav-link">
+                    <a href="~/Trash" class="nav-link @(ForeverNoteHtml.GetActiveMenuItemSystemName() == "Trash" ? "active" : "")">
                         <i class="nav-icon fas fa-trash-alt"></i>
                         <p>
                             Trash (@Model.TrashCount)

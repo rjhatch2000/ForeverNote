@@ -1,6 +1,4 @@
-﻿using ForeverNote.Core.Domain.Users;
-
-namespace ForeverNote.Services.Users
+﻿namespace ForeverNote.Services.Users
 {
     /// <summary>
     /// Change password request
@@ -11,10 +9,6 @@ namespace ForeverNote.Services.Users
         /// Email
         /// </summary>
         public string Email { get; set; }
-        /// <summary>
-        /// Password format
-        /// </summary>
-        public PasswordFormat PasswordFormat { get; set; }
         /// <summary>
         /// New password
         /// </summary>
@@ -29,14 +23,12 @@ namespace ForeverNote.Services.Users
         /// Ctor
         /// </summary>
         /// <param name="email">Email</param>
-        /// <param name="newPasswordFormat">Password format</param>
         /// <param name="newPassword">New password</param>
         /// <param name="oldPassword">Old password</param>
         public ChangePasswordRequest(string email,
-            PasswordFormat newPasswordFormat, string newPassword, string oldPassword = "")
+            string newPassword, string oldPassword = "")
         {
             Email = email;
-            PasswordFormat = newPasswordFormat;
             NewPassword = newPassword;
             OldPassword = oldPassword;
         }

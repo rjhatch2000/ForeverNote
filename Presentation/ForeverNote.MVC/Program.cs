@@ -2,6 +2,8 @@ using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.MVC.Factories;
 using ForeverNote.Web.Common.Infrastructure;
 using MassTransit;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -66,6 +68,13 @@ builder.Services.ConfigureApplicationSettings(builder);
 //add services to the application and configure service provider
 builder.Services.ConfigureApplicationServices(builder);
 
+//everything needs a login, unless it is marked with [AllowAnonymous]
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+//POST, PUT and DELETE need the token that the forms contain (scripts can send it in the X-CSRF-TOKEN header)
+builder.Services.Configure<MvcOptions>(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
 var app = builder.Build();
 
 app.Services.UpdateForeverNoteDatabase();
@@ -83,6 +92,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

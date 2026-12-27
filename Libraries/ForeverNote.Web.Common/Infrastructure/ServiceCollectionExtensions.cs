@@ -242,6 +242,17 @@ namespace ForeverNote.Web.Common.Infrastructure
                 options.Cookie.SecurePolicy = securityConfig.CookieSecurePolicyAlways
                     ? CookieSecurePolicy.Always
                     : CookieSecurePolicy.SameAsRequest;
+
+                options.Events.OnValidatePrincipal = UserSessionValidator.Validate;
+                //a login page is no use to API callers
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api"))
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    else
+                        context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
             });
 
             //add external authentication

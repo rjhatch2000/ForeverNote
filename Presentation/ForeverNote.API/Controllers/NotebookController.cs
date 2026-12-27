@@ -2,6 +2,7 @@
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Models.Notebooks;
 using ForeverNote.Services.Notebooks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
 using Swashbuckle.AspNetCore.Annotations;
@@ -10,7 +11,7 @@ using System.Net;
 namespace ForeverNote.API.Controllers
 {
 
-    ////[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize]
     ////[ODataRouteComponent]
     [Route("api/[controller]/[action]")]
     ////[ApiExplorerSettings(IgnoreApi = false, GroupName = "v1")]

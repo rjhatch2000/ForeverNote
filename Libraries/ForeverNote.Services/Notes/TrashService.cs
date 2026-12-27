@@ -38,9 +38,10 @@ namespace ForeverNote.Services.Notes
         public virtual async Task<IList<Note>> GetNotes()
         {
             var query = _noteRepository.Table
-                .Where(n => n.IsDeleted);
+                .Where(n => n.IsDeleted)
+                //moving a note to the trash counts as an update
+                .OrderByDescending(n => n.UpdatedOnUtc);
 
-            //TODO: Need an Order By (?)
             return query.ToList();
         }
 

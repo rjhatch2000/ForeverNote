@@ -3,7 +3,7 @@
 
 <div id="create-note-modal" class="modal">
     <div class="modal-dialog">
-        <form action="~/Notes/CreateNoteFromModal" method="post">
+        <form action="~/Notes/CreateNoteFromModal" method="post" asp-antiforgery="true">
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title">Create Note</h4>

@@ -4,12 +4,10 @@
     {
         public bool LoginSuccess { get; set; }
         public string ErrorMessage { get; set; }
-        
-        //TODO: Don't set to production
-        public string Email { get; set; } = "admin@forevernote.com";
 
-        //TODO: Don't set to production
-        public string Password { get; set; } = "foreverNote1";
+        public string Email { get; set; }
+
+        public string Password { get; set; }
         public bool RememberMe { get; set; } = true;
     }
 }

@@ -172,7 +172,7 @@ namespace ForeverNote.Web.Common.Menu
             pinnedNode.Title = string.Format(pinnedNode.Title, await _noteService.GetPinnedNoteCountAsync());
 
             var notesNode = RootNode.ChildNodes.First(x => x.SystemName == "Notes");
-            notesNode.Title = string.Format(notesNode.Title, _noteService.GetNotebookNoteCount(notebookId: "", isRecursive: true));
+            notesNode.Title = string.Format(notesNode.Title, await _noteService.GetNoteCountAsync());
 
             var trashNode = RootNode.ChildNodes.First(x => x.SystemName == "Trash");
             trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount());

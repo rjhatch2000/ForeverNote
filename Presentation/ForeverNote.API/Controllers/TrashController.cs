@@ -1,5 +1,6 @@
 ﻿using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Services.Notes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
 using Swashbuckle.AspNetCore.Annotations;
@@ -9,7 +10,7 @@ namespace ForeverNote.API.Controllers
 {
     //TODO: Add in Jwt Permissions
 
-    ////[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize]
     ////[ODataRouteComponent]
     [Route("api/[controller]/[action]")]
     ////[ApiExplorerSettings(IgnoreApi = false, GroupName = "v1")]

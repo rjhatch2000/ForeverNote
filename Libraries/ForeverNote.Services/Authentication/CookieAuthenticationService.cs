@@ -57,7 +57,11 @@ namespace ForeverNote.Services.Authentication
                 throw new ArgumentNullException(nameof(user));
 
             //create claims for user's username and email
-            var claims = new List<Claim>();
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.Id, ClaimValueTypes.String, ForeverNoteCookieAuthenticationDefaults.ClaimsIssuer),
+                new(UserSessionValidator.PasswordStampClaimType, UserSessionValidator.PasswordStamp(user), ClaimValueTypes.String, ForeverNoteCookieAuthenticationDefaults.ClaimsIssuer)
+            };
 
             if (!string.IsNullOrEmpty(user.Username))
                 claims.Add(new Claim(ClaimTypes.Name, user.Username, ClaimValueTypes.String, ForeverNoteCookieAuthenticationDefaults.ClaimsIssuer));

@@ -10,7 +10,7 @@
 
         <form method="post" asp-action="Login">
             <div class="input-group mb-3">
-                <input asp-for=Email type="email" class="form-control" placeholder="Email">
+                <input asp-for=Email type="email" class="form-control" placeholder="Email" autocomplete="username">
                 <div class="input-group-append">
                     <div class="input-group-text">
                         <span class="fas fa-envelope"></span>
@@ -18,8 +18,7 @@
                 </div>
             </div>
             <div class="input-group mb-3">
-                @* TODO: Make password; temporary for dev speed *@
-                <input asp-for=Password type="text" class="form-control" placeholder="Password">
+                <input asp-for=Password type="password" class="form-control" placeholder="Password" autocomplete="current-password">
                 <div class="input-group-append">
                     <div class="input-group-text">
                         <span class="fas fa-lock"></span>
@@ -30,7 +29,7 @@
             {
                 <div class="row" style="margin-top:-15px;">
                     <div class="col text-center">
-                        <span class="text-danger">@Html.Raw(Model.ErrorMessage)</span>
+                        <span class="text-danger">@Model.ErrorMessage</span>
                     </div>
                 </div>
             }

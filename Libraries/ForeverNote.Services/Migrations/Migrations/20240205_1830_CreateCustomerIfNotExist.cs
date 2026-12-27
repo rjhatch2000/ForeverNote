@@ -1,9 +1,13 @@
 ﻿using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Infrastructure.Migrations;
+using ForeverNote.Services.Users;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
+using System.Security.Cryptography;
 
 namespace ForeverNote.Services.Migrations.Migrations
 {
@@ -24,24 +28,34 @@ namespace ForeverNote.Services.Migrations.Migrations
             //repository.Table.
             if (repository.Table.Count() < 1)
             {
-                // Insert the user...
-                var u = repository.Insert(
-                    new User
-                    {
-                        Active = true,
-                        //CreatedOnUtc = DateTime.UtcNow, //TODO: Make sure this has a value...
-                        Deleted = false,
-                        Email = "admin@forevernote.com",
-                        FirstName = "Admin",
-                        LastName = "User",
-                        //IsSystemAccount = true,
-                        Password = "foreverNote1",
-                        PasswordFormat = PasswordFormat.Clear,
-                        Username = "admin",
-                    }
-                );
+                //can be set with the environment variables Admin__Email and Admin__Password
+                var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+                var email = configuration["Admin:Email"];
+                var password = configuration["Admin:Password"];
+                var generatePassword = string.IsNullOrWhiteSpace(password);
+                if (generatePassword)
+                    password = Convert.ToHexString(RandomNumberGenerator.GetBytes(10)).ToLowerInvariant();
 
-                string s = "";
+                // Insert the user...
+                var user = new User
+                {
+                    Active = true,
+                    //CreatedOnUtc = DateTime.UtcNow, //TODO: Make sure this has a value...
+                    Deleted = false,
+                    Email = string.IsNullOrWhiteSpace(email) ? "admin@forevernote.com" : email.Trim().ToLowerInvariant(),
+                    FirstName = "Admin",
+                    LastName = "User",
+                    //IsSystemAccount = true,
+                    Username = "admin",
+                };
+                UserPasswordHasher.SetPassword(user, password);
+                _ = repository.Insert(user);
+
+                //the only time this password can be seen
+                if (generatePassword)
+                    serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("ForeverNote.Setup").LogWarning(
+                        "Created the first user. Email: {Email} Password: {Password} - log in and change it",
+                        user.Email, password);
             }
 
             return true;

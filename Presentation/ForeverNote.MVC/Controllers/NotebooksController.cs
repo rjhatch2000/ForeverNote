@@ -49,6 +49,9 @@ namespace ForeverNote.MVC.Controllers
                 Notebook = await _notebookService.GetNotebookById(id),
                 Notes = await _noteService.GetNotesByNotebook(notebookId: id)
             };
+            if (model.Notebook == null)
+                return Redirect("/notes");
+
             //var notebook = await _notebookService.GetNotebookById(id);
             //var notes = await _noteService.GetNotesByNotebook(notebookId:id);
             return View(model);
@@ -86,6 +89,8 @@ namespace ForeverNote.MVC.Controllers
             if (model.Note == null)
                 return RedirectToAction(nameof(Pinned));
 
+            await _noteService.UpdateLastViewedAsync(model.Note);
+
             return View(model);
         }
 
@@ -101,8 +106,10 @@ namespace ForeverNote.MVC.Controllers
                 Note = await _noteService.GetNoteById(noteId: noteId),
             };
 
-            if (model.Note == null)
+            if (model.Note == null || model.Notebook == null)
                 return RedirectToAction(nameof(Notebook), new { id = notebookId});
+
+            await _noteService.UpdateLastViewedAsync(model.Note);
 
             return View(model);
         }

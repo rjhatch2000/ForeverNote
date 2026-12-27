@@ -1,6 +1,8 @@
 ﻿@model ErrorViewModel
 @{
     ViewData["Title"] = "Error";
+    //also shown without a login, so not the normal layout with the notebooks in it
+    Layout = "_LoginLayout";
 }
 
 <h1 class="text-danger">Error.</h1>

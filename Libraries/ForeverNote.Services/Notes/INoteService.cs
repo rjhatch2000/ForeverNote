@@ -81,6 +81,26 @@ namespace ForeverNote.Services.Notes
         Task<int> GetPinnedNoteCountAsync();
 
         /// <summary>
+        /// Gets all notes, in any notebook or none, except the ones in the trash
+        /// </summary>
+        Task<IList<Note>> GetAllNotes(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending);
+
+        /// <summary>
+        /// Gets the number of notes, except the ones in the trash
+        /// </summary>
+        Task<int> GetNoteCountAsync();
+
+        /// <summary>
+        /// Gets the notes that were opened or changed last
+        /// </summary>
+        Task<IList<Note>> GetRecentNotes(int count = 20);
+
+        /// <summary>
+        /// Remembers that the note was opened just now
+        /// </summary>
+        Task UpdateLastViewedAsync(Note note);
+
+        /// <summary>
         /// Inserts a note
         /// </summary>
         /// <param name="note">Note</param>

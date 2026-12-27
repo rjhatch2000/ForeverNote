@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ForeverNote.MVC.Controllers
 {
+    [AllowAnonymous]
     public class LoginController : Controller
     {
         private readonly IForeverNoteAuthenticationService _foreverNoteAuthenticationService;
@@ -44,9 +45,10 @@ namespace ForeverNote.MVC.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            // If bad / incorrect / NOT Successful, then display the generic "you shall not pass" message
+            // If bad / incorrect / NOT Successful, then display the generic "you shall not pass" message.
+            // The same text for every reason, so it doesn't tell which accounts exist.
             model.LoginSuccess = false;
-            model.ErrorMessage = "Bad Username / Password;<br/>please try again.";
+            model.ErrorMessage = "Bad email / password; please try again. Too many wrong passwords block the login for a few minutes.";
 
             return View("Index", model);
         }

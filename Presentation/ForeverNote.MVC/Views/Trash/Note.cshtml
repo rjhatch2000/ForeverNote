@@ -1,0 +1,25 @@
+@using ForeverNote.Core.Domain.Notes
+@model Note
+
+@{
+    ViewData["Title"] = "Trash";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Trash");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>@Model.Title</h2>
+        <a href="/trash">Back to the trash</a>
+    </div>
+</section>
+
+<section class="content">
+    <form method="post" class="mb-3">
+        <input type="hidden" name="noteId" value="@Model.Id" />
+        <button type="submit" asp-action="Restore" class="btn btn-success">Restore</button>
+        <button type="submit" asp-action="DeleteForever" class="btn btn-danger" onclick="return confirm('Permanently delete this note? This cannot be undone.')">Delete Forever</button>
+    </form>
+    <div class="card">
+        <div class="card-body" style="white-space: pre-wrap;">@Model.Body</div>
+    </div>
+</section>

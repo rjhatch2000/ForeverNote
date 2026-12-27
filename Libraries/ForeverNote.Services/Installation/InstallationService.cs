@@ -134,7 +134,7 @@ namespace ForeverNote.Services.Installation
         protected virtual async Task HashDefaultUserPassword(string defaultUserEmail, string defaultUserPassword)
         {
             var userManagerService = _serviceProvider.GetRequiredService<IUserManagerService>();
-            await userManagerService.ChangePassword(new ChangePasswordRequest(defaultUserEmail, PasswordFormat.Hashed, defaultUserPassword));
+            await userManagerService.ChangePassword(new ChangePasswordRequest(defaultUserEmail, defaultUserPassword));
         }
 
         private async Task CreateIndexes(IDatabaseContext dbContext, DataSettings dataSettings)

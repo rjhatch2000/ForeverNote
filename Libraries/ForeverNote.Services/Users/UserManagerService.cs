@@ -4,7 +4,11 @@ using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Services.Localization;
 using ForeverNote.Services.Security;
+using Microsoft.AspNetCore.Identity;
 using System;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Users
@@ -15,6 +19,8 @@ namespace ForeverNote.Services.Users
     public class UserManagerService : IUserManagerService
     {
         #region Fields
+
+        private static readonly SemaphoreSlim _loginLock = new(1, 1);
 
         private readonly IUserService _userService;
         ////private readonly IGroupService _groupService;
@@ -61,6 +67,12 @@ namespace ForeverNote.Services.Users
 
         public virtual bool PasswordMatch(PasswordFormat passwordFormat, string oldPassword, string newPassword, string passwordSalt)
         {
+            if (string.IsNullOrEmpty(oldPassword) || string.IsNullOrEmpty(newPassword))
+                return false;
+
+            if (passwordFormat == PasswordFormat.Pbkdf2)
+                return UserPasswordHasher.Verify(oldPassword, newPassword) != PasswordVerificationResult.Failed;
+
             var newPwd = passwordFormat switch
             {
                 PasswordFormat.Clear => newPassword,
@@ -68,7 +80,7 @@ namespace ForeverNote.Services.Users
                 PasswordFormat.Hashed => _encryptionService.CreatePasswordHash(newPassword, passwordSalt, _userSettings.HashedPasswordFormat),
                 _ => throw new Exception("PasswordFormat not supported")
             };
-            return oldPassword.Equals(newPwd);
+            return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(oldPassword), Encoding.UTF8.GetBytes(newPwd));
         }
 
         /// <summary>
@@ -79,27 +91,76 @@ namespace ForeverNote.Services.Users
         /// <returns>Result</returns>
         public virtual async Task<UserLoginResults> LoginUser(string usernameOrEmail, string password)
         {
+            if (string.IsNullOrEmpty(password))
+                return UserLoginResults.WrongPassword;
+
+            //one at a time, so parallel attempts can't slip past the failed login count
+            await _loginLock.WaitAsync();
+            try
+            {
+                return await LoginUserInternal(usernameOrEmail, password);
+            }
+            finally
+            {
+                _ = _loginLock.Release();
+            }
+        }
+
+        private async Task<UserLoginResults> LoginUserInternal(string usernameOrEmail, string password)
+        {
             var user = _userSettings.UsernamesEnabled
                 ? await _userService.GetUserByUsername(usernameOrEmail)
                 : await _userService.GetUserByEmail(usernameOrEmail);
 
             if (user == null)
-                return UserLoginResults.UserNotExist;
-
-            var pwd = user.PasswordFormatId switch
             {
-                (int)PasswordFormat.Clear => password,
-                (int)PasswordFormat.Encrypted => _encryptionService.EncryptText(password, user.PasswordSalt),
-                (int)PasswordFormat.Hashed => _encryptionService.CreatePasswordHash(password, user.PasswordSalt, _userSettings.HashedPasswordFormat),
-                _ => throw new Exception("PasswordFormat not supported")
-            };
-            var isValid = pwd == user.Password;
-            if (!isValid)
+                UserPasswordHasher.VerifyUnknownUser(password);
+                return UserLoginResults.UserNotExist;
+            }
+
+            if (user.Deleted)
+                return UserLoginResults.Deleted;
+
+            if (!user.Active)
+                return UserLoginResults.NotActive;
+
+            if (user.CannotLoginUntilDateUtc > DateTime.UtcNow)
+                return UserLoginResults.LockedOut;
+
+            if (!PasswordMatch(user.PasswordFormat, user.Password, password, user.PasswordSalt))
+            {
+                user.FailedLoginAttempts++;
+                if (_userSettings.FailedPasswordAllowedAttempts > 0 &&
+                    user.FailedLoginAttempts >= _userSettings.FailedPasswordAllowedAttempts)
+                {
+                    user.CannotLoginUntilDateUtc = DateTime.UtcNow.AddMinutes(_userSettings.FailedPasswordLockoutMinutes);
+                    user.FailedLoginAttempts = 0;
+                }
+                await _userService.UpdateUserLastLoginDate(user);
                 return UserLoginResults.WrongPassword;
+            }
+
+            //convert passwords stored in an older format, now that we know the password
+            if (!user.IsSystemAccount &&
+                (user.PasswordFormat != PasswordFormat.Pbkdf2 ||
+                 UserPasswordHasher.Verify(user.Password, password) == PasswordVerificationResult.SuccessRehashNeeded))
+            {
+                UserPasswordHasher.SetPassword(user, password);
+                await _userService.UpdateUser(user);
+            }
+
+            user.FailedLoginAttempts = 0;
+            user.CannotLoginUntilDateUtc = null;
 
             //2fa required
             if (user.TwoFactorEnabled && _userSettings.TwoFactorAuthenticationEnabled)
+            {
+                await _userService.UpdateUserLastLoginDate(user);
                 return UserLoginResults.RequiresTwoFactor;
+            }
+
+            user.LastLoginDateUtc = DateTime.UtcNow;
+            await _userService.UpdateUserLastLoginDate(user);
 
             return UserLoginResults.Successful;
         }
@@ -177,31 +238,8 @@ namespace ForeverNote.Services.Users
             var user = await _userService.GetUserByEmail(request.Email)
                 ?? throw new NotFoundException("Email");
 
-            switch (request.PasswordFormat)
-            {
-                case PasswordFormat.Clear:
-                    {
-                        user.Password = request.NewPassword;
-                    }
-                    break;
-                case PasswordFormat.Encrypted:
-                    {
-                        user.PasswordSalt = CommonHelper.GenerateRandomDigitCode(24);
-                        user.Password = _encryptionService.EncryptText(request.NewPassword, user.PasswordSalt);
-                    }
-                    break;
-                case PasswordFormat.Hashed:
-                    {
-                        var saltKey = _encryptionService.CreateSaltKey(5);
-                        user.PasswordSalt = saltKey;
-                        user.Password = _encryptionService.CreatePasswordHash(request.NewPassword, saltKey, _userSettings.HashedPasswordFormat);
-                    }
-                    break;
-                default:
-                    break;
-            }
+            UserPasswordHasher.SetPassword(user, request.NewPassword);
             user.PasswordChangeDateUtc = DateTime.UtcNow;
-            user.PasswordFormatId = (int)request.PasswordFormat;
             user.PasswordToken = Guid.NewGuid().ToString();
             await _userService.UpdateUser(user);
             //insert password history

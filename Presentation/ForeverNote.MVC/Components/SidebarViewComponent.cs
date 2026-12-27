@@ -33,7 +33,7 @@ namespace ForeverNote.MVC.Components
             {
                 //TODO: Need to populate the model count(s)
                 PinnedCount = await _noteService.GetPinnedNoteCountAsync(),
-                NotesCount = _noteService.GetNotebookNoteCount(notebookId: "", isRecursive: true),
+                NotesCount = await _noteService.GetNoteCountAsync(),
                 NotebookHierarchy = await _notebookWrapper.GetNotebookHierarchy(),
                 TrashCount = await _trashService.GetNoteCount()
             };
