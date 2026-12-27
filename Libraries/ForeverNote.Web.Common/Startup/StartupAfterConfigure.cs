@@ -104,6 +104,7 @@ namespace ForeverNote.Web.Common.Startup
 
             // Tasks
             _ = services.AddScoped<IScheduleTaskService, ScheduleTaskService>();
+            _ = services.AddScoped<BackupFolders>();
 
             // Users
             ////services.AddScoped<IUserActionEventService, UserActionEve>();

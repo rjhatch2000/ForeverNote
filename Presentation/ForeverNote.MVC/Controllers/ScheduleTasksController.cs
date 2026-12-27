@@ -1,3 +1,4 @@
+using ForeverNote.Core.Domain.Tasks;
 using ForeverNote.Core.Infrastructure.Configuration;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Tasks;
@@ -15,20 +16,25 @@ namespace ForeverNote.MVC.Controllers
         private readonly AppConfig _appConfig;
         private readonly IScheduleTaskService _scheduleTaskService;
         private readonly ScheduleTaskRunner _scheduleTaskRunner;
+        private readonly BackupFolders _backupFolders;
 
-        public ScheduleTasksController(AppConfig appConfig, IScheduleTaskService scheduleTaskService, ScheduleTaskRunner scheduleTaskRunner)
+        public ScheduleTasksController(AppConfig appConfig, IScheduleTaskService scheduleTaskService, ScheduleTaskRunner scheduleTaskRunner, BackupFolders backupFolders)
         {
             _appConfig = appConfig;
             _scheduleTaskService = scheduleTaskService;
             _scheduleTaskRunner = scheduleTaskRunner;
+            _backupFolders = backupFolders;
         }
 
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
             ViewData["IsSchedulerOff"] = _appConfig.DisableHostedService;
+            ViewData["SecondFolder"] = _backupFolders.SecondFolder;
+            ViewData["IsOnSameDrive"] = _backupFolders.IsOnSameDrive;
             return View((await _scheduleTaskService.GetAllTasks())
                 .Where(_scheduleTaskRunner.IsRegistered)
+                .Where(x => _backupFolders.SecondFolder != null || !IsCopyTask(x))
                 .OrderBy(x => x.ScheduleTaskName)
                 .Select(x => new ScheduleTaskViewModel
                 {
@@ -57,6 +63,30 @@ namespace ForeverNote.MVC.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        /// <summary>
+        /// Changes the second backup folder, and copies the backups to it
+        /// </summary>
+        [HttpPost("secondfolder")]
+        public async Task<IActionResult> SetSecondFolder(string folder)
+        {
+            var error = await _backupFolders.SetSecondFolder(folder);
+            if (error != null)
+            {
+                TempData["SecondFolder"] = folder;
+                TempData["SecondFolderError"] = error;
+                return RedirectToAction(nameof(Index), null, "second-folder");
+            }
+
+            // Also without a folder: that clears an old error
+            var task = (await _scheduleTaskService.GetAllTasks()).FirstOrDefault(IsCopyTask);
+            if (task != null)
+                await _scheduleTaskRunner.Run(task);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        private static bool IsCopyTask(ScheduleTask task) => task.Type == ScheduleTaskRegistration.GetTypeName(typeof(CopyBackupsScheduleTask));
 
         [HttpPost("run")]
         public async Task<IActionResult> Run(string taskId)

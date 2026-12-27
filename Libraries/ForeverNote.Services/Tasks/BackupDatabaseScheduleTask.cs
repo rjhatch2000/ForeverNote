@@ -1,30 +1,31 @@
 using ForeverNote.Core.Data;
-using ForeverNote.Core.Extensions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Data.Common;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Tasks
 {
     /// <summary>
-    /// Saves the whole database to a dated file in App_Data/Backups, and keeps the newest 30.
+    /// Saves the whole database to a dated file in App_Data/Backups, and keeps the newest 30. The second folder, if there is one, gets a copy.
     /// Does the same as scripts/Backup-Database.ps1; scripts/Restore-Database.ps1 restores the files.
     /// </summary>
     public class BackupDatabaseScheduleTask : IScheduleTask
     {
-        private const int KEEP = 30;
         private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(30);
 
         private readonly string _container;
+        private readonly BackupFolders _backupFolders;
+        private readonly ILogger<BackupDatabaseScheduleTask> _logger;
 
-        public BackupDatabaseScheduleTask(IConfiguration configuration)
+        public BackupDatabaseScheduleTask(IConfiguration configuration, BackupFolders backupFolders, ILogger<BackupDatabaseScheduleTask> logger)
         {
+            _backupFolders = backupFolders;
+            _logger = logger;
             _container = configuration["Backup:Container"] ?? "forevernote-postgres";
         }
 
@@ -34,8 +35,7 @@ namespace ForeverNote.Services.Tasks
             var database = (string)connection["Database"];
             var userName = (string)connection["Username"];
 
-            // Outside of wwwroot, so nobody can download them
-            var folder = Path.Combine(CommonPath.BaseDirectory, CommonPath.AppData, CommonPath.Param, "Backups");
+            var folder = BackupFolders.MainFolder;
             _ = Directory.CreateDirectory(folder);
             var file = Path.Combine(folder, $"{database}_{DateTime.Now:yyyy-MM-dd_HHmmss}.dump");
             var partialFile = file + ".partial";
@@ -57,12 +57,17 @@ namespace ForeverNote.Services.Tasks
                 File.Delete(partialFile);
             }
 
-            // Only backups of this database
-            var backups = new DirectoryInfo(folder).GetFiles()
-                .Where(x => Regex.IsMatch(x.Name, $@"^{Regex.Escape(database)}_\d{{4}}-\d{{2}}-\d{{2}}_\d{{6}}\.dump$"))
-                .OrderByDescending(x => x.Name, StringComparer.Ordinal);
-            foreach (var oldBackup in backups.Skip(KEEP))
-                oldBackup.Delete();
+            BackupFolders.DeleteOld(folder);
+
+            try
+            {
+                await _backupFolders.CopyToSecondFolder();
+            }
+            catch (Exception exception)
+            {
+                // The backup itself is fine. CopyBackupsScheduleTask tries again within the hour, and shows what is wrong.
+                _logger.LogWarning(exception, "Could not copy the backup to the second folder");
+            }
         }
 
         /// <summary>

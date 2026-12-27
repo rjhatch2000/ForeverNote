@@ -13,6 +13,8 @@ namespace ForeverNote.Services.Tasks
         /// <summary>
         /// Value of <see cref="Core.Domain.Tasks.ScheduleTask.Type"/>
         /// </summary>
-        public string TypeName => $"{TaskType.FullName}, {TaskType.Assembly.GetName().Name}";
+        public string TypeName => GetTypeName(TaskType);
+
+        public static string GetTypeName(Type taskType) => $"{taskType.FullName}, {taskType.Assembly.GetName().Name}";
     }
 }

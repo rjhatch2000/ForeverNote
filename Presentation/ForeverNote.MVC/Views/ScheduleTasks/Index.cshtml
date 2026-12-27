@@ -98,5 +98,31 @@
                 </div>
             </div>
         }
+
+        @{
+            var secondFolder = (string)ViewData["SecondFolder"];
+            var folderError = (string)TempData["SecondFolderError"];
+        }
+        <form id="second-folder" class="card" method="post" asp-action="SetSecondFolder">
+            <div class="card-body">
+                <h5><label for="second-folder-path" class="mb-0">Second Backup Folder</label></h5>
+                <p>Every backup is also copied to this folder. Choose one on another drive, or one that is synced to the cloud, so a broken drive doesn't take your notes and their backups.</p>
+                <div class="input-group">
+                    <input type="text" id="second-folder-path" name="folder" class="form-control @(folderError != null ? "is-invalid" : "")" value="@(folderError != null ? TempData["SecondFolder"] : secondFolder)" placeholder="E:\ForeverNote Backups" autocomplete="off" spellcheck="false" />
+                    <div class="input-group-append">
+                        <button type="submit" class="btn btn-success">Save</button>
+                    </div>
+                </div>
+                @if (folderError != null)
+                {
+                    <div class="text-danger text-break mt-1" role="alert">Not saved. @folderError</div>
+                }
+                else if ((bool)ViewData["IsOnSameDrive"])
+                {
+                    <div class="alert alert-warning mt-2 mb-0">This folder is on the same drive as the app. That only helps if it is synced to the cloud.</div>
+                }
+                <small class="d-block text-muted mt-2">Leave it empty for no copies. The files aren't encrypted: anyone who can open the folder can read your notes.</small>
+            </div>
+        </form>
     </div>
 </section>

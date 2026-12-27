@@ -17,7 +17,16 @@ You can also run these yourself, from the root of the repository in PowerShell. 
 ```
 
 The backups are in `Presentation/ForeverNote.MVC/App_Data/Backups`. Git ignores that folder, so `git clean -x` deletes it.
-The files aren't encrypted. To protect against a broken disk, copy them to another drive now and then.
+The files aren't encrypted.
+
+To protect against a broken drive, set a second backup folder on the Scheduled Tasks page, for example on a USB drive or in a
+folder that is synced to the cloud. The app copies every backup to it, also the ones that the script makes, and keeps the
+newest 30 there. When its drive isn't connected, the Home page shows a warning, and the app catches up within an hour after
+it is back. To restore from it:
+
+```powershell
+.\scripts\Restore-Database.ps1 <file name> -Folder "E:\ForeverNote Backups"
+```
 
 ## Export and import
 
