@@ -8,6 +8,11 @@
     <div class="card-body login-card-body">
         <p class="login-box-msg">Sign in to start your session</p>
 
+        @if (TempData["PasswordReset"] != null)
+        {
+            <div class="alert alert-success">Your password was changed. Sign in with the new one.</div>
+        }
+
         <form method="post" asp-action="Login">
             <div class="input-group mb-3">
                 <input asp-for=Email type="email" class="form-control" placeholder="Email" autocomplete="username" autofocus="@string.IsNullOrEmpty(Model.Email)">
@@ -49,6 +54,8 @@
                 <!-- /.col -->
             </div>
         </form>
+
+        <p class="mt-3 mb-0"><a asp-action="ForgotPassword">I forgot my password</a></p>
 
         @* TODO: Facebook / Google+ / Other Auth? *@
         @* <div class="social-auth-links text-center mb-3">

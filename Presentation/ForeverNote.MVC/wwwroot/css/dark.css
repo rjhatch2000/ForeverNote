@@ -1,9 +1,10 @@
 /* What the dark mode of AdminLTE leaves out. The body has the class dark-mode, see setTheme in site.js. */
 .dark-mode { color-scheme: dark; }
-.dark-mode .content-wrapper a:not(.btn):not(.badge):not(.dropdown-item), .dark-mode .modal a:not(.btn) { color: #8cc4ff; }
-.dark-mode .content-wrapper a:not(.btn):not(.badge):not(.dropdown-item):hover, .dark-mode .modal a:not(.btn):hover { color: #b8dbff; }
+.dark-mode .content-wrapper a:not(.btn):not(.badge):not(.dropdown-item), .dark-mode .modal a:not(.btn), .dark-mode .login-box a:not(.btn) { color: #8cc4ff; }
+.dark-mode .content-wrapper a:not(.btn):not(.badge):not(.dropdown-item):hover, .dark-mode .modal a:not(.btn):hover, .dark-mode .login-box a:not(.btn):hover { color: #b8dbff; }
 .dark-mode .content-wrapper .text-danger, .dark-mode .modal .text-danger, .dark-mode .login-box .text-danger { color: #ff9d94 !important; }
 .dark-mode pre { color: inherit; }
+.dark-mode .login-box code { color: #ff9dc6; }
 .dark-mode .img-thumbnail { background-color: #343a40; border-color: #6c757d; }
 
 .dark-mode .btn-success { background-color: #1e7e34; border-color: #1c7430; }

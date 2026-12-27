@@ -56,6 +56,7 @@ builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
 
 builder.Services.AddScoped<NotebookWrapper>();
 builder.Services.AddSingleton<NoteEditTracker>();
+builder.Services.AddScoped<PasswordResetCode>();
 builder.Services.AddScoped<NoteSortSetting>();
 builder.Services.AddScoped<NoteTaskList>();
 builder.Services.AddScoped<ScratchpadSetting>();

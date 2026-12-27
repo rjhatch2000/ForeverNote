@@ -1373,6 +1373,47 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("external_authentication_records", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Users.PasswordReset", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodeHash")
+                        .HasColumnType("text")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<DateTime>("ExpiresOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_on_utc");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.Property<DateTime?>("UsedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_on_utc");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresOnUtc");
+
+                    b.ToTable("password_resets", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Users.User", b =>
                 {
                     b.Property<string>("Id")

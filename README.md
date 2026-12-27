@@ -1,5 +1,12 @@
 # ForeverNote
 
+## Forgot your password?
+
+Click "I forgot my password" on the login page. The app writes a code to `Presentation/ForeverNote.MVC/App_Data/PasswordReset.txt`,
+together with the email of your account. With that code you can choose a new password. It works once, for 15 minutes.
+
+The `password_resets` table shows when codes were made and used, for a year. It has a hash of each code, not the code itself.
+
 ## Backups
 
 The app backs up the database once a day while it runs. If the last backup is more than a day old when the app starts,
