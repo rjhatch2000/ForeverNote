@@ -20,7 +20,8 @@
 
 <section class="content">
     <div class="row">
-        <div class="col-md-3">
+        @* On a phone the note would be below all of these *@
+        <div class="col-md-3 d-none d-md-block">
             @await Html.PartialAsync(
                 "_NoteCards",
                 new NoteCardsViewModel {
@@ -32,6 +33,7 @@
             )
         </div>
         <div class="col-md-9">
+            <a id="back-to-notes" href="/pinned" class="d-md-none d-inline-block text-break py-1 mb-2"><i class="fas fa-arrow-left mr-1"></i>All pinned notes</a>
             @await Html.PartialAsync("_NoteEditor", Model)
         </div>
     </div>

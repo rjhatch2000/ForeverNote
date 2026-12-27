@@ -1,0 +1,37 @@
+/* Small screens. The sizes are those of Bootstrap: below "md" the columns are under each other. */
+@media (max-width: 767.98px) {
+    /* The top bar is mostly for searching */
+    .main-header .navbar-nav .nav-link { padding-left: .7rem; padding-right: .7rem; }
+    .main-header form { margin-left: .25rem !important; margin-right: .25rem; }
+    /* Phones zoom in on a field with smaller text */
+    .main-header .form-control-navbar, .due-picker .form-control, .due-picker .custom-select { font-size: 1rem; }
+
+    /* The buttons below the title */
+    .content-header .text-right { text-align: left !important; }
+    .content-header .text-right > * { margin-top: .5rem; }
+
+    /* The same space at the sides on every page */
+    .content-wrapper > .content { padding-left: 1rem; padding-right: 1rem; }
+    .content > .container-fluid { padding-left: 0; padding-right: 0; }
+    .content > [class*="col-md-"], .content > .row > .col-md-12 > [class*="col-md-"] { padding-left: 0; padding-right: 0; }
+
+    /* Easier to tap */
+    .note-notebook a { display: inline-block; padding: .3rem 0; }
+    .note-tags .badge { padding: .45em .7em; margin-bottom: .25rem; font-size: .85rem; }
+    .btn-tool.note-pin { padding: .5rem .75rem; margin: -.5rem -.75rem -.5rem 0 !important; }
+
+    .viewer-previous, .viewer-next { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+@media (max-width: 575.98px) {
+    /* The switch on its own line, then how often and Save */
+    .schedule-task .form-inline { display: flex !important; margin: 0 0 .5rem !important; }
+    .schedule-task .custom-switch { width: 100%; justify-content: flex-start; margin-bottom: .5rem; }
+    .schedule-task input[type=number] { width: 4.5rem !important; }
+    .schedule-task select { width: auto; flex: 1 1 5rem; min-width: 0; }
+}
+
+@media (max-width: 359.98px) {
+    .main-header .navbar-nav .nav-link { padding-left: .4rem; padding-right: .4rem; }
+    .schedule-task .form-inline .btn { margin-top: .5rem; }
+}
