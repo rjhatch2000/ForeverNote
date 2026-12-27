@@ -1,7 +1,6 @@
 ﻿using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Models.Notes;
 using ForeverNote.Services.Notes;
-using MassTransit.Initializers;
 
 namespace ForeverNote.Blazor.Services
 {

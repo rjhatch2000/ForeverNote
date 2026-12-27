@@ -1,7 +1,6 @@
 using ForeverNote.Core;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Users;
-using ForeverNote.Core.Queries.Users;
 using ForeverNote.Services.Common;
 using System;
 using System.Collections.Generic;

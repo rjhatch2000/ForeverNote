@@ -1,5 +1,4 @@
 using ForeverNote.API.Factories.Notebooks;
-using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,8 +12,6 @@ builder.Services.AddSwaggerGen();
 //BEGIN GN
 //add configuration
 builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
-
-builder.Services.AddMediator();
 
 builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
 {

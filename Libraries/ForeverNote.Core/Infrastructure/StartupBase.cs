@@ -6,7 +6,6 @@ using ForeverNote.Core.Infrastructure.Roslyn;
 using ForeverNote.Core.Infrastructure.TypeConverters;
 using ForeverNote.Core.Infrastructure.TypeSearch;
 using ForeverNote.Core.Infrastructure.Validators;
-using MassTransit;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;

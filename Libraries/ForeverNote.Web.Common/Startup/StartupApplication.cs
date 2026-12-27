@@ -4,8 +4,6 @@ using ForeverNote.Core.Data;
 using ForeverNote.Core.Infrastructure;
 using ForeverNote.Core.Infrastructure.Configuration;
 using ForeverNote.Services.Configuration;
-using ForeverNote.Services.Installation;
-using MassTransit.JobService;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -42,7 +40,6 @@ namespace ForeverNote.Web.Common.Services
             ////services.AddScoped<ISearchTermService, SearchTermService>();
 
             // Installation
-            _ = services.AddScoped<IInstallationService, InstallationService>();
 
             ////// Localization
             ////services.AddScoped<ILanguageService, LanguageService>();

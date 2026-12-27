@@ -14,11 +14,9 @@ using ForeverNote.Core.Infrastructure.Migrations;
 using ForeverNote.Services.Authentication;
 using ForeverNote.Services.Common;
 using ForeverNote.Services.Configuration;
-using ForeverNote.Services.Installation;
 using ForeverNote.Services.Localization;
 using ForeverNote.Services.Logging;
 using ForeverNote.Services.Media;
-using ForeverNote.Services.Messages;
 using ForeverNote.Services.Migrations;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
@@ -61,17 +59,14 @@ namespace ForeverNote.Web.Common.Startup
 
             // Common
             _ = services.AddScoped<IGenericAttributeService, GenericAttributeService>();
-            _ = services.AddScoped<ISearchTermService, SearchTermService>();
 
             // Installation
-            _ = services.AddScoped<IInstallationService, InstallationService>();
 
             // Localization
             _ = services.AddScoped<ILanguageService, LanguageService>();
             _ = services.AddScoped<ITranslationService, TranslationService>();
 
             // Logging
-            _ = services.AddScoped<IActivityKeywordsProvider, ActivityKeywordsProvider>();
             _ = services.AddScoped<ILogger, DefaultLogger>();
 
             ////// Marketing
@@ -79,7 +74,6 @@ namespace ForeverNote.Web.Common.Startup
 
             // Media
             //TODO: Need more in Services/Media
-            _ = services.AddScoped<IDownloadService, DownloadService>();
             ////services.AddScoped<IMimeMappingService, MimeMappingService>();
             _ = services.AddScoped<IPictureService, PictureService>();
 
@@ -93,17 +87,13 @@ namespace ForeverNote.Web.Common.Startup
 
             // Messages
             ////services.AddScoped<IEmailSender, EmailSender>();
-            _ = services.AddScoped<IInteractiveFormService, InteractiveFormService>();
             ////services.AddScoped<IMessageTokenProvider, MessageTokenProvider>();
-            _ = services.AddScoped<IQueuedEmailService, QueuedEmailService>();
-            _ = services.AddScoped<ITokenizer, Tokenizer>();
 
             // Notebooks
             _ = services.AddScoped<INotebookService, NotebookService>();
 
             // Notes
             _ = services.AddScoped<INoteService, NoteService>();
-            _ = services.AddScoped<INoteTagService, NoteTagService>();
             _ = services.AddScoped<INoteImageService, NoteImageService>();
             _ = services.AddScoped<ITrashService, TrashService>();
 
@@ -163,14 +153,6 @@ namespace ForeverNote.Web.Common.Startup
 
         private void RegisterInstallService(IServiceCollection serviceCollection)
         {
-            var databaseInstalled = DataSettingsManager.DatabaseIsInstalled();
-            if (!databaseInstalled)
-            {
-                //installation service
-                ////_ = serviceCollection.AddScoped<IInstallationLocalizedService, InstallationLocalizedService>();
-                _ = serviceCollection.AddScoped<IInstallationService, InstallationService>();
-            }
-
             _ = serviceCollection.AddScoped<IMigrationProcess, MigrationProcess>();
         }
 
@@ -185,8 +167,6 @@ namespace ForeverNote.Web.Common.Startup
                 (ISettings)Activator.CreateInstance(typeof(UserSettings)),
                 (ISettings)Activator.CreateInstance(typeof(CommonSettings)),
                 (ISettings)Activator.CreateInstance(typeof(SecuritySettings)),
-                (ISettings)Activator.CreateInstance(typeof(MessageTemplatesSettings)),
-                (ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 (ISettings)Activator.CreateInstance(typeof(MediaSettings)),
                 (ISettings)Activator.CreateInstance(typeof(StorageSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),

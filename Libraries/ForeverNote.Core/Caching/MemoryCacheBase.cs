@@ -1,4 +1,3 @@
-using ForeverNote.Core.Events;
 using ForeverNote.Core.Extensions;
 ////using MediatR;
 using Microsoft.Extensions.Caching.Memory;

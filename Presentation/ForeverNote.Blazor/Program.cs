@@ -2,7 +2,6 @@ using Blazored.LocalStorage;
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.Blazor.Services;
 using ForeverNote.Web.Common.Infrastructure;
-using MassTransit;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
@@ -24,8 +23,6 @@ builder.Host.UseDefaultServiceProvider((_, options) =>
 });
 
 builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
-
-builder.Services.AddMediator();
 
 builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
 {

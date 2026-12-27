@@ -2,7 +2,6 @@ using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.MVC.Factories;
 using ForeverNote.Services.Tasks;
 using ForeverNote.Web.Common.Infrastructure;
-using MassTransit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StartupBase = ForeverNote.Core.Infrastructure.StartupBase;
@@ -21,8 +20,6 @@ builder.Host.UseDefaultServiceProvider((_, options) =>
 });
 
 builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
-
-builder.Services.AddMediator();
 
 builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
 {
