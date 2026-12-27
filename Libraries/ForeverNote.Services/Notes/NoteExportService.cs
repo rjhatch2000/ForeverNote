@@ -208,13 +208,19 @@ namespace ForeverNote.Services.Notes
                 var recording = await _noteRecordingService.GetRecording(note.Id, info.Id);
                 if (recording == null)
                     continue; // Removed just now
+                await using var content = await _noteRecordingService.Open(recording);
+                if (content == null)
+                {
+                    html.Append($"<p class=\"info\">The recording {Encode(recording.Title)} is missing.</p>\n");
+                    continue;
+                }
 
                 recordingsFolder ??= GetFileName(Path.GetFileNameWithoutExtension(fileName), " recordings", names);
                 var recordingName = GetFileName(recording.Title, GetExtension(recording.MimeType), recordingNames, "Recording");
                 var entry = zip.CreateEntry($"{path}{recordingsFolder}/{recordingName}", CompressionLevel.NoCompression);
                 SetTime(entry, recording.CreatedOnUtc);
                 await using (var stream = await entry.OpenAsync(cancellationToken))
-                    await stream.WriteAsync(recording.Content, cancellationToken);
+                    await content.CopyToAsync(stream, cancellationToken);
 
                 data.Recordings.Add(new NoteExportData.RecordingData
                 {
@@ -234,6 +240,12 @@ namespace ForeverNote.Services.Notes
                 var file = await _noteFileService.GetFile(note.Id, info.Id);
                 if (file == null)
                     continue;
+                await using var content = await _noteFileService.Open(file);
+                if (content == null)
+                {
+                    html.Append($"<p class=\"info\">The file {Encode(file.Name)} is missing.</p>\n");
+                    continue;
+                }
 
                 filesFolder ??= GetFileName(Path.GetFileNameWithoutExtension(fileName), " files", names);
                 // Something strange after the last dot stays a part of the name, where it is cleaned
@@ -243,7 +255,7 @@ namespace ForeverNote.Services.Notes
                 var entry = zip.CreateEntry($"{path}{filesFolder}/{GetFileName(file.Name[..^extension.Length], extension, fileNames, "File")}", CompressionLevel.Fastest);
                 SetTime(entry, file.CreatedOnUtc);
                 await using (var stream = await entry.OpenAsync(cancellationToken))
-                    await stream.WriteAsync(file.Content, cancellationToken);
+                    await content.CopyToAsync(stream, cancellationToken);
 
                 data.Files.Add(new NoteExportData.FileData { File = entry.FullName, Name = file.Name, CreatedOnUtc = file.CreatedOnUtc });
                 html.Append($"<p>File: <a href=\"{GetUrl(entry.FullName[path.Length..])}\">{Encode(file.Name)}</a></p>\n");

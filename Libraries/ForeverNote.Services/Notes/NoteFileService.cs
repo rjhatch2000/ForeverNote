@@ -2,6 +2,7 @@ using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Services.Tasks;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -20,12 +21,14 @@ namespace ForeverNote.Services.Notes
         private readonly ICacheBase _cacheBase;
         private readonly IRepository<Note> _noteRepository;
         private readonly IRepository<NoteFile> _fileRepository;
+        private readonly ContentStore _contentStore;
 
-        public NoteFileService(ICacheBase cacheBase, IRepository<Note> noteRepository, IRepository<NoteFile> fileRepository)
+        public NoteFileService(ICacheBase cacheBase, IRepository<Note> noteRepository, IRepository<NoteFile> fileRepository, ContentStore contentStore)
         {
             _cacheBase = cacheBase;
             _noteRepository = noteRepository;
             _fileRepository = fileRepository;
+            _contentStore = contentStore;
         }
 
         public async Task<IList<NoteFile>> GetFiles(string noteId)
@@ -35,7 +38,12 @@ namespace ForeverNote.Services.Notes
 
         public async Task<NoteFile> GetFile(string noteId, string fileId)
         {
-            return await _fileRepository.Table.AsNoTracking().FirstOrDefaultAsync(x => x.Id == fileId && x.NoteId == noteId);
+            return (await GetInfo(_fileRepository.Table.Where(x => x.Id == fileId && x.NoteId == noteId))).FirstOrDefault();
+        }
+
+        public Task<Stream> Open(NoteFile file)
+        {
+            return _contentStore.Open(file.Id, () => _fileRepository.Table.Where(x => x.Id == file.Id).Select(x => x.Content).FirstOrDefaultAsync());
         }
 
         public async Task<IList<NoteFile>> Search(IEnumerable<string> noteIds, IEnumerable<string> terms)
@@ -61,19 +69,24 @@ namespace ForeverNote.Services.Notes
 
         public async Task AddFileToNewNote(Note note, byte[] content, string name, DateTime createdOnUtc)
         {
-            _ = await _fileRepository.InsertAsync(new NoteFile
+            var file = new NoteFile
             {
                 NoteId = note.Id,
                 Name = CleanName(name),
                 Size = content.Length,
-                Content = content,
                 CreatedOnUtc = createdOnUtc,
-            });
+            };
+            file.Content = await _contentStore.Add(file.Id, content);
+            _ = await _fileRepository.InsertAsync(file);
         }
 
         public async Task RemoveFile(Note note, string fileId)
         {
-            await _fileRepository.DeleteManyAsync(x => x.Id == fileId && x.NoteId == note.Id);
+            if (await GetFile(note.Id, fileId) == null)
+                return;
+
+            await _fileRepository.DeleteManyAsync(x => x.Id == fileId);
+            _contentStore.Delete([fileId]);
             await SetUpdated(note);
         }
 

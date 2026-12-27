@@ -32,14 +32,15 @@ namespace ForeverNote.MVC.Controllers
         {
             // Also of a note in the trash
             var recording = await _noteRecordingService.GetRecording(noteId, recordingId);
-            if (recording == null)
+            var content = recording == null ? null : await _noteRecordingService.Open(recording);
+            if (content == null)
                 return NotFound();
 
             // The browser has to ask every time, so it doesn't play recordings after signing out
             Response.Headers.CacheControl = "private, no-cache";
             Response.Headers.XContentTypeOptions = "nosniff";
             // In parts, that is how a browser jumps to another moment. Safari doesn't play it at all without that.
-            return File(recording.Content, recording.MimeType, lastModified: null,
+            return File(content, recording.MimeType, lastModified: null,
                 entityTag: new EntityTagHeaderValue($"\"{recording.Id}\""), enableRangeProcessing: true);
         }
 

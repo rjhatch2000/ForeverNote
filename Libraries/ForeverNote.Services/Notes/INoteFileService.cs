@@ -1,6 +1,7 @@
 using ForeverNote.Core.Domain.Notes;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Notes
@@ -16,9 +17,12 @@ namespace ForeverNote.Services.Notes
         Task<IList<NoteFile>> GetFiles(string noteId);
 
         /// <summary>
-        /// A file with its content, or null when the note doesn't have it
+        /// A file without its content, or null when the note doesn't have it
         /// </summary>
         Task<NoteFile> GetFile(string noteId, string fileId);
+
+        /// <returns>The content, or null when it is missing</returns>
+        Task<Stream> Open(NoteFile file);
 
         /// <summary>
         /// The files of these notes that have one of the words in their name, without their content

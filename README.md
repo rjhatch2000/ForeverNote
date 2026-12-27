@@ -50,6 +50,19 @@ it is back. To restore from it:
 .\scripts\Restore-Database.ps1 <file name> -Folder "E:\ForeverNote Backups"
 ```
 
+## Images, recordings and files
+
+They are in the folder `Presentation/ForeverNote.MVC/App_Data/Files`, not in the database. The Settings page can change that to
+another folder or to the database, and moves what is there already. Git ignores the folder, so **`git clean -x` deletes your
+files**. When you put a new version of the app in place of an old one, keep the whole `App_Data`.
+
+The database backups only have the list of these files. The second backup folder gets a copy of each file, in the folder
+`forevernote_files`. Set one: without it there is only one copy. What you delete goes to the folder `Deleted` in both places,
+and is really deleted when no backup from before that is left. That way restoring a backup brings back its files too.
+
+To bring everything to another computer, restore the database from the second backup folder as above, and start the app. If that
+folder has another path there, change it on the Scheduled Tasks page. The app copies the files that are missing from it.
+
 ## Export and import
 
 The Export All button on the Notes page downloads a ZIP file with a folder per notebook, a web page per note, and the

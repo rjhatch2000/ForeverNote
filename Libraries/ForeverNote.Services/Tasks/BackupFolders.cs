@@ -5,6 +5,7 @@ using ForeverNote.Services.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -24,10 +25,12 @@ namespace ForeverNote.Services.Tasks
 
         private static readonly SemaphoreSlim _copyLock = new(1, 1);
 
+        private readonly ContentStore _contentStore;
         private readonly ISettingService _settingService;
 
-        public BackupFolders(ISettingService settingService)
+        public BackupFolders(ContentStore contentStore, ISettingService settingService)
         {
+            _contentStore = contentStore;
             _settingService = settingService;
         }
 
@@ -53,46 +56,18 @@ namespace ForeverNote.Services.Tasks
         /// <returns>What is wrong with the folder, or null when it is saved</returns>
         public async Task<string> SetSecondFolder(string folder)
         {
-            // Copy as path in Windows puts quotes around it
-            folder = folder?.Trim().Trim('"').Trim();
-            if (string.IsNullOrEmpty(folder))
-            {
-                await _settingService.SaveSetting(new BackupSettings());
-                return null;
-            }
+            var (path, error) = await WritableFolder.Prepare(folder);
+            if (error != null)
+                return error;
+            if (WritableFolder.IsSame(path, _settingService.LoadSetting<FileStorageSettings>().Folder))
+                return "The files of your notes are in this folder. Choose another one, so there are two copies of them.";
 
-            if (!Path.IsPathFullyQualified(folder))
-                return "Enter the whole path of the folder, including the drive.";
-
-            try
-            {
-                folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-                if (IsInside(folder, CommonPath.BaseDirectory))
-                    return "Choose a folder outside of the app.";
-
-                _ = Directory.CreateDirectory(folder);
-                var testFile = Path.Combine(folder, $"ForeverNote-{Guid.NewGuid()}.tmp");
-                await using (new FileStream(testFile, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.DeleteOnClose))
-                {
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            {
-                return $"The app can't write in this folder. {exception.Message}";
-            }
-
-            await _settingService.SaveSetting(new BackupSettings { SecondFolder = folder });
+            await _settingService.SaveSetting(new BackupSettings { SecondFolder = path });
             return null;
         }
 
-        private static bool IsInside(string folder, string parent)
-        {
-            var path = Path.GetRelativePath(parent, folder);
-            return path == "." || !Path.IsPathRooted(path) && path != ".." && !path.StartsWith(".." + Path.DirectorySeparatorChar);
-        }
-
         /// <summary>
-        /// Copies the backups that the second folder doesn't have yet, and keeps the newest 30 there
+        /// Copies the backups and the files of the notes that the second folder doesn't have yet, and keeps the newest 30 backups there
         /// </summary>
         public async Task CopyToSecondFolder()
         {
@@ -120,6 +95,8 @@ namespace ForeverNote.Services.Tasks
                 }
 
                 DeleteOld(folder);
+
+                await _contentStore.CopyToSecondFolder(folder, GetOldestBackupTimeUtc(folder));
             }
             finally
             {
@@ -127,13 +104,16 @@ namespace ForeverNote.Services.Tasks
             }
         }
 
-        private static async Task Copy(string file, string copy)
+        /// <summary>
+        /// Copies a file, and checks that the copy is the same
+        /// </summary>
+        internal static async Task Copy(string file, string copy)
         {
             var partialCopy = copy + PARTIAL;
             try
             {
-                await using (var input = File.OpenRead(file))
-                await using (var output = new FileStream(partialCopy, FileMode.CreateNew))
+                await using (var input = OpenRead(file))
+                await using (var output = new FileStream(partialCopy, FileMode.Create))
                 {
                     await input.CopyToAsync(output);
                     // Really on the drive, not only in the memory of the computer
@@ -141,7 +121,7 @@ namespace ForeverNote.Services.Tasks
                 }
 
                 if (await GetHash(file) != await GetHash(partialCopy))
-                    throw new IOException($"The copy of {Path.GetFileName(file)} in the second backup folder is not the same as the backup.");
+                    throw new IOException($"The copy of {Path.GetFileName(file)} in {Path.GetDirectoryName(copy)} is not the same as the original.");
 
                 File.Move(partialCopy, copy, overwrite: true);
             }
@@ -159,9 +139,12 @@ namespace ForeverNote.Services.Tasks
             }
         }
 
+        // Someone can remove or play it at the same time
+        private static FileStream OpenRead(string file) => new(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
         private static async Task<string> GetHash(string file)
         {
-            await using var stream = File.OpenRead(file);
+            await using var stream = OpenRead(file);
             return Convert.ToHexString(await SHA256.HashDataAsync(stream));
         }
 
@@ -174,6 +157,23 @@ namespace ForeverNote.Services.Tasks
                 oldBackup.Delete();
         }
 
+        /// <summary>
+        /// When the oldest backup in this folder was made, or null when there is none
+        /// </summary>
+        public static DateTime? GetOldestBackupTimeUtc(string folder)
+        {
+            var name = GetBackups(folder).LastOrDefault()?.Name;
+            if (name == null)
+                return null;
+            var time = Path.GetFileNameWithoutExtension(name)[^"yyyy-MM-dd_HHmmss".Length..];
+            return DateTime.TryParseExact(time, "yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out var result)
+                ? result
+                : null;
+        }
+
+        public static string DatabaseName =>
+            (string)new DbConnectionStringBuilder { ConnectionString = DataSettingsManager.LoadSettings().ConnectionString }["Database"];
+
         // Only backups of this database, the newest first
         private static List<FileInfo> GetBackups(string folder, string extension = "")
         {
@@ -181,8 +181,7 @@ namespace ForeverNote.Services.Tasks
             if (!directory.Exists)
                 return [];
 
-            var connection = new DbConnectionStringBuilder { ConnectionString = DataSettingsManager.LoadSettings().ConnectionString };
-            var name = new Regex($@"^{Regex.Escape((string)connection["Database"])}_\d{{4}}-\d{{2}}-\d{{2}}_\d{{6}}\.dump{Regex.Escape(extension)}$");
+            var name = new Regex($@"^{Regex.Escape(DatabaseName)}_\d{{4}}-\d{{2}}-\d{{2}}_\d{{6}}\.dump{Regex.Escape(extension)}$");
             return directory.GetFiles()
                 .Where(x => name.IsMatch(x.Name))
                 .OrderByDescending(x => x.Name, StringComparer.Ordinal)

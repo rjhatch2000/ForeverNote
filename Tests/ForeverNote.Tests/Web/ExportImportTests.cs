@@ -58,9 +58,11 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         Assert.Contains("Import finished", await Import(export));
         Assert.Equal("<p>text</p>", await app.GetNote<string>(id, "body"));
         Assert.Equal(1, await app.GetNote<int>(id, "jsonb_array_length(note_pictures)"));
-        Assert.Equal(recording, await app.Database.Get<byte[]>("select content from note_recordings where note_id = $1 and title = 'Call: 14:05' and duration_seconds = 65", id));
-        Assert.Equal("a: b.c d?=06, bill.pdf=010203, bill.pdf=0405", await app.Database.Get<string>(
-            "select string_agg(name || '=' || encode(content, 'hex'), ', ' order by name, content) from note_files where note_id = $1 and size = length(content)", id));
+        var recordingId = await app.Database.Get<string>("select id from note_recordings where note_id = $1 and title = 'Call: 14:05' and duration_seconds = 65", id);
+        Assert.Equal(recording, await File.ReadAllBytesAsync(Path.Combine(app.GetFilesFolder(), recordingId!), TestContext.Current.CancellationToken));
+        var files = (await app.Database.Get<string>("select string_agg(name || '=' || id, '|' order by name, size desc) from note_files where note_id = $1", id))!
+            .Split('|').Select(x => x.Split('=')).Select(x => $"{x[0]}={Convert.ToHexString(File.ReadAllBytes(Path.Combine(app.GetFilesFolder(), x[1])))}");
+        Assert.Equal("a: b.c d?=06, bill.pdf=010203, bill.pdf=0405", string.Join(", ", files));
         Assert.Equal(child, await app.GetNote<string>(id, "notebook_id"));
         Assert.Equal(parent, await app.GetNotebook<string>(child, "parent_notebook_id"));
         Assert.Equal("About work", await app.GetNotebook<string>(parent, "description"));

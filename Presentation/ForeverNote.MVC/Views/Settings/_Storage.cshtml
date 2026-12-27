@@ -1,0 +1,66 @@
+@using ForeverNote.Services.Tasks
+@model ContentStatus
+
+@{
+    string GetSize(long bytes) => bytes < 1_000_000 ? $"{Math.Ceiling(bytes / 1000d):0} KB"
+        : bytes < 1_000_000_000 ? $"{bytes / 1_000_000d:0.0} MB"
+        : $"{bytes / 1_000_000_000d:0.0} GB";
+    string Count(int count) => count == 1 ? "1 file" : $"{count} files";
+    var error = (string)TempData["StorageError"];
+    var folder = (string)TempData["StorageFolder"] ?? Model.Folder;
+}
+
+<div id="storage" class="card">
+    <div class="card-body">
+        <h5>Storage of Files</h5>
+        <p>Where the images, recordings and files of your notes are.</p>
+        @if (TempData["StorageMessage"] is string message)
+        {
+            <div class="alert alert-success" role="status">@message</div>
+        }
+        @if (error != null)
+        {
+            <div class="alert alert-danger text-break" role="alert">@error</div>
+        }
+        <form method="post" asp-action="SaveStorage">
+            <div class="custom-control custom-radio">
+                <input type="radio" class="custom-control-input" id="storage-folder" name="inDatabase" value="false" checked="@(!Model.InDatabase)" />
+                <label class="custom-control-label" for="storage-folder">In a folder</label>
+                <small class="d-block text-muted">Backups stay small. Each file is copied once to the second backup folder.</small>
+            </div>
+            <div class="custom-control custom-radio mt-2">
+                <input type="radio" class="custom-control-input" id="storage-database" name="inDatabase" value="true" checked="@Model.InDatabase" />
+                <label class="custom-control-label" for="storage-database">In the database</label>
+                <small class="d-block text-muted">One backup file has everything, but each of the 30 backups has all of your files.</small>
+            </div>
+            <div class="form-group mt-3">
+                <label for="storage-path">Folder</label>
+                <input type="text" id="storage-path" name="folder" class="form-control" value="@folder" placeholder="@ContentStore.DefaultFolder" autocomplete="off" spellcheck="false" />
+                <small class="d-block text-muted">Leave it empty for the folder in the app. @if (Model.FreeBytes is { } free) { <text>There is @GetSize(free) free on its drive.</text> }</small>
+            </div>
+            <button type="submit" class="btn btn-success">Save</button>
+        </form>
+        <p class="mt-3 mb-0 storage-status">
+            Now @Count(Model.InFolderCount) (@GetSize(Model.InFolderBytes)) in a folder, and @Count(Model.InDatabaseCount) (@GetSize(Model.InDatabaseBytes)) in the database.
+        </p>
+        @if (Model.ToMoveCount > 0)
+        {
+            <form class="mt-2" method="post" asp-action="MoveStorage" onsubmit="var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Moving...'">
+                <button type="submit" class="btn btn-primary">Move @Count(Model.ToMoveCount) to @(Model.InDatabase ? "the database" : "the folder")</button>
+                <small class="text-muted ml-2">You can use them where they are, too.</small>
+            </form>
+        }
+        @if (Model.IsFolderAway)
+        {
+            <div class="alert alert-warning mt-3 mb-0 text-break">The folder @Model.Folder can't be found. Is its drive connected? Until then new files go to the database.</div>
+        }
+        @if (Model.MissingCount > 0)
+        {
+            <div class="alert alert-danger mt-3 mb-0">@Count(Model.MissingCount) can't be found. If the second backup folder has a copy, "Copy backups to the second folder" on the <a asp-controller="ScheduleTasks" asp-action="Index">Scheduled Tasks</a> page brings it back.</div>
+        }
+        @if (!Model.InDatabase && !(bool)ViewData["HasSecondFolder"]!)
+        {
+            <div class="alert alert-warning mt-3 mb-0">There is only one copy of these files, because the backups in the app don't have them. Set a <a href="/scheduletasks#second-folder">second backup folder</a> to have another copy.</div>
+        }
+    </div>
+</div>

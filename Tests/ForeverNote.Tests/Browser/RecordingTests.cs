@@ -87,7 +87,7 @@ public class RecordingTests(App app, Infrastructure.Browser browser)
         await Expect(page.Locate(".note-recording")).ToHaveCountAsync(1);
         await Expect(page.Locate(".recording-error")).ToBeEmptyAsync();
         Assert.Equal(await File.ReadAllBytesAsync(await download.PathAsync(), TestContext.Current.CancellationToken),
-            await app.Database.Get<byte[]>("select content from note_recordings where note_id = $1", id));
+            await File.ReadAllBytesAsync(Path.Combine(app.GetFilesFolder(), (await app.Database.Get<string>("select id from note_recordings where note_id = $1", id))!), TestContext.Current.CancellationToken));
     }
 
     [Fact]

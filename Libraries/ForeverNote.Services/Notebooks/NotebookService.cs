@@ -1,4 +1,5 @@
 using ForeverNote.Core;
+using ForeverNote.Services.Tasks;
 using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
@@ -28,6 +29,7 @@ namespace ForeverNote.Services.Notebooks
         private readonly IRepository<Notebook> _notebookRepository;
         private readonly IRepository<Note> _noteRepository;
         private readonly IRepository<Picture> _pictureRepository;
+        private readonly ContentStore _contentStore;
         private readonly IServiceProvider _serviceProvider;
 
         #endregion
@@ -41,11 +43,13 @@ namespace ForeverNote.Services.Notebooks
         /// <param name="notebookRepository">Notebook repository</param>
         /// <param name="noteRepository">Note repository</param>
         /// <param name="pictureRepository">Picture repository</param>
+        /// <param name="contentStore">Content of the pictures</param>
         public NotebookService(
             ICacheBase cacheBase,
             IRepository<Notebook> notebookRepository,
             IRepository<Note> noteRepository,
             IRepository<Picture> pictureRepository,
+            ContentStore contentStore,
             IServiceProvider serviceProvider
         )
         {
@@ -53,6 +57,7 @@ namespace ForeverNote.Services.Notebooks
             _notebookRepository = notebookRepository;
             _noteRepository = noteRepository;
             _pictureRepository = pictureRepository;
+            _contentStore = contentStore;
             _serviceProvider = serviceProvider;
         }
 
@@ -543,7 +548,10 @@ namespace ForeverNote.Services.Notebooks
 
             var pictureIds = notebooks.Append(notebook).Select(x => x.PictureId).Where(x => !string.IsNullOrEmpty(x)).ToList();
             if (pictureIds.Count > 0)
+            {
                 await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
+                _contentStore.Delete(pictureIds);
+            }
 
             //clear cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);

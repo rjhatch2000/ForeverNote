@@ -1,6 +1,7 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Notebooks;
+using ForeverNote.Services.Tasks;
 using SkiaSharp;
 using System;
 using System.Threading.Tasks;
@@ -16,11 +17,13 @@ namespace ForeverNote.Services.Notebooks
 
         private readonly INotebookService _notebookService;
         private readonly IRepository<Picture> _pictureRepository;
+        private readonly ContentStore _contentStore;
 
-        public NotebookPictureService(INotebookService notebookService, IRepository<Picture> pictureRepository)
+        public NotebookPictureService(INotebookService notebookService, IRepository<Picture> pictureRepository, ContentStore contentStore)
         {
             _notebookService = notebookService;
             _pictureRepository = pictureRepository;
+            _contentStore = contentStore;
         }
 
         public async Task<bool> SetPicture(Notebook notebook, byte[] content)
@@ -29,12 +32,13 @@ namespace ForeverNote.Services.Notebooks
             if (small == null)
                 return false;
 
-            var picture = await _pictureRepository.InsertAsync(new Picture
+            var picture = new Picture
             {
-                PictureBinary = small,
                 MimeType = mimeType,
                 ObjectId = notebook.Id,
-            });
+            };
+            picture.PictureBinary = await _contentStore.Add(picture.Id, small);
+            _ = await _pictureRepository.InsertAsync(picture);
             await ChangePicture(notebook, picture.Id);
 
             return true;
@@ -42,7 +46,10 @@ namespace ForeverNote.Services.Notebooks
 
         public async Task<Picture> GetPicture(Notebook notebook)
         {
-            return string.IsNullOrEmpty(notebook.PictureId) ? null : await _pictureRepository.GetByIdAsync(notebook.PictureId);
+            var picture = string.IsNullOrEmpty(notebook.PictureId) ? null : await _pictureRepository.GetByIdAsync(notebook.PictureId);
+            if (picture != null)
+                picture.PictureBinary = await _contentStore.Read(picture.Id, picture.PictureBinary);
+            return picture;
         }
 
         public async Task RemovePicture(Notebook notebook)
@@ -58,7 +65,10 @@ namespace ForeverNote.Services.Notebooks
             await _notebookService.UpdateNotebook(notebook);
 
             if (!string.IsNullOrEmpty(oldId))
+            {
                 await _pictureRepository.DeleteManyAsync(x => x.Id == oldId);
+                _contentStore.Delete([oldId]);
+            }
         }
 
         /// <summary>

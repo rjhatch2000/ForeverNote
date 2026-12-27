@@ -2,9 +2,11 @@ using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Services.Tasks;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -19,16 +21,19 @@ namespace ForeverNote.Services.Notes
         private readonly ICacheBase _cacheBase;
         private readonly IRepository<Note> _noteRepository;
         private readonly IRepository<NoteRecording> _recordingRepository;
+        private readonly ContentStore _contentStore;
 
         public NoteRecordingService(
             ICacheBase cacheBase,
             IRepository<Note> noteRepository,
-            IRepository<NoteRecording> recordingRepository
+            IRepository<NoteRecording> recordingRepository,
+            ContentStore contentStore
         )
         {
             _cacheBase = cacheBase;
             _noteRepository = noteRepository;
             _recordingRepository = recordingRepository;
+            _contentStore = contentStore;
         }
 
         public async Task<IList<NoteRecording>> GetRecordings(string noteId)
@@ -61,7 +66,12 @@ namespace ForeverNote.Services.Notes
 
         public async Task<NoteRecording> GetRecording(string noteId, string recordingId)
         {
-            return await _recordingRepository.Table.AsNoTracking().FirstOrDefaultAsync(x => x.Id == recordingId && x.NoteId == noteId);
+            return (await GetInfo(_recordingRepository.Table.Where(x => x.Id == recordingId && x.NoteId == noteId))).FirstOrDefault();
+        }
+
+        public Task<Stream> Open(NoteRecording recording)
+        {
+            return _contentStore.Open(recording.Id, () => _recordingRepository.Table.Where(x => x.Id == recording.Id).Select(x => x.Content).FirstOrDefaultAsync());
         }
 
         public async Task<bool> AddRecording(Note note, byte[] content, string title, int durationSeconds)
@@ -79,15 +89,16 @@ namespace ForeverNote.Services.Notes
             if (mimeType == null)
                 return false;
 
-            _ = await _recordingRepository.InsertAsync(new NoteRecording
+            var recording = new NoteRecording
             {
                 NoteId = note.Id,
                 Title = CleanTitle(title),
                 MimeType = mimeType,
                 DurationSeconds = Math.Max(durationSeconds, 0),
-                Content = content,
                 CreatedOnUtc = createdOnUtc,
-            });
+            };
+            recording.Content = await _contentStore.Add(recording.Id, content);
+            _ = await _recordingRepository.InsertAsync(recording);
             return true;
         }
 
@@ -103,7 +114,11 @@ namespace ForeverNote.Services.Notes
 
         public async Task RemoveRecording(Note note, string recordingId)
         {
-            await _recordingRepository.DeleteManyAsync(x => x.Id == recordingId && x.NoteId == note.Id);
+            if (await GetRecording(note.Id, recordingId) == null)
+                return;
+
+            await _recordingRepository.DeleteManyAsync(x => x.Id == recordingId);
+            _contentStore.Delete([recordingId]);
             await SetUpdated(note);
         }
 

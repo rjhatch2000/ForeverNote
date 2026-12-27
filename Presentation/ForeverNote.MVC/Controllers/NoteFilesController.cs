@@ -33,7 +33,8 @@ namespace ForeverNote.MVC.Controllers
         {
             // Also of a note in the trash
             var file = await _noteFileService.GetFile(noteId, fileId);
-            if (file == null)
+            var content = file == null ? null : await _noteFileService.Open(file);
+            if (content == null)
                 return NotFound();
 
             var mimeType = open ? NoteFileType.GetMimeType(file.Name) : NoteFileType.DOWNLOAD;
@@ -44,7 +45,7 @@ namespace ForeverNote.MVC.Controllers
             Response.Headers.CacheControl = "private, no-cache";
             Response.Headers.XContentTypeOptions = "nosniff";
             // In parts, that is how a browser jumps to another moment
-            return File(file.Content, mimeType, lastModified: null, entityTag: new EntityTagHeaderValue($"\"{file.Id}\""), enableRangeProcessing: true);
+            return File(content, mimeType, lastModified: null, entityTag: new EntityTagHeaderValue($"\"{file.Id}\""), enableRangeProcessing: true);
         }
 
         [HttpPost("")]

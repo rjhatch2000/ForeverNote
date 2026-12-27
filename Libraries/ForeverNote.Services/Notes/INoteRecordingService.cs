@@ -1,6 +1,7 @@
 using ForeverNote.Core.Domain.Notes;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Notes
@@ -16,9 +17,12 @@ namespace ForeverNote.Services.Notes
         Task<IList<NoteRecording>> GetRecordings(string noteId);
 
         /// <summary>
-        /// A recording with its content, or null when the note doesn't have it
+        /// A recording without its content, or null when the note doesn't have it
         /// </summary>
         Task<NoteRecording> GetRecording(string noteId, string recordingId);
+
+        /// <returns>The content, or null when it is missing</returns>
+        Task<Stream> Open(NoteRecording recording);
 
         /// <summary>
         /// The recordings of these notes that have one of the words in their title, without their content

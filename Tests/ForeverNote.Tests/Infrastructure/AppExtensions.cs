@@ -76,6 +76,9 @@ public static class AppExtensions
         return (await app.Database.Get<string>("select id from note_files where note_id = $1 order by created_on_utc desc limit 1", noteId))!;
     }
 
+    /// <summary>The folder that the files of the notes are in, if the settings don't say something else</summary>
+    public static string GetFilesFolder(this App app) => Path.Combine(app.Folder, "App_Data", "Files");
+
     /// <summary>A WAV file with a tone, which every browser can play</summary>
     public static byte[] CreateSound(int seconds = 2)
     {

@@ -1,6 +1,7 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Services.Tasks;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,16 +13,19 @@ namespace ForeverNote.Services.Notes
         private readonly INoteService _noteService;
         private readonly IRepository<Note> _noteRepository;
         private readonly IRepository<Picture> _pictureRepository;
+        private readonly ContentStore _contentStore;
 
         public NoteImageService(
             INoteService noteService,
             IRepository<Note> noteRepository,
-            IRepository<Picture> pictureRepository
+            IRepository<Picture> pictureRepository,
+            ContentStore contentStore
         )
         {
             _noteService = noteService;
             _noteRepository = noteRepository;
             _pictureRepository = pictureRepository;
+            _contentStore = contentStore;
         }
 
         public async Task<bool> AddImage(Note note, byte[] content, string fileName)
@@ -53,14 +57,15 @@ namespace ForeverNote.Services.Notes
             if (mimeType == null)
                 return null;
 
-            var picture = await _pictureRepository.InsertAsync(new Picture
+            var picture = new Picture
             {
-                PictureBinary = content,
                 MimeType = mimeType,
                 TitleAttribute = title,
                 AltAttribute = description,
                 ObjectId = noteId,
-            });
+            };
+            picture.PictureBinary = await _contentStore.Add(picture.Id, content);
+            _ = await _pictureRepository.InsertAsync(picture);
             return new NotePicture
             {
                 NoteId = noteId,
@@ -73,9 +78,12 @@ namespace ForeverNote.Services.Notes
 
         public async Task<Picture> GetImage(Note note, string pictureId)
         {
-            return note.NotePictures.Any(x => x.PictureId == pictureId)
+            var picture = note.NotePictures.Any(x => x.PictureId == pictureId)
                 ? await _pictureRepository.GetByIdAsync(pictureId)
                 : null;
+            if (picture != null)
+                picture.PictureBinary = await _contentStore.Read(picture.Id, picture.PictureBinary);
+            return picture;
         }
 
         public async Task<bool> UpdateImage(Note note, string pictureId, string title, string description)
@@ -108,6 +116,7 @@ namespace ForeverNote.Services.Notes
             await SetUpdated(note);
             await _noteService.DeleteNotePicture(notePicture, note.Id);
             await _pictureRepository.DeleteManyAsync(x => x.Id == pictureId);
+            _contentStore.Delete([pictureId]);
         }
 
         private Task SetUpdated(Note note)

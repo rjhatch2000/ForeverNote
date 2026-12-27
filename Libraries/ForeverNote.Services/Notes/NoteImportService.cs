@@ -3,6 +3,7 @@ using ForeverNote.Core.Data;
 using ForeverNote.Core.Data.Postgres;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Services.Tasks;
 using ForeverNote.Services.Notebooks;
 using System;
 using System.Collections.Generic;
@@ -39,6 +40,7 @@ namespace ForeverNote.Services.Notes
         private readonly INoteImageService _noteImageService;
         private readonly INoteRecordingService _noteRecordingService;
         private readonly INoteFileService _noteFileService;
+        private readonly ContentStore _contentStore;
 
         public NoteImportService(
             ForeverNoteDbContext context,
@@ -49,7 +51,8 @@ namespace ForeverNote.Services.Notes
             INoteService noteService,
             INoteImageService noteImageService,
             INoteRecordingService noteRecordingService,
-            INoteFileService noteFileService
+            INoteFileService noteFileService,
+            ContentStore contentStore
         )
         {
             _context = context;
@@ -61,11 +64,13 @@ namespace ForeverNote.Services.Notes
             _noteImageService = noteImageService;
             _noteRecordingService = noteRecordingService;
             _noteFileService = noteFileService;
+            _contentStore = contentStore;
         }
 
         public async Task<NoteImportResult> Import(Stream input, CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);
+            var isUndone = true;
             try
             {
                 await using var zip = await OpenZip(input, cancellationToken);
@@ -77,6 +82,8 @@ namespace ForeverNote.Services.Notes
                 await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
                 var notebookIds = await ImportNotebooks(data, files, result, cancellationToken);
                 await ImportNotes(data, files, notebookIds, result, cancellationToken);
+                // When this fails it isn't sure what is in the database
+                isUndone = false;
                 await transaction.CommitAsync(cancellationToken);
 
                 return result;
@@ -87,6 +94,8 @@ namespace ForeverNote.Services.Notes
             }
             finally
             {
+                if (isUndone)
+                    _contentStore.UndoAdded();
                 // It can have things that were undone, or lack things that others couldn't see yet
                 await _cacheBase.Clear();
                 _ = _lock.Release();

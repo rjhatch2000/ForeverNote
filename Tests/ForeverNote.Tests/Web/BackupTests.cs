@@ -145,9 +145,13 @@ public class BackupTests(OwnAppWithTasks app) : IClassFixture<OwnAppWithTasks>, 
         var title = NewName();
         var id = await app.AddNote(title, "in the backup");
         _ = await app.Client.PostFile($"/notes/images/{id}", "file", CreateImage(30, 20), "a.png");
+        var file = $"/notes/files/{id}/{await app.AddFile(id, "a.pdf", [7, 8, 9])}";
         await Run(BACKUP);
         var backup = GetNames(Folder)[^1];
         _ = await app.SaveNote(id, title, "<p>changed later</p>");
+        // Only the backup knows them now
+        _ = await app.TrashNote(id);
+        _ = await app.Client.Post("/trash/DeleteForever", new() { ["noteId"] = id });
         var later = await app.AddNote(NewName());
 
         await app.Stop();
@@ -170,6 +174,87 @@ public class BackupTests(OwnAppWithTasks app) : IClassFixture<OwnAppWithTasks>, 
         var image = Regex.Match(await app.Client.GetPage($"/notes/note/{id}"), $"/notes/images/{id}/\\w+").Value;
         using var response = await app.Client.Get(image);
         Assert.Equal(CreateImage(30, 20), await response.Content.ReadAsByteArrayAsync());
+        using var fileResponse = await app.Client.Get(file);
+        Assert.Equal([7, 8, 9], await fileResponse.Content.ReadAsByteArrayAsync());
+        await Run(BACKUP);
+        Assert.True(File.Exists(Path.Combine(app.GetFilesFolder(), file.Split('/').Last())));
+    }
+
+    [Fact]
+    public async Task Files_are_copied_once_and_come_back_from_the_copy()
+    {
+        var id = await app.AddNote(NewName());
+        var file = await app.AddFile(id, "a.pdf", [1, 2, 3]);
+        var removed = await app.AddFile(id, "b.pdf", [4, 5, 6]);
+        _ = await app.Client.Post($"/notes/files/{id}/{removed}/remove", []);
+        _ = await SetSecondFolder(_secondFolder);
+        var copies = Path.Combine(_secondFolder, app.Database.Name + "_files");
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(copies, file)));
+        // A backup of just before that can have it
+        Assert.Equal([4, 5, 6], File.ReadAllBytes(Path.Combine(copies, "Deleted", removed)));
+
+        // Not again
+        var time = new DateTime(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(Path.Combine(copies, file), time);
+        await Run(COPY);
+        Assert.Equal(time, File.GetLastWriteTimeUtc(Path.Combine(copies, file)));
+
+        // Another computer, with only the second folder
+        Directory.Delete(app.GetFilesFolder(), recursive: true);
+        using (var response = await app.Client.Get($"/notes/files/{id}/{file}"))
+            Assert.Equal([1, 2, 3], await response.Content.ReadAsByteArrayAsync());
+        await Run(COPY);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(app.GetFilesFolder(), file)));
+
+        // A damaged one doesn't replace the good one
+        await File.WriteAllTextAsync(Path.Combine(app.GetFilesFolder(), file), "damaged", TestContext.Current.CancellationToken);
+        await Run(COPY);
+        Assert.Contains("damaged", await GetError(COPY));
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(copies, file)));
+        File.Copy(Path.Combine(copies, file), Path.Combine(app.GetFilesFolder(), file), overwrite: true);
+        await Run(COPY);
+        Assert.True(string.IsNullOrEmpty(await GetError(COPY)));
+    }
+
+    [Fact]
+    public async Task Deleted_files_stay_for_as_long_as_a_backup_needs_them()
+    {
+        var id = await app.AddNote(NewName());
+        var needed = await app.AddFile(id, "needed.pdf", [1]);
+        var expired = await app.AddFile(id, "expired.pdf", [2]);
+        var kept = await app.AddFile(id, "kept.pdf", [3]);
+        foreach (var x in new[] { needed, expired })
+            _ = await app.Client.Post($"/notes/files/{id}/{x}/remove", []);
+        _ = await SetSecondFolder(_secondFolder);
+        await Run(BACKUP);
+
+        var folders = new[] { app.GetFilesFolder(), Path.Combine(_secondFolder, app.Database.Name + "_files") };
+        var oldest = DateTime.UtcNow.AddDays(-10);
+        foreach (var backups in new[] { Folder, _secondFolder })
+            await File.WriteAllTextAsync(Path.Combine(backups, $"{app.Database.Name}_{oldest.ToLocalTime():yyyy-MM-dd_HHmmss}.dump"), "old", TestContext.Current.CancellationToken);
+        // Without a row, from when the app stopped halfway
+        var orphan = new string('a', 24);
+        foreach (var folder in folders)
+        {
+            File.SetLastWriteTimeUtc(Path.Combine(folder, "Deleted", needed), oldest.AddDays(1));
+            File.SetLastWriteTimeUtc(Path.Combine(folder, "Deleted", expired), oldest.AddDays(-2));
+            File.SetLastWriteTimeUtc(Path.Combine(folder, kept), oldest.AddDays(-5));
+            await File.WriteAllTextAsync(Path.Combine(folder, orphan), "orphan", TestContext.Current.CancellationToken);
+            File.SetLastWriteTimeUtc(Path.Combine(folder, orphan), oldest);
+            await File.WriteAllTextAsync(Path.Combine(folder, "holiday.jpg"), "photo", TestContext.Current.CancellationToken);
+        }
+
+        await Run(BACKUP);
+
+        foreach (var folder in folders)
+        {
+            Assert.True(File.Exists(Path.Combine(folder, "Deleted", needed)));
+            Assert.False(File.Exists(Path.Combine(folder, "Deleted", expired)));
+            Assert.True(File.Exists(Path.Combine(folder, kept)));
+            Assert.True(File.Exists(Path.Combine(folder, "Deleted", orphan)));
+            Assert.True(File.Exists(Path.Combine(folder, "holiday.jpg")));
+            File.Delete(Path.Combine(folder, "holiday.jpg"));
+        }
     }
 
     private static async Task<string> RunScript(string script, params string[] arguments)

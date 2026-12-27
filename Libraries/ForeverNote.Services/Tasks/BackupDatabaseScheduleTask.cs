@@ -20,11 +20,13 @@ namespace ForeverNote.Services.Tasks
 
         private readonly string _container;
         private readonly BackupFolders _backupFolders;
+        private readonly ContentStore _contentStore;
         private readonly ILogger<BackupDatabaseScheduleTask> _logger;
 
-        public BackupDatabaseScheduleTask(IConfiguration configuration, BackupFolders backupFolders, ILogger<BackupDatabaseScheduleTask> logger)
+        public BackupDatabaseScheduleTask(IConfiguration configuration, BackupFolders backupFolders, ContentStore contentStore, ILogger<BackupDatabaseScheduleTask> logger)
         {
             _backupFolders = backupFolders;
+            _contentStore = contentStore;
             _logger = logger;
             _container = configuration["Backup:Container"] ?? "forevernote-postgres";
         }
@@ -58,6 +60,15 @@ namespace ForeverNote.Services.Tasks
             }
 
             BackupFolders.DeleteOld(folder);
+
+            try
+            {
+                await _contentStore.Tidy(BackupFolders.GetOldestBackupTimeUtc(folder));
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "Could not clean up the files of the notes");
+            }
 
             try
             {

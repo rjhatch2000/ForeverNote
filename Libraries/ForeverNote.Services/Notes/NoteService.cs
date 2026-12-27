@@ -6,6 +6,8 @@ using ForeverNote.Core.Domain;
 using ForeverNote.Core.Domain.Catalog;
 using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Services.Tasks;
+using Microsoft.EntityFrameworkCore;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Notebooks;
 using System;
@@ -74,6 +76,7 @@ namespace ForeverNote.Services.Notes
         private readonly IRepository<Picture> _pictureRepository;
         private readonly IRepository<NoteRecording> _recordingRepository;
         private readonly IRepository<NoteFile> _fileRepository;
+        private readonly ContentStore _contentStore;
 
         ////private readonly IRepository<NoteTag> _noteTagRepository;
         ////private readonly IRepository<User> _userRepository;
@@ -96,7 +99,8 @@ namespace ForeverNote.Services.Notes
             INotebookService notebookService,
             IRepository<Picture> pictureRepository,
             IRepository<NoteRecording> recordingRepository,
-            IRepository<NoteFile> fileRepository
+            IRepository<NoteFile> fileRepository,
+            ContentStore contentStore
             ////IRepository<User> userRepository,
             ////IRepository<UserTagNote> userTagNoteRepository,
             ////IRepository<NoteTag> noteTagRepository,
@@ -111,6 +115,7 @@ namespace ForeverNote.Services.Notes
             _pictureRepository = pictureRepository;
             _recordingRepository = recordingRepository;
             _fileRepository = fileRepository;
+            _contentStore = contentStore;
             ////_userRepository = userRepository;
             ////_userTagNoteRepository = userTagNoteRepository;
             ////_noteTagRepository = noteTagRepository;
@@ -166,8 +171,12 @@ namespace ForeverNote.Services.Notes
             //and its images, recordings and files
             if (pictureIds?.Count > 0)
                 await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
+            var contentIds = pictureIds ?? new();
+            contentIds.AddRange(await _recordingRepository.Table.Where(x => x.NoteId == note.Id).Select(x => x.Id).ToListAsync());
+            contentIds.AddRange(await _fileRepository.Table.Where(x => x.NoteId == note.Id).Select(x => x.Id).ToListAsync());
             await _recordingRepository.DeleteManyAsync(x => x.NoteId == note.Id);
             await _fileRepository.DeleteManyAsync(x => x.NoteId == note.Id);
+            _contentStore.Delete(contentIds);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
