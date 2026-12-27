@@ -119,6 +119,7 @@ namespace ForeverNote.API.Controllers
             var note = await _noteService.GetNoteById(model.Id, isDeleted: true);
             foreach (var tag in note?.NoteTags ?? [])
                 entity.NoteTags.Add(tag);
+            entity.BodyIsHtml = model.BodyIsHtml ?? note?.BodyIsHtml ?? false;
             return entity;
         }
 

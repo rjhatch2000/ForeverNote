@@ -1,5 +1,6 @@
 @model SidebarNavigationViewModel
 @inject IXmlSiteMap xmlSiteMap;
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 
 @{
     //the menu items come from wwwroot/sitemap.config; the notebooks and the counts are added to them
@@ -27,7 +28,8 @@
             </div>
         </div>
 
-        <nav class="mt-2">
+        @* For site.js, which saves what is expanded *@
+        <nav class="mt-2" data-token="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken">
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
                 @foreach (var item in xmlSiteMap.RootNode.ChildNodes.Where(x => x.Visible))
                 {

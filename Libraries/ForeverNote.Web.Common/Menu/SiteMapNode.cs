@@ -62,6 +62,11 @@ namespace ForeverNote.Web.Common.Menu
         public bool Visible { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether to show the child nodes
+        /// </summary>
+        public bool Expanded { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether to open url in new tab (window) or not
         /// </summary>
         public bool OpenUrlInNewTab { get; set; }

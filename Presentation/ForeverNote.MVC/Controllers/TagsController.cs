@@ -1,3 +1,4 @@
+using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
 using Microsoft.AspNetCore.Authorization;
@@ -10,10 +11,12 @@ namespace ForeverNote.MVC.Controllers
     public class TagsController : Controller
     {
         private readonly INoteService _noteService;
+        private readonly NoteSortSetting _noteSortSetting;
 
-        public TagsController(INoteService noteService)
+        public TagsController(INoteService noteService, NoteSortSetting noteSortSetting)
         {
             _noteService = noteService;
+            _noteSortSetting = noteSortSetting;
         }
 
         [HttpGet("")]
@@ -26,7 +29,7 @@ namespace ForeverNote.MVC.Controllers
         [HttpGet("notes")]
         public async Task<IActionResult> Notes(string tag)
         {
-            var notes = await _noteService.GetNotesByTag(tag);
+            var notes = await _noteService.GetNotesByTag(tag, await _noteSortSetting.Get());
             if (notes.Count == 0)
                 return RedirectToAction(nameof(Index));
 

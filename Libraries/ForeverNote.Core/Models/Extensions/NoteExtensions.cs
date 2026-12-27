@@ -12,6 +12,7 @@ namespace ForeverNote.Core.Models.Extensions
                 //Id = model.Id,
                 Title = model.Title,
                 Body = model.Body,
+                BodyIsHtml = model.BodyIsHtml,
                 NotebookId = model.NotebookId,
             };
         }
@@ -24,6 +25,7 @@ namespace ForeverNote.Core.Models.Extensions
                 Title = model.Title,
                 NotebookId = model.NotebookId,
                 Body = model.Body,
+                BodyIsHtml = model.BodyIsHtml ?? false,
                 IsDeleted = model.IsDeleted,
                 AdminComment = model.AdminComment,
                 ShowOnHomePage = model.ShowOnHomePage,
@@ -85,6 +87,7 @@ namespace ForeverNote.Core.Models.Extensions
                 NotebookId = entity.NotebookId,
                 Title = entity.Title,
                 Body = entity.Body,
+                BodyIsHtml = entity.BodyIsHtml,
                 IsDeleted = entity.IsDeleted,
                 AdminComment = entity.AdminComment,
                 ShowOnHomePage = entity.ShowOnHomePage,

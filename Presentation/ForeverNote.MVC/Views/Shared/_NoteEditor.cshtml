@@ -1,11 +1,43 @@
+@using ForeverNote.MVC.Factories
+@using ForeverNote.Services.Notes
 @model NoteViewModel
 
-<form action="/Notes/Save" method="post" asp-antiforgery="true">
+<link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
+<link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
+
+@if (Model.NotebookPath?.Count > 0)
+{
+    <nav id="note-path" class="mb-2 text-break" aria-label="Notebook">
+        <i class="fas fa-book mr-1 text-muted"></i>
+        @for (var i = 0; i < Model.NotebookPath.Count; i++)
+        {
+            if (i > 0)
+            {
+                <span class="mx-1">/</span>
+            }
+            <a href="/notebooks/notebook/@Model.NotebookPath[i].Id">@Model.NotebookPath[i].Name</a>
+        }
+    </nav>
+}
+
+@* No autocomplete: going back to this page has to show the text that was saved, not the text it had before *@
+<form id="note-form" action="/Notes/Save" method="post" asp-antiforgery="true" autocomplete="off">
     <input type="hidden" asp-for="Note.Id" />
+    <input type="hidden" name="Note.BodyIsHtml" value="true" />
+    <input type="hidden" name="Version" value="@NoteEditTracker.GetVersion(Model.Note)" />
     <div class="mb-3">
         <button asp-controller="Notes" asp-action="Save" class="btn btn-success" type="submit">Save</button>
         <button asp-controller="Notes" asp-action="Delete" class="btn btn-danger" type="submit">Delete</button>
-        @* <button class="btn btn-primary">[TODO Pin]</button> *@
+        <label class="btn btn-default mb-0 font-weight-normal note-pin-field">
+            <input type="checkbox" asp-for="Note.ShowOnHomePage" class="sr-only" />
+            <i class="far fa-star"></i> Pinned
+        </label>
+        <span id="note-status" class="ml-2 text-muted" role="status"></span>
+    </div>
+    <div id="note-conflict" class="alert alert-warning d-none" role="alert">
+        <p>This note was changed somewhere else, for example in another tab. Your changes on this page aren't saved.</p>
+        <button type="button" class="btn btn-default btn-sm" data-action="load">Load the other version</button>
+        <button type="button" class="btn btn-default btn-sm" data-action="keep">Keep what is on this page</button>
     </div>
     <div class="row">
         <div class="col-lg-9">
@@ -15,7 +47,7 @@
             </div>
             <div class="form-group">
                 <fn-label asp-for="Note.Body" class="" />
-                <fn-textarea asp-for="Note.Body" rows="20" />
+                <textarea id="Note_Body" name="Note.Body" class="form-control" rows="20">@NoteBody.ToHtml(Model.Note)</textarea>
             </div>
             <div id="note-images" class="form-group" data-note-id="@Model.Note.Id">
                 <label for="note-images-input">Images</label>
@@ -37,17 +69,13 @@
             <div class="form-group">
                 <label for="Note_Tags">Tags (separated by commas)</label>
                 <input type="text" id="Note_Tags" name="Tags" value="@string.Join(", ", Model.Note.NoteTags)" class="form-control" autocomplete="off" />
-                @await Html.PartialAsync("_NoteTags", Model.Note)
-            </div>
-            <div class="form-group">
-                <fn-input asp-for="Note.ShowOnHomePage" />
-                <fn-label asp-for="Note.ShowOnHomePage" class="" />
+                <div class="note-tags">@await Html.PartialAsync("_NoteTags", Model.Note)</div>
             </div>
             <dl id="note-details" class="small text-muted">
                 <dt>Created</dt>
                 <dd>@await Html.PartialAsync("_Time", Model.Note.CreatedOnUtc)</dd>
                 <dt>Last changed</dt>
-                <dd>@await Html.PartialAsync("_Time", Model.Note.UpdatedOnUtc)</dd>
+                <dd id="note-updated">@await Html.PartialAsync("_Time", Model.Note.UpdatedOnUtc)</dd>
                 <dt>Last opened before now</dt>
                 <dd>@await Html.PartialAsync("_Time", Model.LastViewedOn)</dd>
             </dl>
@@ -55,4 +83,9 @@
     </div>
 </form>
 
+@await Html.PartialAsync("_NoteImageViewer", Model.Note)
+
 <script src="~/js/note-images.js" asp-append-version="true"></script>
+@* Deferred, because the layout loads jQuery at the end of the page *@
+<script src="~/lib/summernote/summernote-bs4.min.js" defer></script>
+<script src="~/js/note-editor.js" asp-append-version="true" defer></script>

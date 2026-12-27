@@ -197,8 +197,9 @@ namespace ForeverNote.Web.Common.Menu
                     SystemName = $"notebook-{x.Id}",
                     Url = $"/Notebooks/Notebook/{x.Id}",
                     Title = $"{x.Name} ({_noteService.GetNotebookNoteCount(x.Id, isRecursive: true)})", //TODO: make "isRecursive" a setting
-                    IconClass = "fas fa-book",
+                    IconClass = x.IsInbox ? "fas fa-inbox" : "fas fa-book",
                     Visible = true,
+                    Expanded = x.NavigationExpanded,
                     ChildNodes = prepareChildNodes(x),
                 }).ToList();
             }
@@ -211,8 +212,9 @@ namespace ForeverNote.Web.Common.Menu
                     SystemName = $"notebook-{notebook.Id}",
                     Url = $"/Notebooks/Notebook/{notebook.Id}",
                     Title = $"{notebook.Name} ({_noteService.GetNotebookNoteCount(notebook.Id, isRecursive: true)})", //TODO: make "isRecursive" a setting
-                    IconClass = "fas fa-book",
+                    IconClass = notebook.IsInbox ? "fas fa-inbox" : "fas fa-book",
                     Visible = true,
+                    Expanded = notebook.NavigationExpanded,
                     ChildNodes = prepareChildNodes(notebook),
                 };
 

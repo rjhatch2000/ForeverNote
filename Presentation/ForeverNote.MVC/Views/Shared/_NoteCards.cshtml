@@ -10,15 +10,23 @@
 
 @foreach (var note in Model.Notes)
 {
+    var isActive = note.Id == Model.ActiveNoteId;
     @* TODO: Put a "finger"/Link cursor on hover... *@
     <div class="@Model.NoteWidth" onclick="window.location='@Model.NotebookUrlPrefix/@note.Id'">
-        <div id="@note.Id" class="card card-primary mb-2">
-            <div class="card-header">
-                @note.Title
+        @* Next to an open note, only the card of that note is filled *@
+        <div id="@note.Id" class="card card-primary @(Model.ActiveNoteId != null && !isActive ? "card-outline" : "") mb-2" aria-current="@(isActive ? "true" : null)">
+            <div class="card-header d-flex align-items-center">
+                <span class="note-title flex-fill text-break">@note.Title</span>
+                @if (Model.CanPin)
+                {
+                    <button type="button" class="btn btn-tool note-pin ml-2 mr-n2" data-note-id="@note.Id" aria-pressed="@(note.ShowOnHomePage ? "true" : "false")" aria-label="Pin" title="@(note.ShowOnHomePage ? "Unpin" : "Pin")">
+                        <i class="@(note.ShowOnHomePage ? "fas" : "far") fa-star"></i>
+                    </button>
+                }
             </div>
             <div class="card-body">
-                @note.ShortBody
-                @await Html.PartialAsync("_NoteTags", note)
+                <span class="note-short-body">@note.ShortBody</span>
+                <div class="note-tags">@await Html.PartialAsync("_NoteTags", note)</div>
             </div>
         </div>
     </div>

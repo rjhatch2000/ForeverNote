@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.MVC.Factories;
 using ForeverNote.Services.Notes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ using Microsoft.Net.Http.Headers;
 namespace ForeverNote.MVC.Controllers
 {
     /// <summary>
-    /// Used by note-images.js. The changes are saved right away, apart from the text of the note.
+    /// Used by note-images.js and note-image-viewer.js. The changes are saved right away, apart from the text of the note.
     /// </summary>
     [Authorize]
     [Route("notes/images/{noteId}")]
@@ -18,11 +19,13 @@ namespace ForeverNote.MVC.Controllers
 
         private readonly INoteImageService _noteImageService;
         private readonly INoteService _noteService;
+        private readonly NoteEditTracker _noteEditTracker;
 
-        public NoteImagesController(INoteImageService noteImageService, INoteService noteService)
+        public NoteImagesController(INoteImageService noteImageService, INoteService noteService, NoteEditTracker noteEditTracker)
         {
             _noteImageService = noteImageService;
             _noteService = noteService;
+            _noteEditTracker = noteEditTracker;
         }
 
         [HttpGet("{pictureId}")]
@@ -44,8 +47,6 @@ namespace ForeverNote.MVC.Controllers
         [RequestSizeLimit((MAX_MEGABYTES + 1) * 1024 * 1024)]
         public async Task<IActionResult> Add(string noteId, IFormFile file)
         {
-            if (await GetNote(noteId) is not { IsDeleted: false } note)
-                return NotFound("This note doesn't exist anymore.");
             if (file == null || file.Length == 0)
                 return BadRequest("The file is empty.");
             if (file.Length > MAX_MEGABYTES * 1024 * 1024)
@@ -53,15 +54,36 @@ namespace ForeverNote.MVC.Controllers
 
             using var content = new MemoryStream((int)file.Length);
             await file.CopyToAsync(content);
+
+            // The images are stored as one list, so two changes at once could lose one of them
+            using var _ = await _noteEditTracker.Lock(noteId);
+
+            if (await GetNote(noteId) is not { IsDeleted: false } note)
+                return NotFound("This note doesn't exist anymore.");
             if (!await _noteImageService.AddImage(note, content.ToArray(), Path.GetFileName(file.FileName)))
                 return BadRequest("Only JPEG, PNG, GIF and WebP images can be added.");
 
             return await List(noteId);
         }
 
+        [HttpPost("{pictureId}/update")]
+        public async Task<IActionResult> Update(string noteId, string pictureId, string title, string description)
+        {
+            using var _ = await _noteEditTracker.Lock(noteId);
+
+            if (await GetNote(noteId) is not { IsDeleted: false } note)
+                return NotFound("This note doesn't exist anymore.");
+
+            return await _noteImageService.UpdateImage(note, pictureId, title, description)
+                ? NoContent()
+                : NotFound("This image was removed.");
+        }
+
         [HttpPost("{pictureId}/remove")]
         public async Task<IActionResult> Remove(string noteId, string pictureId)
         {
+            using var _ = await _noteEditTracker.Lock(noteId);
+
             if (await GetNote(noteId) is not { IsDeleted: false } note)
                 return NotFound("This note doesn't exist anymore.");
 

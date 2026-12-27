@@ -11,7 +11,126 @@ document.addEventListener('click', function (event) {
         event.stopPropagation();
 }, true);
 
-// The server only knows UTC; show times in the time zone of the browser.
-document.querySelectorAll('time[datetime]').forEach(function (time) {
-    time.textContent = new Date(time.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+function postForm(url, values) {
+    return fetch(url, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': document.querySelector('.main-sidebar [data-token]').dataset.token },
+        body: new URLSearchParams(values),
+        keepalive: true // Also when another page is opened right after
+    });
+}
+
+// Remember which menu items are expanded. AdminLTE does the expanding, after this.
+var expandedSaves = Promise.resolve(); // One at a time, so the last click wins
+document.addEventListener('click', function (event) {
+    var toggle = event.target.closest('.nav-sidebar .menu-toggle');
+    if (!toggle)
+        return;
+    var item = toggle.closest('.nav-item');
+    var name = item.dataset.menuItem;
+    var isExpanded = !item.classList.contains('menu-open');
+    if (name.startsWith('notebook-')) {
+        expandedSaves = expandedSaves.then(function () {
+            return postForm('/Notebooks/SetExpanded', { notebookId: name.substring('notebook-'.length), isExpanded: isExpanded });
+        }).catch(function () { }); // It only matters for the next page
+    } else {
+        document.cookie = 'menu-' + name + '=' + (isExpanded ? 1 : 0) + '; path=/; max-age=31536000; samesite=lax';
+    }
+}, true);
+
+// Light or dark. The cookie lets the server send the next page, and the login page, in the right colors.
+function showTheme(isDark) {
+    var navbar = document.querySelector('.main-header').classList;
+    var toggle = document.getElementById('theme-toggle');
+    document.body.classList.toggle('dark-mode', isDark);
+    navbar.toggle('navbar-dark', isDark);
+    navbar.toggle('navbar-white', !isDark);
+    navbar.toggle('navbar-light', !isDark);
+    toggle.setAttribute('aria-pressed', isDark);
+    toggle.title = isDark ? 'Light mode' : 'Dark mode';
+    toggle.firstElementChild.className = 'fas ' + (isDark ? 'fa-sun' : 'fa-moon');
+}
+
+function isDarkChosen() {
+    return /(^|; )theme=dark(;|$)/.test(document.cookie);
+}
+
+document.getElementById('theme-toggle').addEventListener('click', function () {
+    document.cookie = 'theme=' + (isDarkChosen() ? 'light' : 'dark') + '; path=/; max-age=31536000; samesite=lax';
+    showTheme(isDarkChosen());
 });
+
+// It may have been changed in another tab, or since this page was left
+window.addEventListener('pageshow', function () { showTheme(isDarkChosen()); });
+document.addEventListener('visibilitychange', function () { showTheme(isDarkChosen()); });
+// Paper is white
+window.addEventListener('beforeprint', function () { showTheme(false); });
+window.addEventListener('afterprint', function () { showTheme(isDarkChosen()); });
+
+// The menu scrolls by itself. When it is long, start at the current item instead of at the top.
+(function () {
+    var sidebar = document.querySelector('.main-sidebar .sidebar');
+    var active = sidebar && Array.from(sidebar.querySelectorAll('.nav-link.active')).pop();
+    if (!active)
+        return;
+    var bottom = active.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().top;
+    if (bottom > sidebar.clientHeight)
+        sidebar.scrollTop += bottom - sidebar.clientHeight / 2;
+})();
+
+// The star on the card of a note
+function showPinned(noteId, isPinned, pinnedCount) {
+    document.querySelectorAll('.note-pin').forEach(function (button) {
+        if (button.dataset.noteId !== noteId)
+            return;
+        button.setAttribute('aria-pressed', isPinned);
+        button.title = isPinned ? 'Unpin' : 'Pin';
+        button.firstElementChild.className = (isPinned ? 'fas' : 'far') + ' fa-star';
+    });
+    var text = document.querySelector('[data-menu-item=Pinned] p');
+    if (text && pinnedCount !== undefined)
+        text.textContent = text.textContent.replace(/\(\d+\)/, '(' + pinnedCount + ')');
+}
+
+document.addEventListener('click', async function (event) {
+    var button = event.target.closest('.note-pin');
+    if (!button)
+        return;
+    event.stopPropagation(); // The card opens its note wherever else it is clicked
+    var noteId = button.dataset.noteId;
+
+    // The open note is saved by its own page, together with its other changes
+    var form = document.getElementById('note-form');
+    if (form && form.querySelector('[name="Note.Id"]').value === noteId) {
+        form.querySelector('[type=checkbox][name="Note.ShowOnHomePage"]').click();
+        return;
+    }
+
+    if (button.disabled)
+        return;
+    button.disabled = true;
+    var isPinned = button.getAttribute('aria-pressed') !== 'true';
+    var error;
+    try {
+        var response = await postForm('/Notes/SetPinned', { noteId: noteId, isPinned: isPinned });
+        if (response.redirected)
+            error = 'You are signed out. Sign in again, then try again.';
+        else if (response.status === 404)
+            error = 'This note was deleted.';
+        else if (!response.ok)
+            error = 'Something went wrong on the server.';
+        else
+            showPinned(noteId, isPinned, (await response.json()).pinnedCount);
+    } catch {
+        error = 'The server could not be reached.';
+    }
+    button.disabled = false;
+    if (error)
+        alert('The note could not be ' + (isPinned ? 'pinned' : 'unpinned') + '. ' + error);
+}, true);
+
+// The server only knows UTC; show times in the time zone of the browser.
+function showTime(time) {
+    time.textContent = new Date(time.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+document.querySelectorAll('time[datetime]').forEach(showTime);

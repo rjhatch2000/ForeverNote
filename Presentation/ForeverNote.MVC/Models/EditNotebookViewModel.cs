@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace ForeverNote.MVC.Models
 {
@@ -9,6 +10,11 @@ namespace ForeverNote.MVC.Models
 
         [DisplayName("Name")]
         public string Name { get; set; }
+
+        /// <summary>Null when the form has no description field, empty to remove it</summary>
+        [DisplayName("Description")]
+        [DisplayFormat(ConvertEmptyStringToNull = false)]
+        public string Description { get; set; }
 
         [DisplayName("Parent Notebook")]
         public string ParentNotebookId { get; set; }

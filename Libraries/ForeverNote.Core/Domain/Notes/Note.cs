@@ -38,7 +38,6 @@ namespace ForeverNote.Core.Domain.Notes
 
         ////public string SeName { get; set; } //TODO: Delete all SeName items
         
-        //TODO: Make this remove markup, and only be 200 characters(?) some configurable amount of characters...
         /// <summary>
         /// Gets or sets the short description
         /// </summary>
@@ -46,9 +45,7 @@ namespace ForeverNote.Core.Domain.Notes
         {
             get
             {
-                var shortBody = (Body ?? "")
-                        .RegexReplace(@"<[^\]]*?>", " ")
-                        .RegexReplace(" {2,}", " ");
+                var shortBody = (BodyText ?? Body ?? "").RegexReplace(" {2,}", " ");
                 return shortBody.Substring(0, Math.Min(shortBody.Length, 200));
             }
         }
@@ -57,6 +54,16 @@ namespace ForeverNote.Core.Domain.Notes
         /// Gets or sets the full description
         /// </summary>
         public string Body { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the body is HTML. If not, it is plain text.
+        /// </summary>
+        public bool BodyIsHtml { get; set; }
+
+        /// <summary>
+        /// Gets or sets the text of a body that is HTML, to search in. Null when the body is plain text.
+        /// </summary>
+        public string BodyText { get; set; }
 
         /// <summary>
         /// Gets or sets the admin comment

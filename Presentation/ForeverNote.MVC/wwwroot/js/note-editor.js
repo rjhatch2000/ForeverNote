@@ -1,0 +1,347 @@
+// Turns the text of the note into an editor, and saves the form while the page stays open.
+(function () {
+    var SAVE_DELAY = 1000; // After the last change
+    var MAX_SAVE_DELAY = 5000; // While changes keep coming
+    var RETRY_DELAY = 10000;
+    var MAX_KEEPALIVE_BYTES = 60000; // Browsers send at most 64 KB while a page is closing
+
+    var form = document.getElementById('note-form');
+    var body = $('#Note_Body');
+    var status = document.getElementById('note-status');
+    var conflict = document.getElementById('note-conflict');
+    var version = form.querySelector('[name=Version]');
+    var noteId = form.querySelector('[name="Note.Id"]').value;
+    var editorId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+
+    // ---- Editor ----
+
+    // Also in NoteBody.cs, which has the last word
+    var TAGS = ('p div br hr span font b strong i em u s strike del sub sup h1 h2 h3 h4 h5 h6 blockquote pre code ul ol li a ' +
+        'table thead tbody tfoot tr th td').split(' ');
+    var TAGS_WITHOUT_TEXT = 'script style noscript template iframe object svg math title textarea select meta link head'.split(' ');
+    var STYLES = ['font-weight', 'font-style', 'text-decoration-line', 'text-align'];
+
+    // Pasted text keeps its structure, but not the fonts, sizes and colors of the page it came from
+    function clean(html) {
+        var pasted = new DOMParser().parseFromString(html, 'text/html');
+        Array.from(pasted.body.querySelectorAll('*')).forEach(function (element) {
+            var tag = element.localName;
+            if (TAGS_WITHOUT_TEXT.includes(tag)) {
+                element.remove();
+                return;
+            }
+            if (!TAGS.includes(tag)) {
+                element.replaceWith.apply(element, Array.from(element.childNodes));
+                return;
+            }
+            var styles = STYLES.map(function (name) { return [name, element.style.getPropertyValue(name)]; });
+            Array.from(element.attributes).forEach(function (attribute) {
+                var isLink = attribute.name === 'href' && /^(https?:|mailto:|tel:)/i.test(attribute.value.trim());
+                if (!isLink && !['colspan', 'rowspan', 'start'].includes(attribute.name))
+                    element.removeAttribute(attribute.name);
+            });
+            styles.forEach(function (style) {
+                if (style[1] && !['normal', 'none', 'start', '400'].includes(style[1]))
+                    element.style.setProperty(style[0], style[1]);
+            });
+        });
+        // Comments, like the ones that Office adds
+        var comments = [], walker = pasted.createTreeWalker(pasted.body, NodeFilter.SHOW_COMMENT);
+        while (walker.nextNode())
+            comments.push(walker.currentNode);
+        comments.forEach(function (comment) { comment.remove(); });
+        return pasted.body.innerHTML.trim();
+    }
+
+    body.summernote({
+        minHeight: 420,
+        dialogsInBody: true, // Not in the form: Enter would submit it
+        disableDragAndDrop: true, // note-images.js adds images below the text
+        allowClipboardImagePasting: false,
+        toolbar: [
+            ['history', ['undo', 'redo']],
+            ['style', ['style']],
+            ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
+            ['color', ['color']],
+            ['para', ['ul', 'ol', 'paragraph']],
+            ['insert', ['link', 'hr']]
+        ],
+        styleTags: ['p', 'h2', 'h3', 'h4', 'blockquote', 'pre'],
+        popover: { image: [], air: [], link: [['link', ['linkDialogShow', 'unlink']]] },
+        callbacks: { onChange: changed }
+    });
+
+    var editable = form.querySelector('.note-editable');
+    editable.setAttribute('aria-label', 'Body');
+    form.querySelector('label[for=Note_Body]').addEventListener('click', function () { body.summernote('focus'); });
+    editable.addEventListener('paste', function (event) {
+        var data = event.clipboardData;
+        var html = data.getData('text/html');
+        // Only a picture: note-images.js adds it
+        if (!html || data.files.length > 0 && !data.types.includes('text/plain'))
+            return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        html = clean(html);
+        if (html)
+            body.summernote('pasteHTML', html);
+        else
+            document.execCommand('insertText', false, data.getData('text/plain'));
+    }, true);
+
+    // ---- Saving ----
+
+    function getContent() {
+        var data = new FormData(form);
+        data.set('Note.Body', body.summernote('isEmpty') ? '' : body.summernote('code'));
+        data.delete('Version');
+        return data;
+    }
+
+    function serialize(content) {
+        return JSON.stringify(Array.from(content.entries()));
+    }
+
+    var saved = serialize(getContent());
+    var saveNumber = 0;
+    var timer, firstChange, running, isBlocked, isLeaving, hasFailed;
+
+    function isDirty() {
+        return serialize(getContent()) !== saved;
+    }
+
+    function show(text, isError) {
+        status.textContent = text;
+        status.className = 'ml-2 ' + (isError ? 'text-danger' : 'text-muted');
+    }
+
+    function changed() {
+        // The editor also calls this while it starts
+        if (saved === undefined || isBlocked || isLeaving)
+            return;
+        if (!isDirty()) {
+            clearTimeout(timer);
+            firstChange = undefined;
+            if (!running)
+                show(saveNumber > 0 ? 'Saved' : '');
+            return;
+        }
+        if (!hasFailed)
+            show('Not saved yet');
+        firstChange = firstChange || Date.now();
+        schedule(Math.max(0, Math.min(SAVE_DELAY, firstChange + MAX_SAVE_DELAY - Date.now())));
+    }
+
+    function schedule(delay) {
+        clearTimeout(timer);
+        timer = setTimeout(save, delay);
+    }
+
+    function send(content, keepalive) {
+        content.set('Version', version.value);
+        content.set('EditorId', editorId);
+        content.set('SaveNumber', ++saveNumber);
+        return fetch('/Notes/AutoSave', { method: 'POST', body: content, keepalive: keepalive });
+    }
+
+    // Resolves to whether everything on the page is saved
+    async function save() {
+        clearTimeout(timer);
+        if (running) {
+            await running;
+            return save();
+        }
+        if (isBlocked)
+            return false;
+        if (!isDirty()) {
+            show('Saved');
+            return true;
+        }
+        running = saveOnce();
+        var isSaved = await running;
+        running = undefined;
+        if (isSaved && isDirty())
+            changed();
+        return isSaved;
+    }
+
+    async function saveOnce() {
+        var content = getContent();
+        var serialized = serialize(content);
+        firstChange = undefined;
+        if (!hasFailed)
+            show('Saving...');
+
+        var response, result;
+        try {
+            response = await send(content, false);
+            if (response.ok && !response.redirected || response.status === 409)
+                result = await response.json();
+        } catch {
+            response = undefined;
+        }
+
+        if (response && response.status === 409) {
+            block('');
+            version.dataset.other = result.version;
+            conflict.classList.remove('d-none');
+            conflict.scrollIntoView({ block: 'nearest' });
+            return false;
+        }
+        if (response && response.status === 404) {
+            block('Not saved: this note was deleted.');
+            return false;
+        }
+        if (!result) {
+            hasFailed = true;
+            show('Not saved: ' + (!response ? 'the server could not be reached.'
+                : response.redirected ? 'you are signed out. Sign in again in another tab.'
+                : 'something went wrong on the server.') + ' Trying again soon.', true);
+            if (!isLeaving)
+                schedule(RETRY_DELAY);
+            return false;
+        }
+
+        hasFailed = false;
+        saved = serialized;
+        version.value = result.version;
+        show('Saved');
+        update(result, content);
+        return true;
+    }
+
+    function block(message) {
+        isBlocked = true;
+        clearTimeout(timer);
+        show(message, true);
+    }
+
+    // Shows what was saved in the rest of the page
+    var notebookId = form.querySelector('[name="Note.NotebookId"]').value;
+    function update(result, content) {
+        showPinned(noteId, content.getAll('Note.ShowOnHomePage').includes('true'), result.pinnedCount);
+
+        // The menu counts the notes per notebook
+        if (content.get('Note.NotebookId') !== notebookId) {
+            notebookId = content.get('Note.NotebookId');
+            if (!isLeaving && !isDirty()) {
+                location.replace(result.path);
+                return;
+            }
+        }
+
+        document.title = document.title.replace(/^.*(?= - )/s, function () { return result.title; });
+        var card = document.getElementById(noteId);
+        var heading = document.getElementById('note-page-title');
+        if (heading)
+            heading.textContent = result.title;
+        if (card) {
+            card.querySelector('.note-title').textContent = result.title;
+            card.querySelector('.note-short-body').textContent = result.shortBody;
+        }
+        [form, card].forEach(function (parent) {
+            if (parent)
+                showTags(parent.querySelector('.note-tags'), result.tags);
+        });
+        var time = document.querySelector('#note-updated time');
+        if (time) {
+            time.dateTime = result.updatedOn;
+            showTime(time);
+        }
+    }
+
+    // As in _NoteTags.cshtml
+    function showTags(element, tags) {
+        element.textContent = '';
+        if (tags.length === 0)
+            return;
+        var list = document.createElement('div');
+        list.className = 'mt-2';
+        tags.forEach(function (tag) {
+            var link = document.createElement('a');
+            link.className = 'badge badge-info text-wrap text-break';
+            link.href = tag.url;
+            link.textContent = tag.name;
+            link.addEventListener('click', function (event) { event.stopPropagation(); });
+            list.append(link, ' ');
+        });
+        element.append(list);
+    }
+
+    form.addEventListener('input', function (event) {
+        // Tags are saved when they are complete
+        if (event.target.name !== 'Tags')
+            changed();
+    });
+    form.addEventListener('change', changed);
+
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var button = event.submitter;
+        if (!button || !/\/delete$/i.test(button.formAction)) {
+            save();
+            return;
+        }
+        // Its last changes go to the trash with it, and no save may come after that
+        button.disabled = true;
+        isLeaving = true;
+        await save();
+        form.action = button.formAction;
+        form.submit();
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            save();
+        }
+    });
+
+    conflict.addEventListener('click', function (event) {
+        var action = event.target.dataset.action;
+        if (action === 'load') {
+            isLeaving = true;
+            location.reload();
+        } else if (action === 'keep') {
+            version.value = version.dataset.other;
+            conflict.classList.add('d-none');
+            isBlocked = false;
+            save();
+        }
+    });
+
+    // ---- Leaving the page ----
+
+    function getSize(content) {
+        return Array.from(content.values()).reduce(function (size, value) { return size + new Blob([value]).size + 200; }, 0);
+    }
+
+    window.addEventListener('beforeunload', function (event) {
+        // Everything else is saved while the page closes
+        if (!isLeaving && isDirty() && (isBlocked || hasFailed || getSize(getContent()) > MAX_KEEPALIVE_BYTES)) {
+            if (!isBlocked)
+                save();
+            event.preventDefault();
+        }
+    });
+
+    window.addEventListener('pagehide', function () {
+        if (isLeaving || isBlocked || !isDirty())
+            return;
+        var content = getContent();
+        if (getSize(content) <= MAX_KEEPALIVE_BYTES)
+            send(content, true).catch(function () { });
+    });
+
+    // Phones can close a page in the background without telling it
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden' && !isLeaving && !isBlocked && isDirty())
+            save();
+    });
+
+    // The browser kept the page as it was when it was left, but the note may have changed since
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted)
+            location.reload();
+    });
+})();

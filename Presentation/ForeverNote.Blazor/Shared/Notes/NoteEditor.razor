@@ -53,7 +53,7 @@
                 IsReadonly=IsReadOnly
             />
             <ModalWYSIWYG
-                Value=@Note.Body
+                Value=@NoteBody.ToHtml(Note)
                 ShowLabel=false
                 ValueChanged="UpdateBody"
                 IsReadOnly=IsReadOnly

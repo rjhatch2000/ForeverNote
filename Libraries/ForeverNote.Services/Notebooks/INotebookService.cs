@@ -101,6 +101,16 @@ namespace ForeverNote.Services.Notebooks
         Task<Notebook> GetNotebookById(string notebookId);
 
         /// <summary>
+        /// Gets the notebook for notes without a notebook, or null when there is none yet
+        /// </summary>
+        Task<Notebook> GetInbox();
+
+        /// <summary>
+        /// Gets the notebook for notes without a notebook, and makes it when there is none yet
+        /// </summary>
+        Task<Notebook> GetOrCreateInbox();
+
+        /// <summary>
         /// Inserts the new notebook
         /// </summary>
         /// <param name="notebook">Notebook</param>
@@ -113,10 +123,15 @@ namespace ForeverNote.Services.Notebooks
         Task UpdateNotebook(Notebook notebook);
 
         /// <summary>
-        /// Deletes the existing notebook
+        /// Remembers whether the menu shows the notebooks below this one
+        /// </summary>
+        Task SetNavigationExpanded(string notebookId, bool isExpanded);
+
+        /// <summary>
+        /// Deletes the existing notebook, and all notebooks below it
         /// </summary>
         /// <param name="notebook">Notebook</param>
-        /// <param name="permanentlyDeleteNotes">If true, this will permanently delete the notes that existed in the notebook</param>
+        /// <param name="permanentlyDeleteNotes">If true, this will permanently delete the notes in the notebooks. Notes that already were in the trash stay there.</param>
         /// <param name="newNotebookId">The notebook to move the notes to. If blank, it will soft delete the notes, and remove the notebook</param>
         Task DeleteNotebook(
             Notebook notebook,

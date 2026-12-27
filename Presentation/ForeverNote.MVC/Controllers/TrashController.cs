@@ -51,8 +51,8 @@ namespace ForeverNote.MVC.Controllers
 
             note.IsDeleted = false;
             // The notebook may have been deleted in the meantime
-            if (!string.IsNullOrEmpty(note.NotebookId) && await _notebookService.GetNotebookById(note.NotebookId) == null)
-                note.NotebookId = "";
+            if (string.IsNullOrEmpty(note.NotebookId) || await _notebookService.GetNotebookById(note.NotebookId) == null)
+                note.NotebookId = (await _notebookService.GetOrCreateInbox()).Id;
             await _noteService.UpdateNoteAsync(note);
 
             _notebookWrapper.ClearCache();

@@ -90,6 +90,42 @@ namespace ForeverNote.MVC.Factories
                 : await _memoryCache.GetOrCreateAsync(CacheKeys.SELECT_LIST, _ => createList());
         }
 
+        /// <summary>
+        /// The notebooks to choose from for a note. A note always is in one: without a notebook, or with one that
+        /// is gone, the Inbox is selected.
+        /// </summary>
+        public async Task<IList<SelectListItem>> GetNoteNotebookSelectList(string notebookId)
+        {
+            // Copies, because the list is cached. The first one is the {root}.
+            var list = (await GetNotebookSelectList())
+                .Where(x => x.Value != "")
+                .Select(x => new SelectListItem(x.Text, x.Value))
+                .ToList();
+            var isInNotebook = list.Any(x => x.Value == notebookId);
+
+            var inbox = await _notebookService.GetInbox();
+            var item = list.FirstOrDefault(x => x.Value == inbox?.Id);
+            if (item == null)
+            {
+                // It is made when a note is saved in it
+                item = new SelectListItem("Inbox", "");
+                list.Insert(0, item);
+            }
+            if (!isInNotebook)
+            {
+                // What the note has now, so the page doesn't look changed
+                item.Value = notebookId ?? "";
+                item.Selected = true;
+            }
+
+            return list;
+        }
+
+        public async Task<string> GetInboxName()
+        {
+            return (await _notebookService.GetInbox())?.Name ?? "Inbox";
+        }
+
         public async Task<IList<Notebook>> GetNotebooks()
         {
 
@@ -153,6 +189,14 @@ namespace ForeverNote.MVC.Factories
         public async Task<Notebook> GetNotebook(string notebookId)
         {
             return await _notebookService.GetNotebookById(notebookId);
+        }
+
+        /// <summary>
+        /// The notebook and the ones it is in, from the top level down. Empty when there is no such notebook.
+        /// </summary>
+        public async Task<IList<Notebook>> GetPath(string notebookId)
+        {
+            return await _notebookService.GetNotebookBreadCrumb(await _notebookService.GetNotebookById(notebookId));
         }
 
         public async Task<int> GetPinnedNotebookCount()

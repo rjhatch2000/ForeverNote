@@ -18,3 +18,13 @@ You can also run these yourself, from the root of the repository in PowerShell. 
 
 The backups are in `Presentation/ForeverNote.MVC/App_Data/Backups`. Git ignores that folder, so `git clean -x` deletes it.
 The files aren't encrypted. To protect against a broken disk, copy them to another drive now and then.
+
+## Export and import
+
+The Export All button on the Notes page downloads a ZIP file with a folder per notebook, a web page per note, and the
+images. Extract it and open `index.html`. It is for reading the notes without the app, and doesn't have the notes in the
+trash.
+
+The Import button on the same page loads such a ZIP file back in, from `notes.json` and the images. It adds the notebooks and
+notes that aren't in the app yet, and never changes or deletes what is there. Exports from before `notes.json` existed can't
+be imported. To put everything back as it was, including the trash, use the backups.

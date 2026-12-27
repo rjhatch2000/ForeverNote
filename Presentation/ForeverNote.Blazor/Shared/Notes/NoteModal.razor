@@ -83,6 +83,7 @@
                 NotebookId = _notebook.SelectedValue,
                 Title = _title.Value,
                 Body = _body.Value,
+                BodyIsHtml = true,
             });
 
         // For some reason, the Create method's "_note = new Note()" doesn't clear out the WYSIWYG value, so we need to resort to Clearing it manually...

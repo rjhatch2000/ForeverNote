@@ -42,6 +42,13 @@
       "fileMappings": [ { "root": "dist", "files": [ "*" ] } ]
     },
     {
+      "library": "summernote@0.9.1",
+      "destination": "wwwroot/lib/summernote",
+      "fileMappings": [
+        { "root": "dist", "files": [ "summernote-bs4.min.css", "summernote-bs4.min.js", "font/*" ] }
+      ]
+    },
+    {
       "library": "jquery-validation@1.22.1",
       "destination": "wwwroot/lib/jquery-validation",
       "files": [

@@ -29,6 +29,7 @@ namespace ForeverNote.Core.Models.Notebooks
 
         public bool Pinned { get; set; }
         public bool NavigationExpanded {  get; set; }
+        public bool IsInbox { get; set; }
 
         /// <summary>
         /// Gets or sets the Icon

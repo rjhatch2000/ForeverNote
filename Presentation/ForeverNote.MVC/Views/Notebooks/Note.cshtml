@@ -26,6 +26,7 @@
                 new NoteCardsViewModel {
                     NotebookUrlPrefix = $"/Notebooks/notebook/{Model.Notebook.Id}",
                     Notes = Model.Notes,
+                    ActiveNoteId = Model.Note.Id,
                     NoteWidth = "col-md-12"
                 }
             )

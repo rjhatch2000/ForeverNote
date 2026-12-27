@@ -10,7 +10,7 @@
 
         <form method="post" asp-action="Login">
             <div class="input-group mb-3">
-                <input asp-for=Email type="email" class="form-control" placeholder="Email" autocomplete="username">
+                <input asp-for=Email type="email" class="form-control" placeholder="Email" autocomplete="username" autofocus="@string.IsNullOrEmpty(Model.Email)">
                 <div class="input-group-append">
                     <div class="input-group-text">
                         <span class="fas fa-envelope"></span>
@@ -18,7 +18,7 @@
                 </div>
             </div>
             <div class="input-group mb-3">
-                <input asp-for=Password type="password" class="form-control" placeholder="Password" autocomplete="current-password">
+                <input asp-for=Password type="password" class="form-control" placeholder="Password" autocomplete="current-password" autofocus="@(!string.IsNullOrEmpty(Model.Email))">
                 <div class="input-group-append">
                     <div class="input-group-text">
                         <span class="fas fa-lock"></span>

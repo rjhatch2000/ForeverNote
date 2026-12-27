@@ -174,7 +174,7 @@ namespace ForeverNote.Services.Notes
         /// Update the Note Body
         /// </summary>
         /// <param name="note">Note</param>
-        /// <param name="newBody">The new body of the note</param>
+        /// <param name="newBody">The new body of the note (HTML)</param>
         /// <returns>Result</returns>
         public static async Task UpdateBodyAsync(
             this Note note,
@@ -184,14 +184,11 @@ namespace ForeverNote.Services.Notes
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
 
-            var noteRepository = EngineContext.Current.Resolve<IRepository<Note>>();
+            var noteService = EngineContext.Current.Resolve<INoteService>();
 
-            await noteRepository
-                .UpdateField(
-                    id: note.Id,
-                    expression: x => x.Body,
-                    value: newBody)
-                ;
+            note.Body = newBody;
+            note.BodyIsHtml = true;
+            await noteService.UpdateNoteAsync(note, updateUpdatedOnField: false);
         }
 
         #endregion

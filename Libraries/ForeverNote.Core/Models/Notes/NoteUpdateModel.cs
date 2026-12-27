@@ -23,6 +23,11 @@ namespace ForeverNote.Core.Models.Notes
         /// </summary>
         public string Body { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether the body is HTML. Null leaves it as it is.
+        /// </summary>
+        public bool? BodyIsHtml { get; set; }
+
         public bool IsDeleted { get; set; }
 
         /// <summary>

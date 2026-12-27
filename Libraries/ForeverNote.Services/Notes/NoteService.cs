@@ -337,7 +337,7 @@ namespace ForeverNote.Services.Notes
             {
                 var lowerTerm = term.ToLowerInvariant();
                 query = query.Where(n => n.Title.ToLower().Contains(lowerTerm)
-                    || n.Body.ToLower().Contains(lowerTerm)
+                    || (n.BodyText ?? n.Body).ToLower().Contains(lowerTerm)
                     || n.NoteTags.Any(t => t.ToLower().Contains(lowerTerm)));
             }
 
@@ -402,6 +402,17 @@ namespace ForeverNote.Services.Notes
             await _noteRepository.UpdateField(note.Id, x => x.LastViewedOn, note.LastViewedOn);
         }
 
+        public virtual async Task SetPinnedAsync(Note note, bool isPinned)
+        {
+            if (note == null)
+                throw new ArgumentNullException(nameof(note));
+
+            note.ShowOnHomePage = isPinned;
+            await _noteRepository.UpdateField(note.Id, x => x.ShowOnHomePage, isPinned);
+
+            await _cacheBase.RemoveAsync(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
+        }
+
         /// <summary>
         /// Inserts a note
         /// </summary>
@@ -410,6 +421,11 @@ namespace ForeverNote.Services.Notes
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
+
+            if (string.IsNullOrEmpty(note.NotebookId) || await _notebookService.GetNotebookById(note.NotebookId) == null)
+                note.NotebookId = (await _notebookService.GetOrCreateInbox()).Id;
+
+            NoteBody.Prepare(note);
 
             //insert
             _ = await _noteRepository.InsertAsync(note);
@@ -432,7 +448,9 @@ namespace ForeverNote.Services.Notes
         {
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
-            var oldNote = await _noteRepository.GetByIdAsync(note.Id);
+
+            NoteBody.Prepare(note);
+
             //update
             var update = UpdateBuilder<Note>.Create()
                 .Set(x => x.IsDeleted, note.IsDeleted)
@@ -445,6 +463,8 @@ namespace ForeverNote.Services.Notes
                 .Set(x => x.DisplayOrderNotebook, note.DisplayOrderNotebook)
                 .Set(x => x.Flag, note.Flag)
                 .Set(x => x.Body, note.Body)
+                .Set(x => x.BodyIsHtml, note.BodyIsHtml)
+                .Set(x => x.BodyText, note.BodyText)
                 .Set(x => x.IncBothDate, note.IncBothDate)
                 .Set(x => x.IsRecurring, note.IsRecurring)
                 .Set(x => x.Locales, note.Locales)

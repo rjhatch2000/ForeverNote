@@ -38,7 +38,7 @@ namespace ForeverNote.MVC.Models
         /// </summary>
         public string GetSnippet(Note note)
         {
-            var text = Regex.Replace(note.Body ?? "", @"\s+", " ").Trim();
+            var text = Regex.Replace(note.BodyText ?? note.Body ?? "", @"\s+", " ").Trim();
             var match = Regex.Match(text, TermsPattern, RegexOptions.IgnoreCase);
 
             var start = match.Success ? Math.Max(0, match.Index - SNIPPET_LEAD) : 0;

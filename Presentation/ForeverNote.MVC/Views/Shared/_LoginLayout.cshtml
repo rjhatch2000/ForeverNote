@@ -13,8 +13,9 @@
     <link rel="stylesheet" href="~/lib/icheck-bootstrap/icheck-bootstrap.min.css">
     <!-- Theme style -->
     <link rel="stylesheet" href="~/lib/admin-lte-3.2.0/css/adminlte.min.css">
+    <link rel="stylesheet" href="~/css/dark.css" asp-append-version="true">
 </head>
-<body class="hold-transition login-page">
+<body class="hold-transition login-page @(Context.Request.Cookies["theme"] == "dark" ? "dark-mode" : "")">
     <div class="login-box">
         @RenderBody()
     </div>

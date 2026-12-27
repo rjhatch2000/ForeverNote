@@ -1,0 +1,84 @@
+@model NoteImportViewModel
+
+@{
+    ViewData["Title"] = "Import";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Notes");
+
+    string Count(int count, string name) => $"{count} {name}{(count == 1 ? "" : "s")}";
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Import</h2>
+        <h6><a href="/notes">Notes</a></h6>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (Model.Error != null)
+        {
+            <div id="import-error" class="alert alert-danger" role="alert">@Model.Error</div>
+        }
+        @if (Model.Result is { } result)
+        {
+            <div id="import-result" class="card" role="status">
+                <div class="card-body">
+                    <h5>@(result.NotesAdded + result.NotebooksAdded == 0 ? "There was nothing new in this file" : "Import finished")</h5>
+                    <ul class="mb-2">
+                        <li>Added: @Count(result.NotesAdded, "note"), @Count(result.NotebooksAdded, "notebook"), @Count(result.ImagesAdded, "image")</li>
+                        @if (result.NotesSkipped > 0)
+                        {
+                            <li>Skipped, because you already have them: @Count(result.NotesSkipped, "note")</li>
+                        }
+                        @if (result.NotesInTrash > 0)
+                        {
+                            <li>Skipped, because they are in the <a href="/trash">trash</a>: @Count(result.NotesInTrash, "note")</li>
+                        }
+                        @if (result.ImagesMissing > 0)
+                        {
+                            <li class="text-danger">Left out, because they are missing in the file or can't be shown: @Count(result.ImagesMissing, "image")</li>
+                        }
+                    </ul>
+                    <a href="/notes">Go to your notes</a>
+                </div>
+            </div>
+        }
+
+        <form id="import-form" class="card" asp-action="Import" method="post" enctype="multipart/form-data" autocomplete="off">
+            <div class="card-body">
+                <p>
+                    Choose a ZIP file that was made with Export All. Notes, notebooks and images that aren't here yet are added.
+                    Notes that you already have stay as they are now, also when the file has another version of them.
+                </p>
+                <div class="form-group">
+                    <label for="import-file">Export file</label>
+                    <input type="file" id="import-file" name="file" class="form-control-file" accept=".zip" data-max-megabytes="@Model.MaxMegabytes" required />
+                </div>
+                <button type="submit" class="btn btn-success">Import</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    (function () {
+        var form = document.getElementById('import-form');
+        var input = document.getElementById('import-file');
+        var button = form.querySelector('[type=submit]');
+        input.addEventListener('change', function () {
+            var megabytes = input.dataset.maxMegabytes;
+            var isTooLarge = input.files.length > 0 && input.files[0].size > megabytes * 1024 * 1024;
+            input.setCustomValidity(isTooLarge ? 'The file is larger than ' + megabytes + ' MB.' : '');
+        });
+        form.addEventListener('submit', function () {
+            button.disabled = true;
+            button.textContent = 'Importing...';
+        });
+        // Also after going back to this page
+        window.addEventListener('pageshow', function () {
+            button.disabled = false;
+            button.textContent = 'Import';
+        });
+    })();
+</script>

@@ -1,5 +1,6 @@
 ﻿using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.MVC.Factories;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 
@@ -11,10 +12,19 @@ namespace ForeverNote.MVC.Models
         public IList<SelectListItem> AvailableNotebooks { get; set; }
         public IList<Note> Notes { get; set; }
         public Note Note { get; set; }
+        /// <summary>The notebook of the note and the ones it is in, from the top level down</summary>
+        public IList<Notebook> NotebookPath { get; set; }
         /// <summary>When the note was opened before now</summary>
         public DateTime LastViewedOn { get; set; }
         /// <summary>The tags from the form, separated by commas. Empty removes them all; null means there was no field.</summary>
         [DisplayFormat(ConvertEmptyStringToNull = false)]
         public string Tags { get; set; }
+
+        /// <summary>What the page last loaded or saved, see <see cref="NoteEditTracker"/></summary>
+        public string Version { get; set; }
+        /// <summary>Identifies the page that is open in the browser</summary>
+        public string EditorId { get; set; }
+        /// <summary>Counts the times the page saved</summary>
+        public int SaveNumber { get; set; }
     }
 }

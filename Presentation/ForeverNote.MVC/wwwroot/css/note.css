@@ -1,0 +1,9 @@
+/* The text of a note, in the editor and in the trash. Every line is a paragraph, so no space between them. */
+.note-editable p, .note-body p { margin-bottom: 0; }
+.note-editable, .note-body { overflow-wrap: anywhere; }
+.note-editable blockquote, .note-body blockquote { margin: .5rem 0; }
+.note-editable ul, .note-editable ol, .note-body ul, .note-body ol { margin-bottom: .5rem; }
+.note-pin-field { position: relative; }
+.note-pin-field :checked + .fa-star { font-weight: 900; color: #e0a800; }
+.note-pin-field:focus-within { box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb; }
+.note-editor.note-frame .note-editable { min-height: 420px; }

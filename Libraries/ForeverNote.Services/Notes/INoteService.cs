@@ -126,6 +126,11 @@ namespace ForeverNote.Services.Notes
         Task UpdateLastViewedAsync(Note note);
 
         /// <summary>
+        /// Pins or unpins the note. This doesn't count as changing it.
+        /// </summary>
+        Task SetPinnedAsync(Note note, bool isPinned);
+
+        /// <summary>
         /// Inserts a note
         /// </summary>
         /// <param name="note">Note</param>

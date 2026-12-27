@@ -18,13 +18,15 @@ namespace ForeverNote.MVC.Controllers
         private readonly INotebookFactory _notebookFactory;
         private readonly INotebookService _notebookService;
         private readonly INoteService _noteService;
+        private readonly NoteSortSetting _noteSortSetting;
 
         public NotebooksController(
             NotebookWrapper notebookWrapper,
             IHttpContextAccessor httpContextAccessor,
             INotebookFactory notebookFactory,
             INotebookService notebookService,
-            INoteService noteService
+            INoteService noteService,
+            NoteSortSetting noteSortSetting
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -32,6 +34,7 @@ namespace ForeverNote.MVC.Controllers
             _notebookFactory = notebookFactory;
             _notebookService = notebookService;
             _noteService = noteService;
+            _noteSortSetting = noteSortSetting;
         }
 
         public async Task<IActionResult> Index()
@@ -42,25 +45,35 @@ namespace ForeverNote.MVC.Controllers
         [Route("{controller}/notebook/{id}")]
         public async Task<IActionResult> Notebook(string id)
         {
-            //TODO: Get the setting, and do the sort, yeah?
             var model = new NotebookViewModel
             {
                 Notebook = await _notebookService.GetNotebookById(id),
-                Notes = await _noteService.GetNotesByNotebook(notebookId: id)
+                Notes = await _noteService.GetNotesByNotebook(notebookId: id, orderBy: await _noteSortSetting.Get())
             };
             if (model.Notebook == null)
                 return RedirectToAction(nameof(Index));
 
             // From the top level down to the parent of this notebook
             model.ParentNotebooks = (await _notebookService.GetNotebookBreadCrumb(model.Notebook)).SkipLast(1).ToList();
-            model.SubNotebookCount = (await _notebookService.GetAllNotebooksByParentNotebookId(id, includeAllLevels: true)).Count;
             model.Edit = new EditNotebookViewModel
             {
                 NotebookId = id,
                 Name = model.Notebook.Name,
+                Description = model.Notebook.Description,
                 ParentNotebookId = model.Notebook.ParentNotebookId,
                 // A notebook can't be moved into itself, or into one of the notebooks below it
                 AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(ignoreNotebookId: id),
+            };
+            var subNotebooks = await _notebookService.GetAllNotebooksByParentNotebookId(id, includeAllLevels: true);
+            model.Delete = new DeleteNotebookViewModel
+            {
+                NotebookId = id,
+                Name = model.Notebook.Name,
+                NoteCount = model.Notes.Count,
+                SubNotebookCount = subNotebooks.Count,
+                HasInbox = subNotebooks.Append(model.Notebook).Any(x => x.IsInbox),
+                // Without the {root}
+                AvailableNotebooks = model.Edit.AvailableNotebooks.Where(x => x.Value != "").ToList(),
             };
 
             //var notebook = await _notebookService.GetNotebookById(id);
@@ -75,6 +88,7 @@ namespace ForeverNote.MVC.Controllers
                 new Core.Domain.Notebooks.Notebook
                 {
                     Name = model.Title,
+                    Description = model.Description?.Trim(),
                     ParentNotebookId = model.SelectedParentNotebookId,
                 }
             );
@@ -86,7 +100,7 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <summary>
-        /// Rename and/or move a notebook
+        /// Rename, describe and/or move a notebook
         /// </summary>
         [HttpPost]
         public async Task<IActionResult> EditNotebook(EditNotebookViewModel model)
@@ -110,6 +124,9 @@ namespace ForeverNote.MVC.Controllers
             if (!string.IsNullOrWhiteSpace(model.Name))
                 notebook.Name = model.Name.Trim();
 
+            if (model.Description != null)
+                notebook.Description = model.Description.Trim();
+
             await _notebookService.UpdateNotebook(notebook);
 
             _notebookWrapper.ClearCache();
@@ -118,18 +135,50 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <summary>
-        /// Delete a notebook and the notebooks below it. Their notes go to the trash.
+        /// Remembers whether the menu shows the notebooks below this one
         /// </summary>
         [HttpPost]
-        public async Task<IActionResult> DeleteNotebook(string notebookId)
+        public async Task<IActionResult> SetExpanded(string notebookId, bool isExpanded)
         {
-            var notebook = await _notebookService.GetNotebookById(notebookId);
+            if (await _notebookService.GetNotebookById(notebookId) == null)
+                return NotFound();
+
+            await _notebookService.SetNavigationExpanded(notebookId, isExpanded);
+
+            _notebookWrapper.ClearCache();
+
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Delete a notebook and the notebooks below it. Their notes go to the trash, to another notebook, or are deleted too.
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> DeleteNotebook(DeleteNotebookViewModel model)
+        {
+            var notebook = await _notebookService.GetNotebookById(model.NotebookId);
             if (notebook == null)
                 return RedirectToAction(nameof(Index));
 
-            await _notebookService.DeleteNotebook(notebook);
+            // Without a clear choice, or with a notebook that is gone or will be, nothing is deleted
+            var isMove = model.Notes == DeletedNotebookNotes.Move;
+            var newNotebook = isMove ? await _notebookService.GetNotebookById(model.NewNotebookId) : null;
+            if (ModelState[nameof(model.Notes)]?.Errors.Count > 0 || !Enum.IsDefined(model.Notes) ||
+                isMove && (newNotebook == null || (await _notebookService.GetNotebookBreadCrumb(newNotebook)).Any(x => x.Id == notebook.Id)))
+            {
+                return RedirectToAction(nameof(Notebook), new { id = notebook.Id });
+            }
+
+            await _notebookService.DeleteNotebook(
+                notebook,
+                permanentlyDeleteNotes: model.Notes == DeletedNotebookNotes.Delete,
+                newNotebookId: newNotebook?.Id
+            );
 
             _notebookWrapper.ClearCache();
+
+            if (isMove)
+                return RedirectToAction(nameof(Notebook), new { id = newNotebook.Id });
 
             return string.IsNullOrEmpty(notebook.ParentNotebookId)
                 ? RedirectToAction(nameof(Index))
@@ -139,18 +188,19 @@ namespace ForeverNote.MVC.Controllers
         [Route("pinned/{noteId}")]
         public async Task<IActionResult> PinnedNote(string noteId)
         {
-            //TODO: Get the setting, and do the sort, yeah?
             var model = new NoteViewModel
             {
                 Notebook = null,
-                AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(),
-                Notes = await _noteService.GetPinnedNotes(), //TODO: Add in settings for the order by...
-                Note = await _noteService.GetNoteById(noteId: noteId),
+                Notes = await _noteService.GetPinnedNotes(await _noteSortSetting.Get()),
+                // Not from the cache: the editor has to start with what is stored
+                Note = await _noteService.GetNoteById(noteId, fromDB: true),
             };
 
-            if (model.Note == null)
+            if (model.Note is not { IsDeleted: false })
                 return RedirectToAction(nameof(Pinned));
 
+            model.AvailableNotebooks = await _notebookWrapper.GetNoteNotebookSelectList(model.Note.NotebookId);
+            model.NotebookPath = await _notebookWrapper.GetPath(model.Note.NotebookId);
             model.LastViewedOn = model.Note.LastViewedOn;
             await _noteService.UpdateLastViewedAsync(model.Note);
 
@@ -160,18 +210,19 @@ namespace ForeverNote.MVC.Controllers
         [Route("{controller}/notebook/{notebookId}/{noteId}")]
         public async Task<IActionResult> Note(string notebookId, string noteId)
         {
-            //TODO: Get the setting, and do the sort, yeah?
             var model = new NoteViewModel
             {
                 Notebook = await _notebookService.GetNotebookById(notebookId),
-                AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(),
-                Notes = await _noteService.GetNotesByNotebook(notebookId: notebookId),
-                Note = await _noteService.GetNoteById(noteId: noteId),
+                Notes = await _noteService.GetNotesByNotebook(notebookId: notebookId, orderBy: await _noteSortSetting.Get()),
+                // Not from the cache: the editor has to start with what is stored
+                Note = await _noteService.GetNoteById(noteId, fromDB: true),
             };
 
-            if (model.Note == null || model.Notebook == null)
+            if (model.Note is not { IsDeleted: false } || model.Notebook == null)
                 return RedirectToAction(nameof(Notebook), new { id = notebookId});
 
+            model.AvailableNotebooks = await _notebookWrapper.GetNoteNotebookSelectList(model.Note.NotebookId);
+            model.NotebookPath = await _notebookWrapper.GetPath(model.Note.NotebookId);
             model.LastViewedOn = model.Note.LastViewedOn;
             await _noteService.UpdateLastViewedAsync(model.Note);
 
@@ -181,8 +232,7 @@ namespace ForeverNote.MVC.Controllers
         [Route("Pinned")]
         public async Task<IActionResult> Pinned()
         {
-            //TODO: Get the setting, and do the sort, yeah?
-            var notes = await _noteService.GetPinnedNotes();
+            var notes = await _noteService.GetPinnedNotes(await _noteSortSetting.Get());
             return View(notes);
         }
 

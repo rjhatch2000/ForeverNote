@@ -50,7 +50,9 @@ else*@
         liCssClass += "has-treeview ";
     }
 
-    if (isActive)
+    // The notebooks remember this in the database, the item above them in a cookie (see site.js)
+    var isExpanded = Model.Expanded || Context.Request.Cookies[$"menu-{Model.SystemName}"] == "1";
+    if (isActive || hasChildNodes && isExpanded)
     {
         // if (!String.IsNullOrEmpty(liCssClass))
         // {
@@ -59,7 +61,7 @@ else*@
         liCssClass += "menu-open";
     }
 
-    <li @(!String.IsNullOrEmpty(liCssClass) ? Html.Raw("class=\"" + liCssClass + "\"") : null)>
+    <li data-menu-item="@Model.SystemName" @(!String.IsNullOrEmpty(liCssClass) ? Html.Raw("class=\"" + liCssClass + "\"") : null)>
         <a href="@url" @(isActive ? Html.Raw("class=\"nav-link active\"") : Html.Raw("class=\"nav-link\""))>
             @if (!string.IsNullOrEmpty(Model.IconClass))
             {

@@ -55,6 +55,8 @@ builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
 ////builder.Services.AddScoped<Bootstrap5.Services.BootstrapAppState>();
 
 builder.Services.AddScoped<NotebookWrapper>();
+builder.Services.AddSingleton<NoteEditTracker>();
+builder.Services.AddScoped<NoteSortSetting>();
 ////builder.Services.AddScoped<NoteWrapper>();
 ////builder.Services.AddScoped<TrashWrapper>();
 ////builder.Services.AddSingleton<AppState>();

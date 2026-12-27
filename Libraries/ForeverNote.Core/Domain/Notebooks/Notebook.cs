@@ -49,6 +49,11 @@ namespace ForeverNote.Core.Domain.Notebooks
         /// </summary>
         public bool NavigationExpanded { get; set; } = false;
 
+        /// <summary>
+        /// Gets or sets a value indicating whether this is where notes without a notebook go. At most one is.
+        /// </summary>
+        public bool IsInbox { get; set; }
+
         /////// <summary>
         /////// Gets or sets a value indicating whether to show featured notes on home page
         /////// </summary>

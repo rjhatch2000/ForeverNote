@@ -21,7 +21,7 @@ namespace ForeverNote.MVC.Components
             var model = new CreateNoteModalViewModel
             {
                 SelectedNotebookId = "",
-                AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(),
+                AvailableNotebooks = await _notebookWrapper.GetNoteNotebookSelectList(""),
                 Title = "",
                 Body = "",
             };

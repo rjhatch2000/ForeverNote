@@ -12,5 +12,8 @@ namespace ForeverNote.MVC.Models
 
         [DisplayName("Title")]
         public string Title { get; set; }
+
+        [DisplayName("Description")]
+        public string Description { get; set; }
     }
 }

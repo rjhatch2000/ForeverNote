@@ -8,6 +8,7 @@ using ForeverNote.Services.Notes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Notebooks
@@ -19,8 +20,12 @@ namespace ForeverNote.Services.Notebooks
     {
         #region Fields
 
+        // One at a time, so two notes that are saved together don't both make an Inbox
+        private static readonly SemaphoreSlim _inboxLock = new(1, 1);
+
         private readonly ICacheBase _cacheBase;
         private readonly IRepository<Notebook> _notebookRepository;
+        private readonly IRepository<Note> _noteRepository;
         private readonly IServiceProvider _serviceProvider;
 
         #endregion
@@ -32,14 +37,17 @@ namespace ForeverNote.Services.Notebooks
         /// </summary>
         /// <param name="cacheBase">Cache manager</param>
         /// <param name="notebookRepository">Notebook repository</param>
+        /// <param name="noteRepository">Note repository</param>
         public NotebookService(
             ICacheBase cacheBase,
             IRepository<Notebook> notebookRepository,
+            IRepository<Note> noteRepository,
             IServiceProvider serviceProvider
         )
         {
             _cacheBase = cacheBase;
             _notebookRepository = notebookRepository;
+            _noteRepository = noteRepository;
             _serviceProvider = serviceProvider;
         }
 
@@ -381,6 +389,43 @@ namespace ForeverNote.Services.Notebooks
             return await _cacheBase.GetAsync(key, () => _notebookRepository.GetByIdAsync(notebookId));
         }
 
+        public virtual async Task<Notebook> GetInbox()
+        {
+            var notebooks = await GetAllNotebooks();
+            // One that the user made is as good as one that the app made
+            return notebooks.FirstOrDefault(x => x.IsInbox) ??
+                notebooks
+                    .Where(x => string.Equals(x.Name?.Trim(), "Inbox", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(x => string.IsNullOrEmpty(x.ParentNotebookId) ? 0 : 1)
+                    .FirstOrDefault();
+        }
+
+        public virtual async Task<Notebook> GetOrCreateInbox()
+        {
+            await _inboxLock.WaitAsync();
+            try
+            {
+                var inbox = await GetInbox();
+                if (inbox == null)
+                {
+                    inbox = new Notebook { Name = "Inbox", ParentNotebookId = "", IsInbox = true };
+                    await InsertNotebook(inbox);
+                }
+                else if (!inbox.IsInbox)
+                {
+                    // From now on it can have any name
+                    await _notebookRepository.UpdateField(inbox.Id, x => x.IsInbox, true);
+                    await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
+                    inbox.IsInbox = true;
+                }
+                return inbox;
+            }
+            finally
+            {
+                _ = _inboxLock.Release();
+            }
+        }
+
         /// <summary>
         /// Inserts notebook
         /// </summary>
@@ -433,11 +478,18 @@ namespace ForeverNote.Services.Notebooks
             ////await _mediator.EntityUpdated(notebook);
         }
 
+        public virtual async Task SetNavigationExpanded(string notebookId, bool isExpanded)
+        {
+            await _notebookRepository.UpdateField(notebookId, x => x.NavigationExpanded, isExpanded);
+
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
+        }
+
         /// <summary>
         /// Delete notebook
         /// </summary>
         /// <param name="notebook">Notebook</param>
-        /// <param name="permanentlyDeleteNotes">If true, this will permanently delete the notes that existed in the notebook</param>
+        /// <param name="permanentlyDeleteNotes">If true, this will permanently delete the notes in the notebooks. Notes that already were in the trash stay there.</param>
         /// <param name="newNotebookId">The notebook to move the notes to. If blank, it will soft delete the notes, and remove the notebook</param>
         public virtual async Task DeleteNotebook(
             Notebook notebook,
@@ -448,68 +500,45 @@ namespace ForeverNote.Services.Notebooks
             if (notebook == null)
                 throw new ArgumentNullException(nameof(notebook));
 
-            // Move the notes
-            //TODO: Move this section to the INoteService
+            var notebooks = await GetAllNotebooksByParentNotebookId(notebook.Id, includeAllLevels: true);
+            var notebookIds = notebooks.Select(x => x.Id).Append(notebook.Id).ToList();
+
+            // The notes would be lost in a notebook that doesn't exist
+            if (string.IsNullOrEmpty(newNotebookId))
+                newNotebookId = null;
+            else if (notebookIds.Contains(newNotebookId) || await GetNotebookById(newNotebookId) == null)
+                throw new ArgumentException("The notes can't be moved to this notebook.", nameof(newNotebookId));
+
+            // The notes first, so none is left without its notebook when something goes wrong
+            if (permanentlyDeleteNotes)
             {
                 var noteService = (INoteService)_serviceProvider.GetService(typeof(INoteService));
-                var deletedNotes = await noteService.GetNotesByNotebook(
-                    notebookId: notebook.Id,
-                    showDeleted: true
-                );
-                var nonDeletedNotes = await noteService.GetNotesByNotebook(
-                    notebookId: notebook.Id,
-                    showDeleted: false
-                );
-
-                async Task moveNotes(INoteService noteService, IList<Note> notes, string newNotebookId)
-                {
-                    foreach (var note in notes)
-                    {
-                        // If we are permanently deleting notes, then delete the note, and short circuit out
-                        if (permanentlyDeleteNotes)
-                        {
-                            await noteService.DeleteNote(note);
-                            continue;
-                        }
-
-                        note.NotebookId = newNotebookId;
-
-                        // Moving a note to the trash counts as an update
-                        var isTrashed = string.IsNullOrEmpty(newNotebookId) && !note.IsDeleted;
-                        if (isTrashed)
-                        {
-                            note.IsDeleted = true;
-                        }
-
-                        // Yield the update task for each note
-                        await noteService.UpdateNoteAsync(note, updateUpdatedOnField: isTrashed);
-                    }
-                };
-
-                await moveNotes(noteService, deletedNotes, newNotebookId);
-                await moveNotes(noteService, nonDeletedNotes, newNotebookId);
+                foreach (var note in await noteService.GetNotesByNotebook(notebook.Id))
+                    await noteService.DeleteNote(note);
             }
-
-            // Delete sub notebooks (each one deletes the level below it)
-            var subnotebooks =
-                await GetAllNotebooksByParentNotebookId(
-                    parentNotebookId: notebook.Id,
-                    includeAllLevels: false
-                );
-
-            foreach (var subnotebook in subnotebooks)
+            else if (newNotebookId == null)
             {
-                await DeleteNotebook(
-                    notebook: subnotebook,
-                    permanentlyDeleteNotes: permanentlyDeleteNotes,
-                    newNotebookId: newNotebookId
+                // Moving a note to the trash counts as an update
+                await _noteRepository.UpdateManyAsync(
+                    x => notebookIds.Contains(x.NotebookId) && !x.IsDeleted,
+                    UpdateBuilder<Note>.Create()
+                        .Set(x => x.IsDeleted, true)
+                        .Set(x => x.UpdatedOnUtc, DateTime.UtcNow)
+                        .Set(x => x.NotebookId, null)
                 );
             }
 
-            _ = await _notebookRepository.DeleteAsync(notebook);
+            // All of them, or the ones that already were in the trash
+            await _noteRepository.UpdateManyAsync(
+                x => notebookIds.Contains(x.NotebookId),
+                UpdateBuilder<Note>.Create().Set(x => x.NotebookId, newNotebookId)
+            );
+
+            _ = await _notebookRepository.DeleteAsync(notebooks.Append(notebook));
 
             //clear cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
 
             //////event notification
             ////await _mediator.EntityDeleted(notebook);

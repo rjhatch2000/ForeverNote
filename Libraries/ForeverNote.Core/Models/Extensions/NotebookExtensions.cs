@@ -50,6 +50,7 @@ namespace ForeverNote.Core.Models.Extensions
                 Description = entity.Description,
                 Pinned = entity.Pinned,
                 NavigationExpanded = entity.NavigationExpanded,
+                IsInbox = entity.IsInbox,
                 ////ParentNotebookId = entity.ParentNotebookId,
                 ////PictureId = entity.PictureId,
                 ////PageSize = entity.PageSize,

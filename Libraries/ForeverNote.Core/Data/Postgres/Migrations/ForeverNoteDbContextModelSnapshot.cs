@@ -897,6 +897,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("icon");
 
+                    b.Property<bool>("IsInbox")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_inbox");
+
                     b.Property<string>("Locales")
                         .HasColumnType("jsonb")
                         .HasColumnName("locales");
@@ -953,6 +957,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("Body")
                         .HasColumnType("text")
                         .HasColumnName("body");
+
+                    b.Property<bool>("BodyIsHtml")
+                        .HasColumnType("boolean")
+                        .HasColumnName("body_is_html");
+
+                    b.Property<string>("BodyText")
+                        .HasColumnType("text")
+                        .HasColumnName("body_text");
 
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("timestamp with time zone")

@@ -26,27 +26,49 @@ namespace ForeverNote.Services.Notes
 
         public async Task<bool> AddImage(Note note, byte[] content, string fileName)
         {
+            var notePicture = await StoreImage(note.Id, content, fileName);
+            if (notePicture == null)
+                return false;
+
+            await SetUpdated(note);
+            await _noteService.InsertNotePicture(notePicture, note.Id);
+
+            return true;
+        }
+
+        public async Task<bool> AddImageToNewNote(Note note, byte[] content, string title, string description)
+        {
+            var notePicture = await StoreImage(note.Id, content, title, description);
+            if (notePicture == null)
+                return false;
+
+            note.NotePictures.Add(notePicture);
+
+            return true;
+        }
+
+        private async Task<NotePicture> StoreImage(string noteId, byte[] content, string title, string description = null)
+        {
             var mimeType = GetMimeType(content);
             if (mimeType == null)
-                return false;
+                return null;
 
             var picture = await _pictureRepository.InsertAsync(new Picture
             {
                 PictureBinary = content,
                 MimeType = mimeType,
-                TitleAttribute = fileName,
-                ObjectId = note.Id,
+                TitleAttribute = title,
+                AltAttribute = description,
+                ObjectId = noteId,
             });
-            await SetUpdated(note);
-            await _noteService.InsertNotePicture(new NotePicture
+            return new NotePicture
             {
-                NoteId = note.Id,
+                NoteId = noteId,
                 PictureId = picture.Id,
                 MimeType = mimeType,
-                TitleAttribute = fileName,
-            }, note.Id);
-
-            return true;
+                TitleAttribute = title,
+                AltAttribute = description,
+            };
         }
 
         public async Task<Picture> GetImage(Note note, string pictureId)
@@ -54,6 +76,27 @@ namespace ForeverNote.Services.Notes
             return note.NotePictures.Any(x => x.PictureId == pictureId)
                 ? await _pictureRepository.GetByIdAsync(pictureId)
                 : null;
+        }
+
+        public async Task<bool> UpdateImage(Note note, string pictureId, string title, string description)
+        {
+            var notePicture = note.NotePictures.FirstOrDefault(x => x.PictureId == pictureId);
+            if (notePicture == null)
+                return false;
+
+            title = title?.Trim() ?? "";
+            description = description?.Trim() ?? "";
+            if (title == (notePicture.TitleAttribute ?? "") && description == (notePicture.AltAttribute ?? ""))
+                return true;
+
+            await SetUpdated(note);
+            notePicture.TitleAttribute = title;
+            notePicture.AltAttribute = description;
+            await _noteService.UpdateNotePicture(notePicture, note.Id);
+            await _pictureRepository.UpdateField(pictureId, x => x.TitleAttribute, title);
+            await _pictureRepository.UpdateField(pictureId, x => x.AltAttribute, description);
+
+            return true;
         }
 
         public async Task RemoveImage(Note note, string pictureId)
