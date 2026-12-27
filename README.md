@@ -60,6 +60,36 @@ The Import button on the same page loads such a ZIP file back in, from `notes.js
 notes that aren't in the app yet, and never changes or deletes what is there. Exports from before `notes.json` existed can't
 be imported. To put everything back as it was, including the trash, use the backups.
 
+## Browser plugin
+
+The plugin saves the article of a page, the text that you selected, or only the link as a note. It works in Edge, Chrome and Firefox.
+
+Build the solution once. That also downloads a library that the plugin needs. Then, in Edge or Chrome:
+
+1. Open `edge://extensions` or `chrome://extensions`, and turn on Developer mode.
+2. Click "Load unpacked" and choose the folder `Presentation/ForeverNote.BrowserPlugin/plugin`. The browser keeps using that
+   folder, so don't move it.
+
+In Firefox, make a ZIP file of the plugin with `.\scripts\Pack-Plugin.ps1`. It goes to `Presentation/ForeverNote.BrowserPlugin/bin`.
+What to do with it depends on the Firefox that you have:
+
+- Firefox Developer Edition: open `about:config` and set `xpinstall.signatures.required` to `false`. Then open `about:addons`,
+  and choose "Install Add-on From File" behind the gear.
+- The normal Firefox only keeps plugins that Mozilla signed. Upload the ZIP file at https://addons.mozilla.org/developers/,
+  and choose to distribute it yourself, so it isn't listed for others. Open the signed file that you get back in Firefox.
+  Mozilla signs a version once, so raise `version` in `plugin/manifest.json` after a change.
+- To try it: open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on" and choose the ZIP file. It is gone
+  when Firefox closes.
+
+Connect it to your notes:
+
+1. In ForeverNote, make a key at Settings, API keys. "Add notes" is enough.
+2. Click the ForeverNote button in the browser (it can be behind the puzzle piece), then Settings, and enter the key.
+   To save images too, allow that on the same page.
+
+Alt+Shift+N opens the plugin as well. The app has to run while you save. After a change to the plugin, click its reload
+button on the page of the extensions in Edge or Chrome. In Firefox, install the new version.
+
 ## Tests
 
 Docker has to be running, with the database of `docker-compose.yml`. From the root of the repository:

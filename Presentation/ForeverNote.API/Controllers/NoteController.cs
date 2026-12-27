@@ -22,12 +22,15 @@ namespace ForeverNote.API.Controllers
 
     public class NoteController : ControllerBase ////BaseODataController
     {
+        private readonly INoteImageService _noteImageService;
         private readonly INoteService _noteService;
 
         public NoteController(
+            INoteImageService noteImageService,
             INoteService noteService
         )
         {
+            _noteImageService = noteImageService;
             _noteService = noteService;
         }
 
@@ -115,6 +118,10 @@ namespace ForeverNote.API.Controllers
             // Postgres text can't contain \0
             entity.Title = entity.Title?.Replace("\0", "").Trim();
             await _noteService.SetTags(entity, string.Join(',', model.Tags ?? []));
+            // Here and not in an action of its own, so a key that can add notes can't change the ones that exist.
+            // The answer doesn't have the ones that aren't images.
+            foreach (var image in model.Images?.Where(x => x?.Content != null) ?? [])
+                _ = await _noteImageService.AddImageToNewNote(entity, image.Content, image.Title?.Replace("\0", "").Trim(), null);
             // Without a notebook it goes to the Inbox
             await _noteService.InsertNoteAsync(entity);
             return Ok(entity);

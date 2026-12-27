@@ -1,6 +1,7 @@
 using SkiaSharp;
 using System.Net;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace ForeverNote.Tests.Infrastructure;
 
@@ -9,6 +10,8 @@ namespace ForeverNote.Tests.Infrastructure;
 /// </summary>
 public static class AppExtensions
 {
+    private static readonly SemaphoreSlim _keyLock = new(1, 1);
+
     /// <summary>A name that no other test uses</summary>
     public static string NewName(string start = "Test") => $"{start} {Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(5))}";
 
@@ -63,6 +66,24 @@ public static class AppExtensions
             new() { ["title"] = title, ["duration"] = $"{duration}" });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await app.Database.Get<string>("select id from note_recordings where note_id = $1 and title = $2", noteId, title))!;
+    }
+
+    /// <returns>The key, which is only shown once</returns>
+    public static async Task<string> AddKey(this App app, string name, bool hasFullAccess = false)
+    {
+        // Two at once would get each other's key
+        await _keyLock.WaitAsync();
+        try
+        {
+            _ = await app.Client.Post("/settings/api-keys", new() { ["Name"] = name, ["HasFullAccess"] = hasFullAccess ? "true" : "false" });
+            var match = Regex.Match(await app.Client.GetPage("/settings/api-keys"), "value=\"(fn_[A-Za-z0-9]{43})\"");
+            Assert.True(match.Success, "The new key isn't shown.");
+            return match.Groups[1].Value;
+        }
+        finally
+        {
+            _ = _keyLock.Release();
+        }
     }
 
     /// <summary>One column of a note</summary>

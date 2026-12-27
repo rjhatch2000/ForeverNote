@@ -28,5 +28,20 @@ namespace ForeverNote.Core.Models.Notes
         /// Gets or sets the tags, or null
         /// </summary>
         public IList<string> Tags { get; set; }
+
+        /// <summary>
+        /// Gets or sets the images, or null
+        /// </summary>
+        public IList<NoteCreateImageModel> Images { get; set; }
+    }
+
+    public class NoteCreateImageModel
+    {
+        public string Title { get; set; }
+
+        /// <summary>
+        /// Gets or sets the file (JPEG, PNG, GIF or WebP), as base64 in JSON
+        /// </summary>
+        public byte[] Content { get; set; }
     }
 }

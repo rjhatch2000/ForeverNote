@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\Libraries\ForeverNote.Services\ForeverNote.Services.csproj" />
     <!-- Only built: the tests start it as a program of its own, see Infrastructure/App.cs -->
     <ProjectReference Include="..\..\Presentation\ForeverNote.MVC\ForeverNote.MVC.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\Presentation\ForeverNote.BrowserPlugin\ForeverNote.BrowserPlugin.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

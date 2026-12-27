@@ -1,0 +1,11 @@
+{
+  "version": "3.0",
+  "defaultProvider": "jsdelivr",
+  "libraries": [
+    {
+      "library": "@mozilla/readability@0.6.0",
+      "destination": "plugin/lib/readability",
+      "files": [ "Readability.js", "LICENSE.md" ]
+    }
+  ]
+}

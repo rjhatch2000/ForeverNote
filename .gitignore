@@ -16,3 +16,4 @@ Presentation/ForeverNote.MVC/App_Data/Settings.cfg
 Presentation/ForeverNote.MVC/App_Data/PasswordReset.txt
 # Database backups: they contain all notes and the user
 Presentation/ForeverNote.MVC/App_Data/Backups/
+Presentation/ForeverNote.BrowserPlugin/plugin/lib/

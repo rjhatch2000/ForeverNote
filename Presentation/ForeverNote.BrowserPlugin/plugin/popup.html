@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Save to ForeverNote</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="popup.js"></script>
+</head>
+<body class="popup">
+    <h1>Save to ForeverNote</h1>
+
+    <form id="form" hidden>
+        <div class="field">
+            <label for="title">Title</label>
+            <input id="title" autocomplete="off">
+        </div>
+        <fieldset>
+            <legend class="muted">What to save</legend>
+            <label><input type="radio" name="kind" value="selection" disabled> Selection</label>
+            <label><input type="radio" name="kind" value="article" disabled> Article</label>
+            <label><input type="radio" name="kind" value="link"> Link only</label>
+            <p id="preview" class="preview"></p>
+        </fieldset>
+        <p id="images-line" hidden>
+            <label><input type="checkbox" id="images"> <span id="images-label"></span></label>
+            <button type="button" id="allow-images" class="link">Allow this in the settings</button>
+        </p>
+        <div class="field">
+            <label for="notebook">Notebook</label>
+            <select id="notebook"></select>
+        </div>
+        <div class="field">
+            <label for="tags">Tags</label>
+            <input id="tags" autocomplete="off" placeholder="Separate them with commas">
+        </div>
+    </form>
+
+    <p id="message" role="status">Looking at the page...</p>
+    <div class="row">
+        <button type="submit" id="save" form="form" hidden>Save</button>
+        <a id="open" target="_blank" hidden>Open the note</a>
+        <button type="button" id="settings" class="link">Settings</button>
+    </div>
+</body>
+</html>

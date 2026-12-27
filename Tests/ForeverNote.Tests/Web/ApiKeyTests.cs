@@ -10,13 +10,7 @@ namespace ForeverNote.Tests.Web;
 
 public class ApiKeyTests(App app)
 {
-    private async Task<string> CreateKey(string name, bool hasFullAccess)
-    {
-        _ = await app.Client.Post("/settings/api-keys", new() { ["Name"] = name, ["HasFullAccess"] = hasFullAccess ? "true" : "false" });
-        var match = Regex.Match(await app.Client.GetPage("/settings/api-keys"), "value=\"(fn_[A-Za-z0-9]{43})\"");
-        Assert.True(match.Success, "The new key isn't shown.");
-        return match.Groups[1].Value;
-    }
+    private Task<string> CreateKey(string name, bool hasFullAccess) => app.AddKey(name, hasFullAccess);
 
     private Task<HttpResponseMessage> Send(HttpMethod method, string url, string? key, object? body = null) => Client.Api(app.Address, method, url, key, body);
 
