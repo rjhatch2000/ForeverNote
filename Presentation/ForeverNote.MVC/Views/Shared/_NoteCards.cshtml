@@ -1,5 +1,11 @@
 ﻿@* @using ForeverNote.Core.Domain.Notes *@
+@using ForeverNote.MVC.Factories
 @model NoteCardsViewModel
+@inject NotebookWrapper NotebookWrapper
+
+@{
+    var notebookPaths = await NotebookWrapper.GetPathNames();
+}
 
 @*
     TODO: Need to have some selenium tests created to make sure all of the sidebar navigations work...
@@ -26,6 +32,13 @@
             </div>
             <div class="card-body">
                 <span class="note-short-body">@note.ShortBody</span>
+                @if (note.NotebookId != Model.NotebookId && notebookPaths.TryGetValue(note.NotebookId ?? "", out var notebookPath))
+                {
+                    @* A card opens its note wherever it is clicked, except here *@
+                    <div class="note-notebook small text-break mt-2">
+                        <a href="/notebooks/notebook/@note.NotebookId" onclick="event.stopPropagation()"><i class="fas fa-book mr-1"></i>@notebookPath</a>
+                    </div>
+                }
                 <div class="note-tags">@await Html.PartialAsync("_NoteTags", note)</div>
             </div>
         </div>

@@ -12,8 +12,8 @@ namespace ForeverNote.MVC.Models
         public string Search { get; set; }
         public IList<string> Terms { get; set; }
         public IList<Note> Notes { get; set; }
-        /// <summary>Names by notebook id</summary>
-        public IDictionary<string, string> NotebookNames { get; set; }
+        /// <summary>By notebook id</summary>
+        public IDictionary<string, string> NotebookPaths { get; set; }
 
         /// <summary>
         /// The text with the search terms marked

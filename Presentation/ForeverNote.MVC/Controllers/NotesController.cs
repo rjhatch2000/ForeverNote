@@ -74,7 +74,7 @@ namespace ForeverNote.MVC.Controllers
                 Search = q,
                 Terms = terms,
                 Notes = await _noteService.SearchNotes(terms),
-                NotebookNames = (await _notebookWrapper.GetNotebooks()).ToDictionary(x => x.Id, x => x.Name),
+                NotebookPaths = await _notebookWrapper.GetPathNames(),
             });
         }
 

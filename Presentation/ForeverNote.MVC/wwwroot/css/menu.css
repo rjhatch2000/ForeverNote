@@ -1,0 +1,16 @@
+/* The actions of a notebook, at the end of its line in the menu */
+.nav-sidebar .nav-item { position: relative; }
+/* Without this, notebooks in notebooks are wider than the menu, and it scrolls sideways */
+.nav-sidebar .nav-treeview { width: auto; }
+.nav-sidebar .nav-item, .nav-sidebar .nav-treeview .nav-link { max-width: 100%; }
+.notebook-actions { position: absolute; top: 0; right: 0; }
+.notebook-actions > .btn { height: 2.5rem; padding: 0 .25rem; color: #c2c7d0; opacity: .6; }
+.notebook-actions > .btn:hover, .notebook-actions > .btn:focus, .notebook-actions.show > .btn { color: #fff; opacity: 1; }
+.nav-sidebar [data-menu-item^="notebook-"] > .nav-link { padding-right: 2rem; }
+.nav-sidebar [data-menu-item^="notebook-"].has-treeview > .nav-link { padding-right: 3.25rem; }
+.nav-sidebar [data-menu-item^="notebook-"] > .nav-link > p > .right { right: 2rem; }
+
+/* There is no room for them while the menu only shows icons */
+@media (min-width: 992px) {
+    .sidebar-collapse .main-sidebar:not(.sidebar-focused):not(:hover) .notebook-actions { display: none; }
+}

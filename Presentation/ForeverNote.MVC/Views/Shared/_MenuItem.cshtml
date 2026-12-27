@@ -78,6 +78,20 @@ else*@
                 }
             </p>
         </a>
+        @if (Model.SystemName?.StartsWith("notebook-") == true)
+        {
+            <div class="dropdown notebook-actions" data-notebook-id="@Model.SystemName["notebook-".Length..]">
+                <button type="button" class="btn btn-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
+                    <i class="fas fa-ellipsis-v fa-fw"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-right">
+                    <button type="button" class="dropdown-item" data-notebook-action="add-note">Add Note</button>
+                    <button type="button" class="dropdown-item" data-notebook-action="add-notebook">Add Notebook Inside</button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item" data-notebook-action="edit">Edit Notebook</button>
+                </div>
+            </div>
+        }
         @if (hasChildNodes)
         {
             <ul class="nav nav-treeview ml-2">

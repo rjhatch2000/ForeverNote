@@ -18,6 +18,7 @@ namespace ForeverNote.MVC.Factories
             public const string NOTEBOOKS = "ForeverNote.Blazor.NotebookData.GetNotebooks";
             public const string HIERARCHY = "ForeverNote.Blazor.NotebookData.GetNotebookHierarchy";
             public const string SELECT_LIST = "ForeverNote.Blazor.NotebookData.GetNotebookSelectList";
+            public const string PATH_NAMES = "ForeverNote.MVC.NotebookWrapper.GetPathNames";
         }
 
         private readonly IMemoryCache _memoryCache;
@@ -199,6 +200,20 @@ namespace ForeverNote.MVC.Factories
             return await _notebookService.GetNotebookBreadCrumb(await _notebookService.GetNotebookById(notebookId));
         }
 
+        /// <summary>
+        /// The names of a notebook and the ones it is in, such as "Shopping / Target", by notebook id
+        /// </summary>
+        public async Task<IDictionary<string, string>> GetPathNames()
+        {
+            return await _memoryCache.GetOrCreateAsync(CacheKeys.PATH_NAMES, async _ =>
+            {
+                var notebooks = await GetNotebooks();
+                return notebooks.ToDictionary(
+                    x => x.Id,
+                    x => string.Join(" / ", _notebookService.GetNotebookBreadCrumb(x, notebooks).Select(y => y.Name)));
+            });
+        }
+
         public async Task<int> GetPinnedNotebookCount()
         {
             return await _noteService.GetPinnedNoteCountAsync();
@@ -222,6 +237,7 @@ namespace ForeverNote.MVC.Factories
             _memoryCache.Remove(CacheKeys.NOTEBOOKS);
             _memoryCache.Remove(CacheKeys.HIERARCHY);
             _memoryCache.Remove(CacheKeys.SELECT_LIST);
+            _memoryCache.Remove(CacheKeys.PATH_NAMES);
         }
     }
 }

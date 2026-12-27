@@ -38,6 +38,75 @@ document.addEventListener('click', function (event) {
     }
 }, true);
 
+// The actions of a notebook in the menu. The menu scrolls, and would cut off the list of actions if it wasn't fixed.
+$('.notebook-actions > [data-toggle=dropdown]').dropdown({ popperConfig: { positionFixed: true } });
+
+// Opens a window to add something, with this notebook chosen until it closes
+function showAddModal(modal, notebookId) {
+    var select = modal.querySelector('select');
+    var previous = select.value;
+    select.value = notebookId;
+    $(modal)
+        .one('shown.bs.modal', function () { modal.querySelector('[name=Title]').focus(); })
+        .one('hidden.bs.modal', function () { select.value = previous; })
+        .modal('show');
+}
+
+async function showEditNotebook(notebookId) {
+    // The page of a notebook has this window for its own notebook
+    var own = document.getElementById('edit-notebook-modal');
+    if (own && own.querySelector('[name=NotebookId]').value === notebookId) {
+        $(own).modal('show');
+        return;
+    }
+
+    var error;
+    try {
+        var response = await fetch('/Notebooks/EditNotebook/' + encodeURIComponent(notebookId));
+        if (response.redirected)
+            error = 'You are signed out. Sign in again, then try again.';
+        else if (response.status === 404)
+            error = 'It was deleted.';
+        else if (!response.ok)
+            error = 'Something went wrong on the server.';
+        else
+            var html = await response.text();
+    } catch {
+        error = 'The server could not be reached.';
+    }
+    if (error) {
+        alert('The notebook could not be opened. ' + error);
+        return;
+    }
+    if (document.querySelector('.modal.show'))
+        return; // Another window was opened in the meantime
+
+    // One at a time, because their fields have the same ids
+    var modal = $($.parseHTML(html)).filter('.modal');
+    if (own)
+        own.remove();
+    modal.appendTo(document.body)
+        .one('hidden.bs.modal', function () {
+            modal.modal('dispose').remove();
+            if (own)
+                document.body.appendChild(own);
+        })
+        .modal('show');
+}
+
+document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-notebook-action]');
+    if (!button)
+        return;
+    var notebookId = button.closest('[data-notebook-id]').dataset.notebookId;
+    if (button.dataset.notebookAction === 'add-note')
+        showAddModal(document.getElementById('create-note-modal'), notebookId);
+    else if (button.dataset.notebookAction === 'add-notebook')
+        showAddModal(document.getElementById('create-notebook-modal'), notebookId);
+    else
+        showEditNotebook(notebookId);
+});
+
 // Light or dark. The cookie lets the server send the next page, and the login page, in the right colors.
 function showTheme(isDark) {
     var navbar = document.querySelector('.main-header').classList;

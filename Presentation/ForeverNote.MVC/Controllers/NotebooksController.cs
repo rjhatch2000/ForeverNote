@@ -55,15 +55,7 @@ namespace ForeverNote.MVC.Controllers
 
             // From the top level down to the parent of this notebook
             model.ParentNotebooks = (await _notebookService.GetNotebookBreadCrumb(model.Notebook)).SkipLast(1).ToList();
-            model.Edit = new EditNotebookViewModel
-            {
-                NotebookId = id,
-                Name = model.Notebook.Name,
-                Description = model.Notebook.Description,
-                ParentNotebookId = model.Notebook.ParentNotebookId,
-                // A notebook can't be moved into itself, or into one of the notebooks below it
-                AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(ignoreNotebookId: id),
-            };
+            model.Edit = await GetEditModel(model.Notebook);
             var subNotebooks = await _notebookService.GetAllNotebooksByParentNotebookId(id, includeAllLevels: true);
             model.Delete = new DeleteNotebookViewModel
             {
@@ -99,6 +91,32 @@ namespace ForeverNote.MVC.Controllers
             return Redirect(_httpContextAccessor.HttpContext.Request.Headers.Referer);
         }
 
+        private async Task<EditNotebookViewModel> GetEditModel(Core.Domain.Notebooks.Notebook notebook)
+        {
+            return new EditNotebookViewModel
+            {
+                NotebookId = notebook.Id,
+                Name = notebook.Name,
+                Description = notebook.Description,
+                ParentNotebookId = notebook.ParentNotebookId,
+                // A notebook can't be moved into itself, or into one of the notebooks below it
+                AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(ignoreNotebookId: notebook.Id),
+            };
+        }
+
+        /// <summary>
+        /// The window to edit a notebook, for the menu
+        /// </summary>
+        [HttpGet]
+        [ResponseCache(NoStore = true)]
+        public async Task<IActionResult> EditNotebook(string id)
+        {
+            var notebook = await _notebookService.GetNotebookById(id);
+            return notebook == null
+                ? NotFound()
+                : PartialView("_EditNotebookModal", await GetEditModel(notebook));
+        }
+
         /// <summary>
         /// Rename, describe and/or move a notebook
         /// </summary>
@@ -131,7 +149,10 @@ namespace ForeverNote.MVC.Controllers
 
             _notebookWrapper.ClearCache();
 
-            return RedirectToAction(nameof(Notebook), new { id = notebook.Id });
+            // Back to the page it was edited on, which can be any page with the menu
+            return Uri.TryCreate(Request.Headers.Referer, UriKind.Absolute, out var referrer) && referrer.Authority == Request.Host.Value
+                ? Redirect(referrer.AbsoluteUri)
+                : RedirectToAction(nameof(Notebook), new { id = notebook.Id });
         }
 
         /// <summary>
