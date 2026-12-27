@@ -31,6 +31,7 @@ namespace ForeverNote.Services.Notes
         private readonly ICacheBase _cacheBase;
         private readonly IRepository<Note> _noteRepository;
         private readonly INotebookService _notebookService;
+        private readonly INotebookPictureService _notebookPictureService;
         private readonly INoteService _noteService;
         private readonly INoteImageService _noteImageService;
 
@@ -39,6 +40,7 @@ namespace ForeverNote.Services.Notes
             ICacheBase cacheBase,
             IRepository<Note> noteRepository,
             INotebookService notebookService,
+            INotebookPictureService notebookPictureService,
             INoteService noteService,
             INoteImageService noteImageService
         )
@@ -47,6 +49,7 @@ namespace ForeverNote.Services.Notes
             _cacheBase = cacheBase;
             _noteRepository = noteRepository;
             _notebookService = notebookService;
+            _notebookPictureService = notebookPictureService;
             _noteService = noteService;
             _noteImageService = noteImageService;
         }
@@ -63,7 +66,7 @@ namespace ForeverNote.Services.Notes
 
                 // The repositories use the same context, so this is for everything below
                 await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-                var notebookIds = await ImportNotebooks(data, result);
+                var notebookIds = await ImportNotebooks(data, files, result, cancellationToken);
                 await ImportNotes(data, files, notebookIds, result, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
@@ -183,7 +186,8 @@ namespace ForeverNote.Services.Notes
         }
 
         /// <returns>The ids that the notebooks have in the app, by the ids in the export</returns>
-        private async Task<Dictionary<string, string>> ImportNotebooks(NoteExportData data, NoteImportResult result)
+        private async Task<Dictionary<string, string>> ImportNotebooks(
+            NoteExportData data, Dictionary<string, ZipArchiveEntry> files, NoteImportResult result, CancellationToken cancellationToken)
         {
             var existing = (await _notebookService.GetAllNotebooks()).ToList();
             var inbox = await _notebookService.GetInbox();
@@ -230,6 +234,15 @@ namespace ForeverNote.Services.Notes
                         await _notebookService.InsertNotebook(found);
                         existing.Add(found);
                         result.NotebooksAdded++;
+
+                        if (!string.IsNullOrEmpty(notebook.Picture))
+                        {
+                            var content = files.TryGetValue(notebook.Picture, out var file) ? await Read(file, MAX_IMAGE_BYTES, cancellationToken) : null;
+                            if (content != null && await _notebookPictureService.SetPicture(found, content))
+                                result.ImagesAdded++;
+                            else
+                                result.ImagesMissing++;
+                        }
                     }
                 }
                 ids[id] = found.Id;

@@ -35,6 +35,8 @@ namespace ForeverNote.Services.Notes
             public string Name { get; set; }
             public string Description { get; set; }
             public bool IsInbox { get; set; }
+            /// <summary>The path of the picture in the ZIP file, or null</summary>
+            public string Picture { get; set; }
             public int DisplayOrder { get; set; }
             public DateTime CreatedOnUtc { get; set; }
             public DateTime UpdatedOnUtc { get; set; }

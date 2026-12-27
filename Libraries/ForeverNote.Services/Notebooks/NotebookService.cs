@@ -2,6 +2,7 @@ using ForeverNote.Core;
 using ForeverNote.Core.Caching;
 using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
+using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Services.Notes;
@@ -26,6 +27,7 @@ namespace ForeverNote.Services.Notebooks
         private readonly ICacheBase _cacheBase;
         private readonly IRepository<Notebook> _notebookRepository;
         private readonly IRepository<Note> _noteRepository;
+        private readonly IRepository<Picture> _pictureRepository;
         private readonly IServiceProvider _serviceProvider;
 
         #endregion
@@ -38,16 +40,19 @@ namespace ForeverNote.Services.Notebooks
         /// <param name="cacheBase">Cache manager</param>
         /// <param name="notebookRepository">Notebook repository</param>
         /// <param name="noteRepository">Note repository</param>
+        /// <param name="pictureRepository">Picture repository</param>
         public NotebookService(
             ICacheBase cacheBase,
             IRepository<Notebook> notebookRepository,
             IRepository<Note> noteRepository,
+            IRepository<Picture> pictureRepository,
             IServiceProvider serviceProvider
         )
         {
             _cacheBase = cacheBase;
             _notebookRepository = notebookRepository;
             _noteRepository = noteRepository;
+            _pictureRepository = pictureRepository;
             _serviceProvider = serviceProvider;
         }
 
@@ -535,6 +540,10 @@ namespace ForeverNote.Services.Notebooks
             );
 
             _ = await _notebookRepository.DeleteAsync(notebooks.Append(notebook));
+
+            var pictureIds = notebooks.Append(notebook).Select(x => x.PictureId).Where(x => !string.IsNullOrEmpty(x)).ToList();
+            if (pictureIds.Count > 0)
+                await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
 
             //clear cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);

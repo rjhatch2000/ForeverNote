@@ -1,6 +1,11 @@
 /* A long name of the app */
 .main-sidebar .brand-link { overflow: hidden; text-overflow: ellipsis; }
 
+.notebook-picture { width: 1.5rem; height: 1.5rem; object-fit: cover; border-radius: .25rem; }
+.notebook-picture-lg { width: 3rem; height: 3rem; }
+/* As wide as the icons */
+.nav-sidebar img.nav-icon { width: 1.4rem !important; height: 1.4rem; margin: 0 .3rem 0 .15rem !important; vertical-align: text-bottom; }
+
 /* The actions of a notebook, at the end of its line in the menu */
 .nav-sidebar .nav-item { position: relative; }
 /* Without this, notebooks in notebooks are wider than the menu, and it scrolls sideways */

@@ -91,6 +91,7 @@ namespace ForeverNote.Web.Common.Startup
 
             // Notebooks
             _ = services.AddScoped<INotebookService, NotebookService>();
+            _ = services.AddScoped<INotebookPictureService, NotebookPictureService>();
 
             // Notes
             _ = services.AddScoped<INoteService, NoteService>();

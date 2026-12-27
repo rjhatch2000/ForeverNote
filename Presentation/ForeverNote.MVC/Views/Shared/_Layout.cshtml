@@ -22,6 +22,10 @@
 
         <!-- Content Wrapper. Contains page content -->
         <div class="content-wrapper">
+            @if (TempData["NotebookError"] is string notebookError)
+            {
+                <div class="px-3 pt-3"><div id="notebook-error" class="alert alert-danger mb-0" role="alert">@notebookError</div></div>
+            }
             @RenderBody()
             @* @await Component.InvokeAsync("Footer")*@
         </div>

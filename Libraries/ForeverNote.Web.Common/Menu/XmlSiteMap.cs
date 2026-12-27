@@ -1,6 +1,7 @@
 ﻿using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Extensions;
+using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Services.Media;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
@@ -204,6 +205,7 @@ namespace ForeverNote.Web.Common.Menu
                     SystemName = $"notebook-{x.Id}",
                     Url = $"/Notebooks/Notebook/{x.Id}",
                     Title = $"{x.Name} ({_noteService.GetNotebookNoteCount(x.Id, _noteAppSettings.ShowNotesOfNotebooksInside)})",
+                    PictureUrl = x.GetPictureUrl(),
                     IconClass = x.IsInbox ? "fas fa-inbox" : "fas fa-book",
                     Visible = true,
                     Expanded = x.NavigationExpanded,
@@ -219,6 +221,7 @@ namespace ForeverNote.Web.Common.Menu
                     SystemName = $"notebook-{notebook.Id}",
                     Url = $"/Notebooks/Notebook/{notebook.Id}",
                     Title = $"{notebook.Name} ({_noteService.GetNotebookNoteCount(notebook.Id, _noteAppSettings.ShowNotesOfNotebooksInside)})",
+                    PictureUrl = notebook.GetPictureUrl(),
                     IconClass = notebook.IsInbox ? "fas fa-inbox" : "fas fa-book",
                     Visible = true,
                     Expanded = notebook.NavigationExpanded,

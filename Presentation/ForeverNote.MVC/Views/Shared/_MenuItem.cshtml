@@ -63,7 +63,11 @@ else*@
 
     <li data-menu-item="@Model.SystemName" @(!String.IsNullOrEmpty(liCssClass) ? Html.Raw("class=\"" + liCssClass + "\"") : null)>
         <a href="@url" @(isActive ? Html.Raw("class=\"nav-link active\"") : Html.Raw("class=\"nav-link\""))>
-            @if (!string.IsNullOrEmpty(Model.IconClass))
+            @if (Model.PictureUrl != null)
+            {
+                <img src="@Model.PictureUrl" alt="" class="nav-icon notebook-picture" />
+            }
+            else if (!string.IsNullOrEmpty(Model.IconClass))
             {
                 <text>
                     <i class="nav-icon @Url.Content(Model.IconClass)"></i>

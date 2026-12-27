@@ -10,7 +10,13 @@
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-3">
-                <h2>@Model.Notebook.Name</h2>
+                <h2>
+                    @if (Model.Edit.PictureUrl != null)
+                    {
+                        <img src="@Model.Edit.PictureUrl" alt="" class="notebook-picture notebook-picture-lg mr-1" />
+                    }
+                    @Model.Notebook.Name
+                </h2>
                 <h6>
                     <a href="/notebooks">Notebooks</a>
                     @foreach (var parent in Model.ParentNotebooks)

@@ -2,7 +2,7 @@
 
 <div id="edit-notebook-modal" class="modal">
     <div class="modal-dialog">
-        <form asp-controller="Notebooks" asp-action="EditNotebook" method="post">
+        <form asp-controller="Notebooks" asp-action="EditNotebook" method="post" enctype="multipart/form-data">
             <input type="hidden" asp-for="NotebookId" />
             <div class="modal-content">
                 <div class="modal-header">
@@ -23,6 +23,23 @@
                     <div class="form-group">
                         <label asp-for="ParentNotebookId"></label>
                         <fn-select asp-for="ParentNotebookId" asp-items="Model.AvailableNotebooks" />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="edit-notebook-picture">Picture</label>
+                        <div class="d-flex align-items-center">
+                            @if (Model.PictureUrl != null)
+                            {
+                                <img src="@Model.PictureUrl" alt="" class="notebook-picture notebook-picture-lg mr-3" />
+                            }
+                            <input type="file" id="edit-notebook-picture" name="Picture" class="form-control-file" accept="image/jpeg,image/png,image/gif,image/webp" />
+                        </div>
+                        @if (Model.PictureUrl != null)
+                        {
+                            <div class="custom-control custom-checkbox mt-2">
+                                <input type="checkbox" id="edit-notebook-remove-picture" name="RemovePicture" value="true" class="custom-control-input" />
+                                <label for="edit-notebook-remove-picture" class="custom-control-label font-weight-normal">Remove the picture</label>
+                            </div>
+                        }
                     </div>
                 </div>
                 <div class="modal-footer justify-content-between">

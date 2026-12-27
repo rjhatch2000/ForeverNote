@@ -28,16 +28,19 @@ namespace ForeverNote.Services.Notes
             StringComparer.OrdinalIgnoreCase);
 
         private readonly INotebookService _notebookService;
+        private readonly INotebookPictureService _notebookPictureService;
         private readonly INoteService _noteService;
         private readonly INoteImageService _noteImageService;
 
         public NoteExportService(
             INotebookService notebookService,
+            INotebookPictureService notebookPictureService,
             INoteService noteService,
             INoteImageService noteImageService
         )
         {
             _notebookService = notebookService;
+            _notebookPictureService = notebookPictureService;
             _noteService = noteService;
             _noteImageService = noteImageService;
         }
@@ -95,12 +98,22 @@ namespace ForeverNote.Services.Notes
                 var path = parentPath + GetFileName(notebook.Name, "", parentNames) + "/";
                 // Also when it stays empty
                 zip.CreateEntry(path);
-                index.Append($"<li><strong>{Encode(notebook.Name)}</strong>");
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                index.Append("<li>");
+                var picture = await _notebookPictureService.GetPicture(notebook);
+                if (picture?.PictureBinary is { Length: > 0 } content)
+                {
+                    var entry = zip.CreateEntry(path + GetFileName("Notebook", GetExtension(picture.MimeType), names), CompressionLevel.NoCompression);
+                    await using (var stream = await entry.OpenAsync(cancellationToken))
+                        await stream.WriteAsync(content, cancellationToken);
+                    data.Notebooks.First(x => x.Id == notebook.Id).Picture = entry.FullName;
+                    index.Append($"<img class=\"notebook\" src=\"{GetUrl(entry.FullName)}\" alt=\"\"> ");
+                }
+                index.Append($"<strong>{Encode(notebook.Name)}</strong>");
                 if (!string.IsNullOrWhiteSpace(notebook.Description))
                     index.Append($" <span class=\"info lines\">{Encode(notebook.Description)}</span>");
                 index.Append("\n<ul>\n");
 
-                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var titles = parentTitles.Append(notebook.Name).ToArray();
                 foreach (var child in notebooks.Where(x => x.ParentNotebookId == notebook.Id))
                     await ExportNotebook(child, path, names, titles);
@@ -209,6 +222,7 @@ namespace ForeverNote.Services.Notes
                 .checklist li[data-due][data-repeat]::after { content: attr(data-due) " ↻"; }
                 figure { margin: 1.5rem 0; }
                 img { max-width: 100%; }
+                img.notebook { width: 1.5rem; height: 1.5rem; border-radius: .25rem; vertical-align: middle; }
                 </style>
                 </head>
                 <body>

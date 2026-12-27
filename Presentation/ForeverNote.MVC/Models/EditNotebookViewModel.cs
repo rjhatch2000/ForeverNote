@@ -19,6 +19,14 @@ namespace ForeverNote.MVC.Models
         [DisplayName("Parent Notebook")]
         public string ParentNotebookId { get; set; }
 
+        /// <summary>A new picture, or null to keep the one it has</summary>
+        public IFormFile Picture { get; set; }
+
+        public bool RemovePicture { get; set; }
+
+        /// <summary>The picture it has now, or null</summary>
+        public string PictureUrl { get; set; }
+
         public IList<SelectListItem> AvailableNotebooks { get; set; }
     }
 }

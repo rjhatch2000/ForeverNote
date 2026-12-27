@@ -41,6 +41,14 @@ namespace ForeverNote.Core.Models.Extensions
             };
         }
 
+        /// <summary>
+        /// The address of the picture, or null when the notebook has none. Another picture has another address.
+        /// </summary>
+        public static string GetPictureUrl(this Notebook entity)
+        {
+            return string.IsNullOrEmpty(entity.PictureId) ? null : $"/notebooks/picture/{entity.Id}/{entity.PictureId}";
+        }
+
         public static NotebookListModel ToListModel(this Notebook entity, IList<NotebookListModel> children, int noteCount)
         {
             return new NotebookListModel()
@@ -51,6 +59,7 @@ namespace ForeverNote.Core.Models.Extensions
                 Pinned = entity.Pinned,
                 NavigationExpanded = entity.NavigationExpanded,
                 IsInbox = entity.IsInbox,
+                PictureUrl = entity.GetPictureUrl(),
                 ////ParentNotebookId = entity.ParentNotebookId,
                 ////PictureId = entity.PictureId,
                 ////PageSize = entity.PageSize,

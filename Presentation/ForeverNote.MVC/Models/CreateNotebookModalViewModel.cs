@@ -15,5 +15,7 @@ namespace ForeverNote.MVC.Models
 
         [DisplayName("Description")]
         public string Description { get; set; }
+
+        public IFormFile Picture { get; set; }
     }
 }

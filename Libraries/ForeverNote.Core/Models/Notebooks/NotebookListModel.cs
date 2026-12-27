@@ -32,6 +32,11 @@ namespace ForeverNote.Core.Models.Notebooks
         public bool IsInbox { get; set; }
 
         /// <summary>
+        /// Gets or sets the address of the picture, or null
+        /// </summary>
+        public string PictureUrl { get; set; }
+
+        /// <summary>
         /// Gets or sets the Icon
         /// </summary>
         public string Icon { get; set; }

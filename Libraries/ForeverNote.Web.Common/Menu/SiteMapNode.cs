@@ -57,6 +57,11 @@ namespace ForeverNote.Web.Common.Menu
         public string IconClass { get; set; }
 
         /// <summary>
+        /// Gets or sets the address of a picture to show instead of the icon, or null
+        /// </summary>
+        public string PictureUrl { get; set; }
+
+        /// <summary>
         /// Gets or sets the item is visible
         /// </summary>
         public bool Visible { get; set; }

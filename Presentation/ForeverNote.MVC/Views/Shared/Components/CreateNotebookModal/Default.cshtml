@@ -2,7 +2,7 @@
 
 <div id="create-notebook-modal" class="modal">
     <div class="modal-dialog">
-        <form action="~/Notebooks/CreateNotebook" method="post" asp-antiforgery="true">
+        <form action="~/Notebooks/CreateNotebook" method="post" enctype="multipart/form-data" asp-antiforgery="true">
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title">Create Notebook</h4>
@@ -22,6 +22,10 @@
                     <div class="form-group">
                         <fn-label asp-for="Description" class="" />
                         <fn-textarea asp-for="Description" rows="3" />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="create-notebook-picture">Picture</label>
+                        <input type="file" id="create-notebook-picture" name="Picture" class="form-control-file" accept="image/jpeg,image/png,image/gif,image/webp" />
                     </div>
                 </div>
                 <div class="modal-footer justify-content-between">

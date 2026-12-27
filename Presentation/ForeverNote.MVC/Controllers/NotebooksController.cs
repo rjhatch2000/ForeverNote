@@ -1,5 +1,6 @@
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Models.Extensions;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Authentication;
@@ -18,6 +19,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly INotebookFactory _notebookFactory;
         private readonly INotebookService _notebookService;
+        private readonly INotebookPictureService _notebookPictureService;
         private readonly INoteService _noteService;
         private readonly NoteSortSetting _noteSortSetting;
         private readonly NoteAppSettings _noteAppSettings;
@@ -27,6 +29,7 @@ namespace ForeverNote.MVC.Controllers
             IHttpContextAccessor httpContextAccessor,
             INotebookFactory notebookFactory,
             INotebookService notebookService,
+            INotebookPictureService notebookPictureService,
             INoteService noteService,
             NoteSortSetting noteSortSetting,
             NoteAppSettings noteAppSettings
@@ -36,6 +39,7 @@ namespace ForeverNote.MVC.Controllers
             _httpContextAccessor = httpContextAccessor;
             _notebookFactory = notebookFactory;
             _notebookService = notebookService;
+            _notebookPictureService = notebookPictureService;
             _noteService = noteService;
             _noteSortSetting = noteSortSetting;
             _noteAppSettings = noteAppSettings;
@@ -79,16 +83,17 @@ namespace ForeverNote.MVC.Controllers
         }
 
         [HttpPost]
+        [RequestSizeLimit((SettingsViewModel.MAX_IMAGE_MEGABYTES + 1) * 1024 * 1024)]
         public async Task<IActionResult> CreateNotebook(CreateNotebookModalViewModel model)
         {
-            await _notebookService.InsertNotebook(
-                new Core.Domain.Notebooks.Notebook
-                {
-                    Name = model.Title,
-                    Description = model.Description?.Trim(),
-                    ParentNotebookId = model.SelectedParentNotebookId,
-                }
-            );
+            var notebook = new Core.Domain.Notebooks.Notebook
+            {
+                Name = model.Title,
+                Description = model.Description?.Trim(),
+                ParentNotebookId = model.SelectedParentNotebookId,
+            };
+            await _notebookService.InsertNotebook(notebook);
+            await SetPicture(notebook, model.Picture);
 
             _notebookWrapper.ClearCache();
 
@@ -104,6 +109,7 @@ namespace ForeverNote.MVC.Controllers
                 Name = notebook.Name,
                 Description = notebook.Description,
                 ParentNotebookId = notebook.ParentNotebookId,
+                PictureUrl = notebook.GetPictureUrl(),
                 // A notebook can't be moved into itself, or into one of the notebooks below it
                 AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(ignoreNotebookId: notebook.Id),
             };
@@ -123,9 +129,53 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <summary>
+        /// Shows what is wrong on the next page when the file can't be used. The rest of the form is saved anyway.
+        /// </summary>
+        private async Task SetPicture(Core.Domain.Notebooks.Notebook notebook, IFormFile file)
+        {
+            if (file == null)
+                return;
+
+            if (file.Length > _noteAppSettings.MaxImageMegabytes * 1024L * 1024)
+            {
+                TempData["NotebookError"] = $"The notebook was saved without the new picture: the file is larger than {_noteAppSettings.MaxImageMegabytes} MB.";
+                return;
+            }
+
+            using var content = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(content);
+            if (!await _notebookPictureService.SetPicture(notebook, content.ToArray()))
+                TempData["NotebookError"] = "The notebook was saved without the new picture: the file isn't an image that can be used. Choose a JPEG, PNG, GIF or WebP image.";
+        }
+
+        [HttpGet]
+        [Route("{controller}/picture/{notebookId}/{pictureId}")]
+        public async Task<IActionResult> Picture(string notebookId, string pictureId)
+        {
+            var notebook = await _notebookService.GetNotebookById(notebookId);
+            if (notebook == null || notebook.PictureId != pictureId)
+                return NotFound();
+
+            // The browser has to ask every time, so it doesn't show pictures after signing out. The menu is on every page,
+            // so the answer comes without reading the picture: another one has another id.
+            Response.Headers.CacheControl = "private, no-cache";
+            Response.Headers.XContentTypeOptions = "nosniff";
+            var tag = $"\"{pictureId}\"";
+            Response.Headers.ETag = tag;
+            if (Request.Headers.IfNoneMatch == tag)
+                return StatusCode(StatusCodes.Status304NotModified);
+
+            var picture = await _notebookPictureService.GetPicture(notebook);
+            if (picture?.PictureBinary == null)
+                return NotFound();
+            return File(picture.PictureBinary, picture.MimeType);
+        }
+
+        /// <summary>
         /// Rename, describe and/or move a notebook
         /// </summary>
         [HttpPost]
+        [RequestSizeLimit((SettingsViewModel.MAX_IMAGE_MEGABYTES + 1) * 1024 * 1024)]
         public async Task<IActionResult> EditNotebook(EditNotebookViewModel model)
         {
             var notebook = await _notebookService.GetNotebookById(model.NotebookId);
@@ -151,6 +201,9 @@ namespace ForeverNote.MVC.Controllers
                 notebook.Description = model.Description.Trim();
 
             await _notebookService.UpdateNotebook(notebook);
+            if (model.RemovePicture && model.Picture == null)
+                await _notebookPictureService.RemovePicture(notebook);
+            await SetPicture(notebook, model.Picture);
 
             _notebookWrapper.ClearCache();
 
