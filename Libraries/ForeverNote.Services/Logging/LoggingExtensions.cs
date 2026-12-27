@@ -32,7 +32,7 @@ namespace ForeverNote.Services.Logging
             if (logger.IsEnabled(level))
             {
                 string fullMessage = exception == null ? string.Empty : exception.ToString();
-                logger.InsertLog(level, message, fullMessage, user);
+                logger.InsertLog(level, message, fullMessage, user).GetAwaiter().GetResult();
             }
         }
     }

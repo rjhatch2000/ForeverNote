@@ -1,0 +1,34 @@
+@model TagViewModel
+
+@{
+    ViewData["Title"] = Model.Tag;
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tags");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <h2>@Model.Tag</h2>
+                <h6><a href="/tags">Tags</a></h6>
+            </div>
+            <div class="col-md-6 text-right">
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="row">
+        @await Html.PartialAsync(
+            "_NoteCards",
+            new NoteCardsViewModel
+            {
+                NotebookUrlPrefix = "/notes/note",
+                Notes = Model.Notes,
+                NoteWidth = "col-md-3"
+            }
+        )
+    </div>
+</section>

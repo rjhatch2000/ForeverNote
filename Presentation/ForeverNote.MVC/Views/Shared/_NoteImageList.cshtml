@@ -1,0 +1,18 @@
+@using ForeverNote.Core.Domain.Notes
+@model Note
+
+@foreach (var picture in Model.NotePictures)
+{
+    var url = $"/notes/images/{Model.Id}/{picture.PictureId}";
+    <div class="d-inline-block position-relative mr-2 mb-2" data-picture-id="@picture.PictureId">
+        <a href="@url" target="_blank" title="@picture.TitleAttribute">
+            <img src="@url" alt="@picture.TitleAttribute" loading="lazy" class="img-thumbnail" style="height: 140px; min-width: 60px; max-width: 280px; object-fit: cover" />
+        </a>
+        @if (!Model.IsDeleted)
+        {
+            <button type="button" class="btn btn-danger btn-xs position-absolute" style="top: 6px; right: 6px" title="Remove image" aria-label="Remove image">
+                <i class="fas fa-times"></i>
+            </button>
+        }
+    </div>
+}

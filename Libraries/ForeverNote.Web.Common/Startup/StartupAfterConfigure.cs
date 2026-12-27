@@ -104,6 +104,7 @@ namespace ForeverNote.Web.Common.Startup
             // Notes
             _ = services.AddScoped<INoteService, NoteService>();
             _ = services.AddScoped<INoteTagService, NoteTagService>();
+            _ = services.AddScoped<INoteImageService, NoteImageService>();
             _ = services.AddScoped<ITrashService, TrashService>();
 
             // Security

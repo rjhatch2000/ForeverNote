@@ -1,0 +1,102 @@
+@model IList<ScheduleTaskViewModel>
+
+@{
+    ViewData["Title"] = "Scheduled Tasks";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("ScheduleTasks");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Scheduled Tasks</h2>
+        <h6 class="text-muted">The app runs these by itself, as long as it is running.</h6>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @if ((bool)ViewData["IsSchedulerOff"])
+        {
+            <div class="alert alert-warning">The scheduler is turned off: DisableHostedService in App_Data/appsettings.json. Tasks only run with Run Now.</div>
+        }
+        @if (Model.Count == 0)
+        {
+            <p class="text-muted">There are no tasks yet.</p>
+        }
+        @foreach (var item in Model)
+        {
+            var task = item.Task;
+            <div class="card schedule-task">
+                <div class="card-body">
+                    <h5>
+                        @task.ScheduleTaskName
+                        @if (item.IsRunning)
+                        {
+                            <span class="badge badge-info ml-2">Running</span>
+                        }
+                        else if (task.LastStartUtc == null)
+                        {
+                            <span class="badge badge-secondary ml-2">Never run</span>
+                        }
+                        else if (task.LastNonSuccessEndUtc != null)
+                        {
+                            <span class="badge badge-danger ml-2">Failed</span>
+                        }
+                        else if (task.LastSuccessUtc >= task.LastStartUtc)
+                        {
+                            <span class="badge badge-success ml-2">OK</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-warning ml-2">Interrupted</span>
+                        }
+                    </h5>
+                    @if (!item.IsRunning && !string.IsNullOrEmpty(task.LastError))
+                    {
+                        <div class="alert alert-danger text-break">@task.LastError</div>
+                    }
+                    <dl class="row mb-2">
+                        <dt class="col-sm-3">Last started</dt>
+                        <dd class="col-sm-9">@await Html.PartialAsync("_Time", task.LastStartUtc ?? default)</dd>
+                        <dt class="col-sm-3">Last succeeded</dt>
+                        <dd class="col-sm-9">@await Html.PartialAsync("_Time", task.LastSuccessUtc ?? default)</dd>
+                        <dt class="col-sm-3">Next run</dt>
+                        <dd class="col-sm-9">
+                            @if (!task.Enabled)
+                            {
+                                <text>Turned off</text>
+                            }
+                            else if (item.IsRunning || item.NextRunUtc <= DateTime.UtcNow)
+                            {
+                                <text>Now</text>
+                            }
+                            else
+                            {
+                                @await Html.PartialAsync("_Time", item.NextRunUtc)
+                            }
+                        </dd>
+                    </dl>
+                    <form class="form-inline d-inline-flex mr-3" method="post" asp-action="Save">
+                        <input type="hidden" name="taskId" value="@task.Id" />
+                        <div class="custom-control custom-switch mr-3">
+                            <input type="checkbox" class="custom-control-input" id="enabled-@task.Id" name="enabled" value="true" checked="@task.Enabled" />
+                            <label class="custom-control-label" for="enabled-@task.Id">Turned on</label>
+                        </div>
+                        <label class="mr-2" for="interval-@task.Id">Every</label>
+                        <input type="number" class="form-control mr-2" style="width: 6rem" id="interval-@task.Id" name="interval" value="@(task.TimeInterval / item.UnitMinutes)" min="1" required />
+                        <select class="form-control mr-2" name="unitMinutes" aria-label="Unit">
+                            @foreach (var unit in ScheduleTaskViewModel.Units)
+                            {
+                                <option value="@unit.Minutes" selected="@(unit.Minutes == item.UnitMinutes)">@unit.Name</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-success">Save</button>
+                    </form>
+                    <form class="d-inline-block" method="post" asp-action="Run" onsubmit="var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Running...'">
+                        <input type="hidden" name="taskId" value="@task.Id" />
+                        <button type="submit" class="btn btn-primary" disabled="@item.IsRunning">Run Now</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</section>

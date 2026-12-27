@@ -36,6 +36,20 @@ namespace ForeverNote.MVC.Controllers
             return View(await _noteService.GetRecentNotes());
         }
 
+        [HttpGet]
+        [Route("Search")]
+        public async Task<IActionResult> Search(string q)
+        {
+            var terms = NoteSearchTerms.Parse(q);
+            return View(new NoteSearchViewModel
+            {
+                Search = q,
+                Terms = terms,
+                Notes = await _noteService.SearchNotes(terms),
+                NotebookNames = (await _notebookWrapper.GetNotebooks()).ToDictionary(x => x.Id, x => x.Name),
+            });
+        }
+
         [HttpPost]
         public async Task<IActionResult> CreateNoteFromModal(CreateNoteModalViewModel model)
         {
@@ -45,6 +59,7 @@ namespace ForeverNote.MVC.Controllers
                 Title = model.Title,
                 Body = model.Body,
             };
+            await _noteService.SetTags(note, model.Tags);
             await _noteService.InsertNoteAsync(note);
 
             _notebookWrapper.ClearCache();
@@ -60,6 +75,7 @@ namespace ForeverNote.MVC.Controllers
             if (note == null)
                 return RedirectToAction(nameof(Index));
 
+            var lastViewedOn = note.LastViewedOn;
             await _noteService.UpdateLastViewedAsync(note);
 
             var model = new NoteViewModel
@@ -68,6 +84,7 @@ namespace ForeverNote.MVC.Controllers
                 AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(),
                 Notes = null,
                 Note = note,
+                LastViewedOn = lastViewedOn,
             };
 
             return View(model);
@@ -84,6 +101,10 @@ namespace ForeverNote.MVC.Controllers
             note.Title = model.Note.Title;
             note.Body = model.Note.Body;
             note.ShowOnHomePage = model.Note.ShowOnHomePage;
+
+            // Null when the form has no tags field
+            if (model.Tags != null)
+                await _noteService.SetTags(note, model.Tags);
 
             // An empty notebook is the {root}
             var notebookId = model.Note.NotebookId ?? "";

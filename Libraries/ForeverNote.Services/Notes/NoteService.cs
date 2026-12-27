@@ -4,6 +4,7 @@ using ForeverNote.Core.Caching.Constants;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain;
 using ForeverNote.Core.Domain.Catalog;
+using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Notebooks;
@@ -70,6 +71,7 @@ namespace ForeverNote.Services.Notes
 
         private readonly IRepository<Note> _noteRepository;
         private readonly INotebookService _notebookService;
+        private readonly IRepository<Picture> _pictureRepository;
 
         ////private readonly IRepository<NoteTag> _noteTagRepository;
         ////private readonly IRepository<User> _userRepository;
@@ -89,7 +91,8 @@ namespace ForeverNote.Services.Notes
             ICacheBase cacheBase,
             ////ICacheManager cacheManager,
             IRepository<Note> noteRepository,
-            INotebookService notebookService
+            INotebookService notebookService,
+            IRepository<Picture> pictureRepository
             ////IRepository<User> userRepository,
             ////IRepository<UserTagNote> userTagNoteRepository,
             ////IRepository<NoteTag> noteTagRepository,
@@ -101,6 +104,7 @@ namespace ForeverNote.Services.Notes
             ////_cacheManager = cacheManager;
             _noteRepository = noteRepository;
             _notebookService = notebookService;
+            _pictureRepository = pictureRepository;
             ////_userRepository = userRepository;
             ////_userTagNoteRepository = userTagNoteRepository;
             ////_noteTagRepository = noteTagRepository;
@@ -147,8 +151,15 @@ namespace ForeverNote.Services.Notes
             ////    await DeleteNoteTag(tag);
             ////}
 
+            //not from the note that was passed in, it may miss images that were added later
+            var pictureIds = (await _noteRepository.GetByIdAsync(note.Id))?.NotePictures.Select(x => x.PictureId).ToList();
+
             //deleted note
             _ = await _noteRepository.DeleteAsync(note);
+
+            //and its images
+            if (pictureIds?.Count > 0)
+                await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
@@ -316,6 +327,72 @@ namespace ForeverNote.Services.Notes
                 .ToList());
         }
 
+        public virtual async Task<IList<Note>> SearchNotes(IList<string> terms)
+        {
+            if (terms == null || terms.Count == 0)
+                return new List<Note>();
+
+            var query = _noteRepository.Table.Where(n => !n.IsDeleted);
+            foreach (var term in terms)
+            {
+                var lowerTerm = term.ToLowerInvariant();
+                query = query.Where(n => n.Title.ToLower().Contains(lowerTerm)
+                    || n.Body.ToLower().Contains(lowerTerm)
+                    || n.NoteTags.Any(t => t.ToLower().Contains(lowerTerm)));
+            }
+
+            return await Task.FromResult(query
+                .ToList()
+                .OrderByDescending(n => terms.All(t => n.Title?.Contains(t, StringComparison.OrdinalIgnoreCase) == true))
+                .ThenByDescending(n => n.UpdatedOnUtc)
+                .ToList());
+        }
+
+        public virtual async Task<IList<NoteTag>> GetTagsInUse(string ignoreNoteId = null)
+        {
+            // The tags on the notes are all there is; the table of NoteTag isn't used
+            var tags = _noteRepository.Table
+                .Where(n => !n.IsDeleted && n.Id != ignoreNoteId)
+                .Select(n => n.NoteTags)
+                .ToList();
+
+            return await Task.FromResult(tags
+                .SelectMany(x => x ?? new List<string>())
+                .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .Select(x => new NoteTag { Name = x.Key, Count = x.Count() })
+                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList());
+        }
+
+        public virtual async Task<IList<Note>> GetNotesByTag(string tag, eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
+        {
+            // Postgres text can't contain \0
+            var lowerTag = (tag ?? "").Replace("\0", "").ToLowerInvariant();
+            return await Task.FromResult(_noteRepository.Table
+                .Where(n => !n.IsDeleted && n.NoteTags.Any(t => t.ToLower() == lowerTag))
+                .Sort(orderBy)
+                .ToList());
+        }
+
+        public virtual async Task SetTags(Note note, string tags)
+        {
+            if (note == null)
+                throw new ArgumentNullException(nameof(note));
+
+            var names = (tags ?? "").Replace('\0', ' ')
+                .Split(',')
+                // "#work" is the same as "work"
+                .Select(x => string.Join(' ', x.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).TrimStart('#').Trim())
+                .Where(x => x != "")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var tagsInUse = names.Count > 0 ? await GetTagsInUse(ignoreNoteId: note.Id) : new List<NoteTag>();
+
+            note.NoteTags.Clear();
+            foreach (var name in names)
+                note.NoteTags.Add(tagsInUse.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Name ?? name);
+        }
+
         public virtual async Task UpdateLastViewedAsync(Note note)
         {
             if (note == null)
@@ -375,6 +452,7 @@ namespace ForeverNote.Services.Notes
                 .Set(x => x.MarkAsNewStartDateTimeUtc, note.MarkAsNewStartDateTimeUtc)
                 .Set(x => x.MarkAsNewEndDateTimeUtc, note.MarkAsNewEndDateTimeUtc)
                 .Set(x => x.NotebookId, note.NotebookId)
+                .Set(x => x.NoteTags, note.NoteTags)
                 .Set(x => x.Title, note.Title)
                 .Set(x => x.OnSale, note.OnSale)
                 .Set(x => x.RecurringCycleLength, note.RecurringCycleLength)

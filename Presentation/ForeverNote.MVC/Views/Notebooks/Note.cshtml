@@ -1,6 +1,7 @@
 ﻿@model NoteViewModel
 
 @{
+    ViewData["Title"] = Model.Note.Title;
     ForeverNoteHtml.SetActiveMenuItemSystemName($"notebook-{Model.Note.NotebookId}");
 }
 

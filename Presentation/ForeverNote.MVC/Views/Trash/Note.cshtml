@@ -22,4 +22,5 @@
     <div class="card">
         <div class="card-body" style="white-space: pre-wrap;">@Model.Body</div>
     </div>
+    @await Html.PartialAsync("_NoteImageList", Model)
 </section>

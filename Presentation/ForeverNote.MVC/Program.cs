@@ -1,5 +1,6 @@
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.MVC.Factories;
+using ForeverNote.Services.Tasks;
 using ForeverNote.Web.Common.Infrastructure;
 using MassTransit;
 using Microsoft.AspNetCore.Authorization;
@@ -60,6 +61,9 @@ builder.Services.AddScoped<NotebookWrapper>();
 ////builder.Services.AddScoped<NoteWrapper>();
 ////builder.Services.AddScoped<TrashWrapper>();
 ////builder.Services.AddSingleton<AppState>();
+
+//once a day, or when the app starts if it is more than a day ago
+builder.Services.AddScheduleTask<BackupDatabaseScheduleTask>("Back up the database", timeInterval: 24 * 60);
 // end MVC Project services
 
 //load application settings

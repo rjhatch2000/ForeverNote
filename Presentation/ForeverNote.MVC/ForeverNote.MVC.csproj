@@ -8,12 +8,10 @@
 
   <ItemGroup>
     <Content Remove="Views\Shared\Components\Sidebar\_MenuItem.cshtml" />
-    <Content Remove="Views\Shared\_Sidebar.Notebook.cshtml" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="Views\Shared\_MenuItem.cshtml" />
-    <None Include="Views\Shared\Components\Sidebar\_Sidebar.Notebook.cshtml" />
   </ItemGroup>
 
   <ItemGroup>

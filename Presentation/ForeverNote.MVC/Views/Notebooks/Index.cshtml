@@ -1,0 +1,35 @@
+@using ForeverNote.Core.Models.Notebooks
+@model IList<NotebookListModel>
+
+@{
+    ViewData["Title"] = "Notebooks";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Notebooks");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>Notebooks</h2>
+            </div>
+            <div class="col-md-9 text-right">
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted ml-2">There are no notebooks yet.</p>
+    }
+    else
+    {
+        <div class="card">
+            <div class="list-group list-group-flush">
+                @await Html.PartialAsync("_NotebookRows", Model, new ViewDataDictionary(ViewData) { ["Level"] = 0 })
+            </div>
+        </div>
+    }
+</section>

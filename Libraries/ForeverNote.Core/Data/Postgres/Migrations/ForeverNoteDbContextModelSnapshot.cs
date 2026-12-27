@@ -1261,6 +1261,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("generic_attributes");
 
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
                     b.Property<DateTime?>("LastNonSuccessEndUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_non_success_end_utc");

@@ -3,6 +3,10 @@
 
 @{
     ForeverNoteHtml.SetActiveMenuItemSystemName($"notebook-{Model.Notebook.Id}");
+
+    var deleteMessage = "Delete this notebook" +
+        (Model.SubNotebookCount > 0 ? $" and the {Model.SubNotebookCount} notebook(s) inside it" : "") + "?" +
+        (Model.Notes.Count > 0 ? $" {Model.Notes.Count} note(s) will be moved to the trash." : "");
 }
 
 <section class="content-header">
@@ -10,10 +14,21 @@
         <div class="row">
             <div class="col-md-3">
                 <h2>@Model.Notebook.Name</h2>
-                <h6>The Breadcrumbs go here...</h6>
+                <h6>
+                    <a href="/notebooks">Notebooks</a>
+                    @foreach (var parent in Model.ParentNotebooks)
+                    {
+                        <span class="mx-1">/</span><a href="/notebooks/notebook/@parent.Id">@parent.Name</a>
+                    }
+                </h6>
             </div>
             <div class="col-md-9 text-right">
                 @await Html.PartialAsync("_HeaderButtons")
+                <button class="btn btn-default" data-toggle="modal" data-target="#edit-notebook-modal">Edit Notebook</button>
+                <form class="d-inline" method="post" asp-action="DeleteNotebook" onsubmit="return confirm('@deleteMessage')">
+                    <input type="hidden" name="notebookId" value="@Model.Notebook.Id" />
+                    <button type="submit" class="btn btn-danger">Delete Notebook</button>
+                </form>
             </div>
         </div>
     </div>
@@ -33,3 +48,5 @@
         </div>
     </div>
 </section>
+
+@await Html.PartialAsync("_EditNotebookModal", Model.Edit)

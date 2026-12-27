@@ -1,38 +1,58 @@
-﻿@model NoteViewModel
+@model NoteViewModel
 
 <form action="/Notes/Save" method="post" asp-antiforgery="true">
     <input type="hidden" asp-for="Note.Id" />
-    <div class="row">
-        <div class="col-md-12">
-            <button asp-controller="Notes" asp-action="Save" class="btn btn-success" type="submit">Save</button>
-            <button asp-controller="Notes" asp-action="Delete" class="btn btn-danger" type="submit">Delete</button>
-            @* <button class="btn btn-primary">[TODO Pin]</button> *@
-        </div>
+    <div class="mb-3">
+        <button asp-controller="Notes" asp-action="Save" class="btn btn-success" type="submit">Save</button>
+        <button asp-controller="Notes" asp-action="Delete" class="btn btn-danger" type="submit">Delete</button>
+        @* <button class="btn btn-primary">[TODO Pin]</button> *@
     </div>
     <div class="row">
-        <div class="col-md-12">
-            <div class="form-group">
-                <fn-label asp-for="Note.NotebookId" class="" />
-                <fn-select asp-for="Note.NotebookId" asp-items="Model.AvailableNotebooks" />
-            </div>
-            <div class="form-group">
-                <fn-input asp-for="Note.ShowOnHomePage" />
-                <fn-label asp-for="Note.ShowOnHomePage" class="" />
-            </div>
+        <div class="col-lg-9">
             <div class="form-group">
                 <fn-label asp-for="Note.Title" class="" />
                 <fn-input asp-for="Note.Title" />
             </div>
             <div class="form-group">
                 <fn-label asp-for="Note.Body" class="" />
-                <fn-textarea asp-for="Note.Body" />
+                <fn-textarea asp-for="Note.Body" rows="20" />
+            </div>
+            <div id="note-images" class="form-group" data-note-id="@Model.Note.Id">
+                <label for="note-images-input">Images</label>
+                <div class="image-list">
+                    @await Html.PartialAsync("_NoteImageList", Model.Note)
+                </div>
+                <div class="text-danger image-error" role="alert"></div>
+                @* No name, so it isn't part of the form *@
+                <input type="file" id="note-images-input" class="d-none" accept="image/jpeg,image/png,image/gif,image/webp" multiple />
+                <button type="button" class="btn btn-default btn-sm image-add"><i class="fas fa-image mr-1"></i><span>Add Images</span></button>
+                <small class="text-muted ml-2">Or drag them here, or paste a screenshot. Images are saved right away.</small>
             </div>
         </div>
-    </div>
-    <div class="row">
-        <div class="col-md-12">
-            [TODO: Images / Upload]
-            @* TODO: Add Images; Add the image functionality here pls *@
+        <div class="col-lg-3">
+            <div class="form-group">
+                <fn-label asp-for="Note.NotebookId" class="" />
+                <fn-select asp-for="Note.NotebookId" asp-items="Model.AvailableNotebooks" />
+            </div>
+            <div class="form-group">
+                <label for="Note_Tags">Tags (separated by commas)</label>
+                <input type="text" id="Note_Tags" name="Tags" value="@string.Join(", ", Model.Note.NoteTags)" class="form-control" autocomplete="off" />
+                @await Html.PartialAsync("_NoteTags", Model.Note)
+            </div>
+            <div class="form-group">
+                <fn-input asp-for="Note.ShowOnHomePage" />
+                <fn-label asp-for="Note.ShowOnHomePage" class="" />
+            </div>
+            <dl id="note-details" class="small text-muted">
+                <dt>Created</dt>
+                <dd>@await Html.PartialAsync("_Time", Model.Note.CreatedOnUtc)</dd>
+                <dt>Last changed</dt>
+                <dd>@await Html.PartialAsync("_Time", Model.Note.UpdatedOnUtc)</dd>
+                <dt>Last opened before now</dt>
+                <dd>@await Html.PartialAsync("_Time", Model.LastViewedOn)</dd>
+            </dl>
         </div>
     </div>
 </form>
+
+<script src="~/js/note-images.js" asp-append-version="true"></script>

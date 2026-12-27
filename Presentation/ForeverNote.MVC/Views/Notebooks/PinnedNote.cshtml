@@ -1,6 +1,7 @@
 ﻿@model NoteViewModel
 
 @{
+    ViewData["Title"] = Model.Note.Title;
     ForeverNoteHtml.SetActiveMenuItemSystemName("Pinned");
 }
 
@@ -33,4 +34,4 @@
             @await Html.PartialAsync("_NoteEditor", Model)
         </div>
     </div>
-</div>
+</section>

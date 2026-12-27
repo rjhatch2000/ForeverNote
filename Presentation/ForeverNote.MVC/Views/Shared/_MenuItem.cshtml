@@ -1,7 +1,5 @@
 ﻿@model SiteMapNode
 
-@* TODO: Cannot select a parent notebook if it has children *@
-
 @{
     var url = "#";
     if (!string.IsNullOrEmpty(Model.ControllerName) && !string.IsNullOrEmpty(Model.ActionName))
@@ -74,7 +72,7 @@ else*@
 
                 @if (hasChildNodes)
                 {
-                    <i class="right fas fa-angle-left "></i>
+                    <i class="right fas fa-angle-left menu-toggle" title="Expand / collapse"></i>
                 }
             </p>
         </a>

@@ -28,6 +28,7 @@ namespace ForeverNote.Core.Domain.Notes
         /// <summary>
         /// Gets or sets the Notebook Id
         /// </summary>
+        [DisplayName("Notebook")]
         public string NotebookId { get; set; }
 
         /// <summary>

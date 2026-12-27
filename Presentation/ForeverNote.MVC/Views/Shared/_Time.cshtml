@@ -1,0 +1,11 @@
+@model DateTime
+
+@* site.js shows it in the time zone of the browser *@
+@if (Model == default)
+{
+    <text>Never</text>
+}
+else
+{
+    <time datetime="@Model.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)">@Model.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</time>
+}

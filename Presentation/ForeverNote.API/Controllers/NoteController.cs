@@ -1,4 +1,5 @@
 ﻿using ForeverNote.Core.Models.Extensions;
+using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Models.Notes;
 using ForeverNote.Services.Notes;
 using Microsoft.AspNetCore.Authorization;
@@ -111,6 +112,16 @@ namespace ForeverNote.API.Controllers
             return Ok(entity);
         }
 
+        // The model has no tags, so keep the ones the note has
+        private async Task<Note> GetEntity(NoteUpdateModel model)
+        {
+            var entity = model.ToEntity();
+            var note = await _noteService.GetNoteById(model.Id, isDeleted: true);
+            foreach (var tag in note?.NoteTags ?? [])
+                entity.NoteTags.Add(tag);
+            return entity;
+        }
+
         [SwaggerOperation(summary: "Update entity in Note", OperationId = "UpdateNote")]
         [HttpPut]
         [ProducesResponseType((int)HttpStatusCode.Forbidden)]
@@ -121,7 +132,7 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            await _noteService.UpdateNoteAsync(model.ToEntity());
+            await _noteService.UpdateNoteAsync(await GetEntity(model));
 
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
             ////if (!note.Any()) return NotFound();
@@ -140,7 +151,7 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            await _noteService.UpdateNoteAsync(model.ToEntity(), false);
+            await _noteService.UpdateNoteAsync(await GetEntity(model), false);
 
             ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
             ////if (!note.Any()) return NotFound();

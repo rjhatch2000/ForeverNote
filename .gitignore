@@ -13,3 +13,5 @@ Presentation/ForeverNote.MVC/App_Data/DataProtectionKeys/
 Presentation/ForeverNote.MVC/wwwroot/lib/
 .env
 Presentation/ForeverNote.MVC/App_Data/Settings.cfg
+# Database backups: they contain all notes and the user
+Presentation/ForeverNote.MVC/App_Data/Backups/

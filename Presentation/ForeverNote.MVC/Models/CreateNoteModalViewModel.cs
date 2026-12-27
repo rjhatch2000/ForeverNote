@@ -15,5 +15,8 @@ namespace ForeverNote.MVC.Models
 
         [DisplayName("Note")]
         public string Body { get; set; }
+
+        [DisplayName("Tags (separated by commas)")]
+        public string Tags { get; set; }
     }
 }

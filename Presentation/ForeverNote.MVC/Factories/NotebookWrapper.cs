@@ -57,40 +57,37 @@ namespace ForeverNote.MVC.Factories
             string ignoreNotebookId = null
         )
         {
-            if (ignoreNotebookId != null)
-                _memoryCache.Remove(CacheKeys.SELECT_LIST);
+            async Task<IList<SelectListItem>> createList()
+            {
+                var list = new List<SelectListItem>();
+                var notebookHiearchy = await GetNotebookHierarchy();
 
-            var notebooks = await _memoryCache.GetOrCreateAsync<IList<SelectListItem>>(
-                key: CacheKeys.SELECT_LIST,
-                factory: async (cacheEntry) =>
+                list.Add(new SelectListItem("{root}", ""));
+
+                void AppendKVP(IList<NotebookListModel> currentLevelNotebooks, string prefix)
                 {
-                    var list = new List<SelectListItem>();
-                    var notebookHiearchy = await GetNotebookHierarchy();
-
-                    list.Add(new SelectListItem("{root}", ""));
-
-                    async Task AppendKVP(IList<NotebookListModel> currentLevelNotebooks, string prefix)
+                    foreach (var n in currentLevelNotebooks)
                     {
-                        foreach (var n in currentLevelNotebooks)
-                        {
-                            // If this is in the ignore list, then go to the next...
-                            if (n.Id == ignoreNotebookId) continue;
+                        // If this is in the ignore list, then go to the next... (this also skips its children)
+                        if (n.Id == ignoreNotebookId) continue;
 
-                            list.Add(new SelectListItem($"{prefix}{n.Name}", n.Id));
-                            if (n.Children != null && n.Children.Count > 0)
-                            {
-                                await AppendKVP(n.Children, $"{prefix}-"); //TODO: Make this "space" configurable...
-                            }
+                        list.Add(new SelectListItem($"{prefix}{n.Name}", n.Id));
+                        if (n.Children != null && n.Children.Count > 0)
+                        {
+                            AppendKVP(n.Children, $"{prefix}-"); //TODO: Make this "space" configurable...
                         }
                     }
-
-                    await AppendKVP(notebookHiearchy, "");
-
-                    return list;
                 }
-            );
 
-            return notebooks;
+                AppendKVP(notebookHiearchy, "");
+
+                return list;
+            }
+
+            // Only the full list is cached; other lists on the same page need all of the notebooks
+            return ignoreNotebookId != null
+                ? await createList()
+                : await _memoryCache.GetOrCreateAsync(CacheKeys.SELECT_LIST, _ => createList());
         }
 
         public async Task<IList<Notebook>> GetNotebooks()

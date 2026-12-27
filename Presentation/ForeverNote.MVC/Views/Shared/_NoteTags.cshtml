@@ -1,0 +1,13 @@
+@using ForeverNote.Core.Domain.Notes
+@model Note
+
+@if (Model.NoteTags.Count > 0)
+{
+    <div class="mt-2">
+        @foreach (var tag in Model.NoteTags)
+        {
+            @* A card opens its note wherever it is clicked, except here *@
+            <a class="badge badge-info text-wrap text-break" asp-controller="Tags" asp-action="Notes" asp-route-tag="@tag" onclick="event.stopPropagation()">@tag</a>
+        }
+    </div>
+}

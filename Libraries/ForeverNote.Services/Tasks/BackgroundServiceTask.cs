@@ -1,90 +1,46 @@
-﻿using ForeverNote.Services.Logging;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Tasks
 {
+    /// <summary>
+    /// Runs one schedule task whenever it is due, for as long as the app runs
+    /// </summary>
     public class BackgroundServiceTask : BackgroundService
     {
-        private readonly IServiceProvider _serviceProvider;
-        private string _taskType;
-        public BackgroundServiceTask(string tasktype, IServiceProvider serviceProvider)
-        {
-            _taskType = tasktype;
-            _serviceProvider = serviceProvider;
-        }
+        // The table is read every time, so changes to it work without a restart. Short waits also keep the
+        // schedule right when the computer has been asleep.
+        private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
 
-        public override Task StartAsync(CancellationToken cancellationToken)
-        {
-            return base.StartAsync(cancellationToken);
-        }
+        private readonly ScheduleTaskRegistration _registration;
+        private readonly ScheduleTaskRunner _runner;
+        private readonly ILogger<BackgroundServiceTask> _logger;
 
-        public override Task StopAsync(CancellationToken cancellationToken)
+        public BackgroundServiceTask(ScheduleTaskRegistration registration, ScheduleTaskRunner runner, ILogger<BackgroundServiceTask> logger)
         {
-            return base.StopAsync(cancellationToken);
+            _registration = registration;
+            _runner = runner;
+            _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                using var scope = _serviceProvider.CreateScope();
-                var serviceProvider = scope.ServiceProvider;
-                var logger = serviceProvider.GetService<ILogger>();
-                var scheduleTaskService = serviceProvider.GetService<IScheduleTaskService>();
-                var task = await scheduleTaskService.GetTaskByType(_taskType);
-                if (task == null)
+                try
                 {
-                    logger.Information($"Task {_taskType} is not exists in the database");
-                    break;
+                    await _runner.RunIfDue(_registration);
+                }
+                catch (Exception exc)
+                {
+                    // An exception that leaves this method would stop the whole app (e.g. when the database is down)
+                    _logger.LogError(exc, "Could not check the schedule task '{Name}'", _registration.Name);
                 }
 
-                var machineName = Environment.MachineName;
-                var timeInterval = task.TimeInterval > 0 ? task.TimeInterval : 1;
-                if (task.Enabled && (string.IsNullOrEmpty(task.LeasedByMachineName) || (machineName == task.LeasedByMachineName)))
-                {
-                    var typeofTask = Type.GetType(_taskType);
-                    if (typeofTask != null)
-                    {
-                        var scheduleTask = serviceProvider.GetServices<IScheduleTask>().FirstOrDefault(x => x.GetType() == typeofTask);
-                        if (scheduleTask != null)
-                        {
-                            task.LastStartUtc = DateTime.UtcNow;
-                            try
-                            {
-                                await scheduleTask.Execute();
-                                task.LastSuccessUtc = DateTime.UtcNow;
-                                task.LastNonSuccessEndUtc = null;
-                            }
-                            catch (Exception exc)
-                            {
-                                task.LastNonSuccessEndUtc = DateTime.UtcNow;
-                                task.Enabled = !task.StopOnError;
-                                await logger.InsertLog(Core.Domain.Logging.LogLevel.Error, $"Error while running the '{task.ScheduleTaskName}' schedule task", exc.Message);
-                            }
-                        }
-                        else
-                        {
-                            task.Enabled = !task.StopOnError;
-                            task.LastNonSuccessEndUtc = DateTime.UtcNow;
-                            await logger.InsertLog(Core.Domain.Logging.LogLevel.Error, $"Type {_taskType} is not registered");
-                        }
-                    }
-                    else
-                    {
-                        task.Enabled = !task.StopOnError;
-                        task.LastNonSuccessEndUtc = DateTime.UtcNow;
-                        await logger.InsertLog(Core.Domain.Logging.LogLevel.Error, $"Type {_taskType} is null (type not exists)");
-                    }
-                    await scheduleTaskService.UpdateTask(task);
-                    await Task.Delay(TimeSpan.FromMinutes(timeInterval), stoppingToken);
-                }
-                else
-                    break;
+                await Task.Delay(CheckInterval, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
     }

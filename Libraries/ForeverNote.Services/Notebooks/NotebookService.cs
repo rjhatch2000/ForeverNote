@@ -474,13 +474,15 @@ namespace ForeverNote.Services.Notebooks
 
                         note.NotebookId = newNotebookId;
 
-                        if (string.IsNullOrEmpty(newNotebookId))
+                        // Moving a note to the trash counts as an update
+                        var isTrashed = string.IsNullOrEmpty(newNotebookId) && !note.IsDeleted;
+                        if (isTrashed)
                         {
                             note.IsDeleted = true;
                         }
 
                         // Yield the update task for each note
-                        await noteService.UpdateNoteAsync(note, updateUpdatedOnField: false);
+                        await noteService.UpdateNoteAsync(note, updateUpdatedOnField: isTrashed);
                     }
                 };
 
@@ -488,11 +490,11 @@ namespace ForeverNote.Services.Notebooks
                 await moveNotes(noteService, nonDeletedNotes, newNotebookId);
             }
 
-            // Delete sub notebooks
+            // Delete sub notebooks (each one deletes the level below it)
             var subnotebooks =
                 await GetAllNotebooksByParentNotebookId(
                     parentNotebookId: notebook.Id,
-                    includeAllLevels: true
+                    includeAllLevels: false
                 );
 
             foreach (var subnotebook in subnotebooks)

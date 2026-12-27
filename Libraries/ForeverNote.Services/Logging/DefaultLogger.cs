@@ -167,9 +167,8 @@ namespace ForeverNote.Services.Logging
                 CreatedOnUtc = DateTime.UtcNow
             };
 
-            _ = _logRepository.InsertAsync(log);
-
-            return Task.CompletedTask;
+            // Has to be awaited: the database connection is closed at the end of the request
+            return _logRepository.InsertAsync(log);
         }
 
         /// <summary>
