@@ -87,9 +87,14 @@ function showPinned(noteId, isPinned, pinnedCount) {
         button.title = isPinned ? 'Unpin' : 'Pin';
         button.firstElementChild.className = (isPinned ? 'fas' : 'far') + ' fa-star';
     });
-    var text = document.querySelector('[data-menu-item=Pinned] p');
-    if (text && pinnedCount !== undefined)
-        text.textContent = text.textContent.replace(/\(\d+\)/, '(' + pinnedCount + ')');
+    if (pinnedCount !== undefined)
+        showMenuCount('Pinned', pinnedCount);
+}
+
+function showMenuCount(menuItem, count) {
+    var text = document.querySelector('[data-menu-item=' + menuItem + '] p');
+    if (text)
+        text.textContent = text.textContent.replace(/\(\d+\)/, '(' + count + ')');
 }
 
 document.addEventListener('click', async function (event) {

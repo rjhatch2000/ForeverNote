@@ -308,6 +308,21 @@ namespace ForeverNote.Services.Notes
             return await Task.FromResult(query.Count());
         }
 
+        // NoteBody writes it like this
+        private IQueryable<Note> NotesWithChecklist => _noteRepository.Table
+            .Where(x => !x.IsDeleted && x.BodyIsHtml && x.Body.Contains("<ul class=\"checklist\""));
+
+        public virtual async Task<IList<Note>> GetNotesWithChecklist(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
+        {
+            return await Task.FromResult(NotesWithChecklist.Sort(orderBy).ToList());
+        }
+
+        public virtual async Task<int> GetOpenTaskCountAsync()
+        {
+            var bodies = NotesWithChecklist.Select(x => x.Body).ToList();
+            return await Task.FromResult(bodies.Sum(x => NoteBody.GetTasks(x).Count(task => !task.IsDone)));
+        }
+
         public virtual async Task<IList<Note>> GetAllNotes(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
         {
             return await Task.FromResult(_noteRepository.Table.Where(n => !n.IsDeleted).Sort(orderBy).ToList());

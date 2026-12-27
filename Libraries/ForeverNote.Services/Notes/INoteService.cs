@@ -81,6 +81,16 @@ namespace ForeverNote.Services.Notes
         Task<int> GetPinnedNoteCountAsync();
 
         /// <summary>
+        /// Gets the notes that have a checklist, except the ones in the trash
+        /// </summary>
+        Task<IList<Note>> GetNotesWithChecklist(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending);
+
+        /// <summary>
+        /// Counts the checklist items that aren't checked, in all notes that aren't in the trash
+        /// </summary>
+        Task<int> GetOpenTaskCountAsync();
+
+        /// <summary>
         /// Gets all notes, in any notebook or none, except the ones in the trash
         /// </summary>
         Task<IList<Note>> GetAllNotes(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending);

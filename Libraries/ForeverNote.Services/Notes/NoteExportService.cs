@@ -198,6 +198,10 @@ namespace ForeverNote.Services.Notes
                 .info, figcaption { color: #666; font-size: .875rem; }
                 .lines { white-space: pre-line; }
                 .note-body p { margin: 0; }
+                ul.checklist, .checklist ul { list-style: none; padding-left: 0; }
+                ul.checklist > li, .checklist ul > li { padding-left: 1.75rem; }
+                ul.checklist > li::before, .checklist ul > li::before { content: "\2610"; float: left; margin-left: -1.75rem; }
+                ul.checklist > li.checked::before, .checklist ul > li.checked::before { content: "\2611"; }
                 table, td, th { border-collapse: collapse; border: 1px solid #ccc; padding: .25rem .5rem; }
                 figure { margin: 1.5rem 0; }
                 img { max-width: 100%; }

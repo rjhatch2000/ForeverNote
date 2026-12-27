@@ -1,0 +1,19 @@
+namespace ForeverNote.Services.Notes
+{
+    /// <summary>
+    /// An item of a checklist in a note
+    /// </summary>
+    public class NoteTask
+    {
+        /// <summary>Its place among all checklist items of the note</summary>
+        public int Index { get; set; }
+
+        /// <summary>Without the items below it</summary>
+        public string Text { get; set; }
+
+        /// <summary>The items it is below, from the outside in, or empty</summary>
+        public string Parents { get; set; }
+
+        public bool IsDone { get; set; }
+    }
+}

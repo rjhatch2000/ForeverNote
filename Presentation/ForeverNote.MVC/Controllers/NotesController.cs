@@ -228,6 +228,7 @@ namespace ForeverNote.MVC.Controllers
                 updatedOn = DateTime.SpecifyKind(note.UpdatedOnUtc, DateTimeKind.Utc).ToString("O"),
                 tags = note.NoteTags.Select(x => new { name = x, url = Url.Action(nameof(TagsController.Notes), "Tags", new { tag = x }) }),
                 pinnedCount = await _noteService.GetPinnedNoteCountAsync(),
+                taskCount = await _noteService.GetOpenTaskCountAsync(),
                 path = GetNotePath(note, isMoved),
             });
         }

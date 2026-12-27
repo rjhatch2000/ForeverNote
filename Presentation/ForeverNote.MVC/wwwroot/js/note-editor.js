@@ -24,6 +24,12 @@
     // Pasted text keeps its structure, but not the fonts, sizes and colors of the page it came from
     function clean(html) {
         var pasted = new DOMParser().parseFromString(html, 'text/html');
+        // Checklists of other programs
+        pasted.querySelectorAll('ul > li > input[type=checkbox], ul > li > label > input[type=checkbox], ul > li > p > input[type=checkbox], ul > li[role=checkbox]').forEach(function (box) {
+            var item = box.closest('li');
+            item.parentNode.classList.add('checklist');
+            item.classList.toggle('checked', box.hasAttribute('checked') || box.getAttribute('aria-checked') === 'true');
+        });
         Array.from(pasted.body.querySelectorAll('*')).forEach(function (element) {
             var tag = element.localName;
             if (TAGS_WITHOUT_TEXT.includes(tag)) {
@@ -34,12 +40,15 @@
                 element.replaceWith.apply(element, Array.from(element.childNodes));
                 return;
             }
+            var className = ['checklist', 'checked'].find(function (name) { return element.classList.contains(name); });
             var styles = STYLES.map(function (name) { return [name, element.style.getPropertyValue(name)]; });
             Array.from(element.attributes).forEach(function (attribute) {
                 var isLink = attribute.name === 'href' && /^(https?:|mailto:|tel:)/i.test(attribute.value.trim());
                 if (!isLink && !['colspan', 'rowspan', 'start'].includes(attribute.name))
                     element.removeAttribute(attribute.name);
             });
+            if (className && (tag === 'ul' || tag === 'li'))
+                element.className = className;
             styles.forEach(function (style) {
                 if (style[1] && !['normal', 'none', 'start', '400'].includes(style[1]))
                     element.style.setProperty(style[0], style[1]);
@@ -53,6 +62,68 @@
         return pasted.body.innerHTML.trim();
     }
 
+    // The item of a checklist that has this node. The lists inside a checklist are part of it.
+    function getCheckItem(node) {
+        var element = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
+        var item = element && element.closest('.note-editable li');
+        return item && item.parentNode.localName === 'ul' && item.closest('ul.checklist') ? item : null;
+    }
+
+    // The lists of the selection that aren't in another list
+    function getSelectedLists() {
+        var selection = getSelection();
+        if (selection.rangeCount === 0)
+            return [];
+        return Array.from(editable.querySelectorAll('ul, ol')).filter(function (list) {
+            return !list.parentElement.closest('.note-editable li') && selection.getRangeAt(0).intersectsNode(list);
+        });
+    }
+
+    // Like the list button of the editor, but that one doesn't know checklists
+    function toggleList(context, isChecklist) {
+        var editor = context.modules.editor;
+        editor.beforeCommand();
+        var node = getSelection().anchorNode;
+        var current = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest('.note-editable ul, .note-editable ol');
+        var isOther = current && (current.localName === 'ol' || !!current.closest('ul.checklist') !== isChecklist);
+        if (!isOther || current.localName === 'ol') {
+            // The editor adds the new items to a list right above or below, also when that is of the other kind
+            var walls = [];
+            editable.querySelectorAll('ul, ol').forEach(function (list) {
+                if (list.contains(node) || !!list.closest('ul.checklist') === isChecklist && list.localName === 'ul')
+                    return;
+                var before = document.createComment(''), after = document.createComment('');
+                list.before(before);
+                list.after(after);
+                walls.push(before, after);
+            });
+            editor.bullet.insertUnorderedList(editor.editable);
+            walls.forEach(function (wall) { wall.remove(); });
+        }
+        getSelectedLists().forEach(function (list) {
+            if (list.localName !== 'ul')
+                return;
+            list.classList.toggle('checklist', isChecklist);
+            [list].concat(isChecklist ? [] : Array.from(list.querySelectorAll('.checked'))).forEach(function (element) {
+                if (!isChecklist)
+                    element.classList.remove('checked');
+                if (!element.className)
+                    element.removeAttribute('class');
+            });
+        });
+        editor.afterCommand();
+    }
+
+    function setChecked(item, isChecked) {
+        item.classList.toggle('checked', isChecked);
+        if (!item.className)
+            item.removeAttribute('class');
+    }
+
+    function createButton(icon, tooltip, click) {
+        return $.summernote.ui.button({ contents: '<i class="' + icon + '"></i>', tooltip: tooltip, click: click }).render();
+    }
+
     body.summernote({
         minHeight: 420,
         dialogsInBody: true, // Not in the form: Enter would submit it
@@ -63,9 +134,17 @@
             ['style', ['style']],
             ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
             ['color', ['color']],
-            ['para', ['ul', 'ol', 'paragraph']],
+            ['para', ['bullets', 'ol', 'checklist', 'paragraph']],
             ['insert', ['link', 'hr']]
         ],
+        buttons: {
+            bullets: function (context) {
+                return createButton('note-icon-unorderedlist', 'Unordered list', function () { toggleList(context, false); });
+            },
+            checklist: function (context) {
+                return createButton('far fa-check-square', 'Checklist (Ctrl+Enter checks an item)', function () { toggleList(context, true); });
+            }
+        },
         styleTags: ['p', 'h2', 'h3', 'h4', 'blockquote', 'pre'],
         popover: { image: [], air: [], link: [['link', ['linkDialogShow', 'unlink']]] },
         callbacks: { onChange: changed }
@@ -83,10 +162,57 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         html = clean(html);
+        // The editor pastes at the place it remembers, which can be an old one
+        body.summernote('editor.setLastRange');
         if (html)
             body.summernote('pasteHTML', html);
         else
             document.execCommand('insertText', false, data.getData('text/plain'));
+    }, true);
+
+    // The box of an item is left of its first line
+    function getClickedBox(event) {
+        var item = event.button === 0 && getCheckItem(event.target);
+        if (!item)
+            return null;
+        var rectangle = item.getBoundingClientRect();
+        var size = parseFloat(getComputedStyle(item).paddingLeft);
+        return event.clientX < rectangle.left + size && event.clientY < rectangle.top + size ? item : null;
+    }
+
+    // Keeps the cursor where it is, and the keyboard of a phone closed
+    editable.addEventListener('mousedown', function (event) {
+        if (getClickedBox(event))
+            event.preventDefault();
+    });
+    editable.addEventListener('click', function (event) {
+        var item = getClickedBox(event);
+        if (!item)
+            return;
+        setChecked(item, !item.classList.contains('checked'));
+        body.summernote('editor.afterCommand');
+    });
+    editable.addEventListener('keydown', function (event) {
+        var item = event.key === 'Enter' && !event.isComposing && getCheckItem(getSelection().anchorNode);
+        if (!item)
+            return;
+        if (event.ctrlKey || event.metaKey) {
+            // Otherwise the editor adds a line
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            setChecked(item, !item.classList.contains('checked'));
+            body.summernote('editor.afterCommand');
+        } else if (item.classList.contains('checked') && !event.shiftKey) {
+            // The editor makes the new item a copy of this one, but an empty item isn't done yet
+            setTimeout(function () {
+                var added = getCheckItem(getSelection().anchorNode);
+                [added, added && added.previousElementSibling].forEach(function (one) {
+                    if (one && one.textContent.trim() === '')
+                        setChecked(one, false);
+                });
+                changed();
+            });
+        }
     }, true);
 
     // ---- Saving ----
@@ -220,6 +346,7 @@
     var notebookId = form.querySelector('[name="Note.NotebookId"]').value;
     function update(result, content) {
         showPinned(noteId, content.getAll('Note.ShowOnHomePage').includes('true'), result.pinnedCount);
+        showMenuCount('Tasks', result.taskCount);
 
         // The menu counts the notes per notebook
         if (content.get('Note.NotebookId') !== notebookId) {

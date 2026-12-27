@@ -3,6 +3,20 @@
 .note-editable, .note-body { overflow-wrap: anywhere; }
 .note-editable blockquote, .note-body blockquote { margin: .5rem 0; }
 .note-editable ul, .note-editable ol, .note-body ul, .note-body ol { margin-bottom: .5rem; }
+
+/* Checklists, also in note-editor.js and NoteBody.cs. The box is in the padding of the item. */
+ul.checklist, .checklist ul { list-style: none; padding-left: 0; }
+ul.checklist > li, .checklist ul > li { position: relative; padding-left: 1.75rem; }
+ul.checklist > li::before, .checklist ul > li::before {
+    position: absolute; left: 0; top: 0; width: 1.75rem; cursor: pointer; display: inline-block;
+    content: "\f0c8"; font-family: "Font Awesome 5 Free"; font-weight: 400; font-style: normal; font-size: 1.1rem; line-height: 1.5rem;
+}
+ul.checklist > li.checked::before, .checklist ul > li.checked::before { content: "\f14a"; font-weight: 900; color: #28a745; }
+ul.checklist > li.checked, .checklist ul > li.checked { text-decoration: line-through; }
+/* An inline block doesn't get the line of the item it is in */
+.checklist li.checked > ul, .checklist li.checked > ol { display: inline-block; width: 100%; vertical-align: top; }
+.note-body .checklist li::before { cursor: auto; }
+
 .note-pin-field { position: relative; }
 .note-pin-field :checked + .fa-star { font-weight: 900; color: #e0a800; }
 .note-pin-field:focus-within { box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb; }

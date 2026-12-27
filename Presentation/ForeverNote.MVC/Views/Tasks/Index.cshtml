@@ -1,0 +1,63 @@
+@model IList<NoteTasksViewModel>
+
+@{
+    ViewData["Title"] = "Tasks";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+}
+
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>Tasks</h2>
+            </div>
+            <div class="col-md-9 text-right">
+                @await Html.PartialAsync("_NoteSort")
+                @await Html.PartialAsync("_HeaderButtons")
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (Model.Count == 0)
+        {
+            <p id="no-tasks" class="text-muted">Nothing to do. The unchecked items of the checklists in your notes are shown here.</p>
+        }
+        @foreach (var item in Model)
+        {
+            <div class="card task-note">
+                <div class="card-header d-flex align-items-center">
+                    <a href="/notes/note/@item.Note.Id" class="font-weight-bold text-break mr-auto">@(string.IsNullOrWhiteSpace(item.Note.Title) ? "(no title)" : item.Note.Title)</a>
+                    @if (item.NotebookName != null)
+                    {
+                        <small class="text-muted ml-3 text-break"><i class="fas fa-book mr-1"></i>@item.NotebookName</small>
+                    }
+                </div>
+                <div class="list-group list-group-flush">
+                    @foreach (var task in item.Tasks)
+                    {
+                        <label class="list-group-item d-flex mb-0 py-2 font-weight-normal task-item">
+                            @* No autocomplete: a reloaded page has to show what is stored *@
+                            <input type="checkbox" class="mr-3" autocomplete="off" data-note-id="@item.Note.Id" data-index="@task.Index" data-text="@task.Text" />
+                            <div>
+                                @if (task.Parents != "")
+                                {
+                                    <small class="d-block text-muted text-break">@task.Parents</small>
+                                }
+                                <span class="task-text text-break">@task.Text</span>
+                            </div>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+}

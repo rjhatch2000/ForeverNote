@@ -1,7 +1,10 @@
 using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 using ForeverNote.Core.Domain.Notes;
 using Ganss.Xss;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -21,7 +24,9 @@ namespace ForeverNote.Services.Notes
             "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "code", "ul", "ol", "li", "a",
             "table", "thead", "tbody", "tfoot", "tr", "th", "td",
         };
-        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start" };
+        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class" };
+        // A checklist is a <ul class="checklist"> with <li class="checked"> for what is done. The lists in it are part of it.
+        private static readonly string[] _classes = { "checklist", "checked" };
         private static readonly string[] _styles =
         {
             "color", "background-color", "font-weight", "font-style", "text-decoration", "text-decoration-line", "text-align", "margin-left",
@@ -41,6 +46,7 @@ namespace ForeverNote.Services.Notes
             var sanitizer = new HtmlSanitizer { KeepChildNodes = true };
             Replace(sanitizer.AllowedTags, _tags);
             Replace(sanitizer.AllowedAttributes, _attributes);
+            Replace(sanitizer.AllowedClasses, _classes);
             Replace(sanitizer.AllowedCssProperties, _styles);
             Replace(sanitizer.AllowedSchemes, _schemes);
             sanitizer.AllowedAtRules.Clear();
@@ -59,7 +65,7 @@ namespace ForeverNote.Services.Notes
             };
             return sanitizer;
 
-            static void Replace(System.Collections.Generic.ISet<string> set, string[] values)
+            static void Replace(ISet<string> set, string[] values)
             {
                 set.Clear();
                 set.UnionWith(values);
@@ -100,6 +106,78 @@ namespace ForeverNote.Services.Notes
                 : $"<p>{KeepSpaces(WebUtility.HtmlEncode(line.Replace("\t", "    ")))}</p>"));
         }
 
+        /// <summary>
+        /// The items of the checklists in a note that have text
+        /// </summary>
+        public static IList<NoteTask> GetTasks(string html)
+        {
+            return GetCheckItems(new HtmlParser().ParseDocument(html ?? ""))
+                .Select((item, index) => new NoteTask
+                {
+                    Index = index,
+                    Text = GetItemText(item),
+                    Parents = string.Join(" / ", item.Ancestors<IElement>().Where(IsCheckItem).Reverse().Select(GetItemText).Where(x => x != "")),
+                    IsDone = item.ClassList.Contains("checked"),
+                })
+                .Where(x => x.Text != "")
+                .ToList();
+        }
+
+        /// <summary>
+        /// Checks or unchecks an item of a checklist. The note may have changed since the item was shown, so its text has to match.
+        /// </summary>
+        /// <returns>False when the item can't be found anymore</returns>
+        public static bool SetTaskDone(Note note, int index, string text, bool isDone)
+        {
+            if (!note.BodyIsHtml)
+                return false;
+
+            var document = new HtmlParser().ParseDocument(note.Body ?? "");
+            var items = GetCheckItems(document);
+            text = JoinWords(text);
+            var item = items.ElementAtOrDefault(index);
+            if (item == null || JoinWords(GetItemText(item)) != text)
+            {
+                // It moved, but it is still clear which one it is
+                var matches = items.Where(x => JoinWords(GetItemText(x)) == text).ToList();
+                if (text == "" || matches.Count != 1)
+                    return false;
+                item = matches[0];
+            }
+
+            if (isDone)
+                item.ClassList.Add("checked");
+            else
+                item.ClassList.Remove("checked");
+            if (item.ClassName == "")
+                item.RemoveAttribute("class");
+            note.Body = document.Body.InnerHtml;
+            return true;
+        }
+
+        private static List<IElement> GetCheckItems(IHtmlDocument document)
+        {
+            return document.QuerySelectorAll(".checklist li").Where(IsCheckItem).ToList();
+        }
+
+        private static bool IsCheckItem(IElement element)
+        {
+            return element.LocalName == "li" && element.ParentElement?.LocalName == "ul" && element.Closest("ul.checklist") != null;
+        }
+
+        private static string GetItemText(IElement item)
+        {
+            var copy = (IElement)item.Clone();
+            foreach (var list in copy.QuerySelectorAll("ul, ol").ToList())
+                list.Remove();
+            return GetText(copy);
+        }
+
+        private static string JoinWords(string text)
+        {
+            return string.Join(' ', (text ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+        }
+
         // HTML shows several spaces as one, and none at the start of a line
         private static string KeepSpaces(string line)
         {
@@ -125,6 +203,8 @@ namespace ForeverNote.Services.Notes
                     var isBlock = _blocks.Contains(element.LocalName);
                     if (element.LocalName == "br" || isBlock && text.Length > 0 && text[^1] != '\n')
                         text.Append('\n');
+                    if (IsCheckItem(element))
+                        text.Append(element.ClassList.Contains("checked") ? "\u2611 " : "\u2610 ");
                     Append(element);
                     if (isBlock && text.Length > 0 && text[^1] != '\n')
                         text.Append('\n');

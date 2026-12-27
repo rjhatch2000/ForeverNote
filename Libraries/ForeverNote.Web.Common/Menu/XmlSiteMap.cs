@@ -174,6 +174,9 @@ namespace ForeverNote.Web.Common.Menu
             var notesNode = RootNode.ChildNodes.First(x => x.SystemName == "Notes");
             notesNode.Title = string.Format(notesNode.Title, await _noteService.GetNoteCountAsync());
 
+            var tasksNode = RootNode.ChildNodes.First(x => x.SystemName == "Tasks");
+            tasksNode.Title = string.Format(tasksNode.Title, await _noteService.GetOpenTaskCountAsync());
+
             var trashNode = RootNode.ChildNodes.First(x => x.SystemName == "Trash");
             trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount());
 
