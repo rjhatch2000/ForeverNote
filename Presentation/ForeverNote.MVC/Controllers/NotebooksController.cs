@@ -228,6 +228,22 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <summary>
+        /// Moves a notebook one place up or down in the menu, between the ones with the same parent
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> MoveNotebook(string notebookId, bool isUp)
+        {
+            if (await _notebookService.GetNotebookById(notebookId) == null)
+                return NotFound();
+
+            await _notebookService.MoveNotebook(notebookId, isUp);
+
+            _notebookWrapper.ClearCache();
+
+            return NoContent();
+        }
+
+        /// <summary>
         /// Delete a notebook and the notebooks below it. Their notes go to the trash, to another notebook, or are deleted too.
         /// </summary>
         [HttpPost]

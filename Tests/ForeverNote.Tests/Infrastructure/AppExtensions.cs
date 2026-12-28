@@ -91,6 +91,11 @@ public static class AppExtensions
     /// <returns>The id of the alert</returns>
     public static async Task<string> AddAlert(this App app, string noteId, DateTime time, string message = "", string repeat = "", int delivery = 0, string timeZone = "UTC")
     {
+        // The form has whole seconds. Without the rest of this one, an alert that is almost there would be over already.
+        var wholeSeconds = new DateTime(time.Ticks - time.Ticks % TimeSpan.TicksPerSecond, time.Kind);
+        if (timeZone == "UTC" && time > DateTime.UtcNow && wholeSeconds < DateTime.UtcNow.AddMilliseconds(300))
+            time = wholeSeconds.AddSeconds(1);
+
         using var response = await app.Client.Post("/alerts/save", new()
         {
             ["noteId"] = noteId, ["time"] = time.ToString("yyyy-MM-ddTHH:mm:ss"), ["timeZone"] = timeZone, ["message"] = message, ["repeat"] = repeat, ["delivery"] = $"{delivery}",

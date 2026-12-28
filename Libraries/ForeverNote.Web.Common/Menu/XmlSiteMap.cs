@@ -194,7 +194,6 @@ namespace ForeverNote.Web.Common.Menu
                 var childNotebooks =
                     notebooks
                         .Where(x => x.ParentNotebookId == notebook.Id)
-                        .OrderBy(x => x.Name)
                         .ToList();
 
                 if (!childNotebooks.Any())

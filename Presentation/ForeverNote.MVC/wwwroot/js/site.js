@@ -42,6 +42,47 @@ document.addEventListener('click', function (event) {
 // The actions of a notebook in the menu. The menu scrolls, and would cut off the list of actions if it wasn't fixed.
 $('.notebook-actions > [data-toggle=dropdown]').dropdown({ popperConfig: { positionFixed: true } });
 
+// The first one can't go up, and the last one can't go down
+$('.notebook-actions').on('show.bs.dropdown', function () {
+    var item = this.closest('.nav-item');
+    this.querySelector('[data-notebook-action=move-up]').disabled = !item.previousElementSibling;
+    this.querySelector('[data-notebook-action=move-down]').disabled = !item.nextElementSibling;
+});
+
+// The page stays as it is, because a note can be open in it
+var isMovingNotebook = false;
+async function moveNotebook(item, notebookId, isUp) {
+    if (isMovingNotebook)
+        return;
+    isMovingNotebook = true;
+    var error;
+    try {
+        var response = await postForm('/Notebooks/MoveNotebook', { notebookId: notebookId, isUp: isUp });
+        if (response.redirected)
+            error = 'You are signed out. Sign in again, then try again.';
+        else if (response.status === 404)
+            error = 'It was deleted.';
+        else if (!response.ok)
+            error = 'Something went wrong on the server.';
+    } catch {
+        error = 'The server could not be reached.';
+    }
+    isMovingNotebook = false;
+    if (error) {
+        alert('The notebook could not be moved. ' + error);
+        return;
+    }
+    if (document.getElementById('notebook-list')) {
+        location.reload();
+        return;
+    }
+    if (isUp && item.previousElementSibling)
+        item.previousElementSibling.before(item);
+    else if (!isUp && item.nextElementSibling)
+        item.nextElementSibling.after(item);
+    item.querySelector('.notebook-actions > .btn').focus();
+}
+
 // Opens a window to add something, with this notebook chosen until it closes
 function showAddModal(modal, notebookId) {
     var select = modal.querySelector('select');
@@ -104,8 +145,10 @@ document.addEventListener('click', function (event) {
         showAddModal(document.getElementById('create-note-modal'), notebookId);
     else if (button.dataset.notebookAction === 'add-notebook')
         showAddModal(document.getElementById('create-notebook-modal'), notebookId);
-    else
+    else if (button.dataset.notebookAction === 'edit')
         showEditNotebook(notebookId);
+    else
+        moveNotebook(button.closest('.nav-item'), notebookId, button.dataset.notebookAction === 'move-up');
 });
 
 // Light or dark. The cookie lets the server send the next page, and the login page, in the right colors.

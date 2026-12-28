@@ -1,0 +1,5 @@
+/* A card opens its note wherever it is clicked */
+[data-listed-note-id] > .card { cursor: pointer; }
+
+/* The list next to an open note scrolls by itself, so the note stays in view. note-list.js sets the height. */
+#side-notes { position: sticky; top: .5rem; min-height: 10rem; max-height: calc(100vh - 1rem); overflow-y: auto; overscroll-behavior: contain; }

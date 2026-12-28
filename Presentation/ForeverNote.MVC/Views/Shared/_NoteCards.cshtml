@@ -17,7 +17,6 @@
 @foreach (var note in Model.Notes)
 {
     var isActive = note.Id == Model.ActiveNoteId;
-    @* TODO: Put a "finger"/Link cursor on hover... *@
     <div class="@Model.NoteWidth" data-listed-note-id="@note.Id" onclick="window.location='@Model.NotebookUrlPrefix/@note.Id'">
         @* Next to an open note, only the card of that note is filled *@
         <div id="@note.Id" class="card card-primary @(Model.ActiveNoteId != null && !isActive ? "card-outline" : "") mb-2" aria-current="@(isActive ? "true" : null)">

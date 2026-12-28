@@ -27,7 +27,7 @@
     else
     {
         <div class="card">
-            <div class="list-group list-group-flush">
+            <div id="notebook-list" class="list-group list-group-flush">
                 @await Html.PartialAsync("_NotebookRows", Model, new ViewDataDictionary(ViewData) { ["Level"] = 0 })
             </div>
         </div>

@@ -17,6 +17,7 @@ public class HomeTests(OwnApp app, Infrastructure.Browser browser) : IClassFixtu
         _ = await app.Client.Post("/Notes/SetPinned", new() { ["noteId"] = pinned, ["isPinned"] = "true" });
         var recent = await app.AddNote(NewName("Recent"));
         await using var page = await browser.Open(app, "/");
+        await Expect(page.Locate("#import-hint")).ToHaveCountAsync(0);
         await page.Locate("button", "Start a Scratchpad").ClickAsync();
 
         await page.Editor.ClickAsync();

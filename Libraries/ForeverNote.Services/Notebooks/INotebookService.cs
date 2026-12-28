@@ -128,6 +128,12 @@ namespace ForeverNote.Services.Notebooks
         Task SetNavigationExpanded(string notebookId, bool isExpanded);
 
         /// <summary>
+        /// Moves a notebook one place up or down between the ones with the same parent. They are in the order of their
+        /// names until the first time, and new ones come last after that.
+        /// </summary>
+        Task MoveNotebook(string notebookId, bool isUp);
+
+        /// <summary>
         /// Deletes the existing notebook, and all notebooks below it
         /// </summary>
         /// <param name="notebook">Notebook</param>

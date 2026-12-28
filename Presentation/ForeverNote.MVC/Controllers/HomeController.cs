@@ -19,6 +19,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly NoteTaskList _noteTaskList;
         private readonly ScratchpadSetting _scratchpadSetting;
         private readonly NotebookWrapper _notebookWrapper;
+        private readonly ITrashService _trashService;
 
         public HomeController(
             INoteService noteService,
@@ -26,7 +27,8 @@ namespace ForeverNote.MVC.Controllers
             ScheduleTaskRunner scheduleTaskRunner,
             NoteTaskList noteTaskList,
             ScratchpadSetting scratchpadSetting,
-            NotebookWrapper notebookWrapper
+            NotebookWrapper notebookWrapper,
+            ITrashService trashService
         )
         {
             _noteService = noteService;
@@ -35,6 +37,7 @@ namespace ForeverNote.MVC.Controllers
             _noteTaskList = noteTaskList;
             _scratchpadSetting = scratchpadSetting;
             _notebookWrapper = notebookWrapper;
+            _trashService = trashService;
         }
 
         public async Task<IActionResult> Index()
@@ -55,6 +58,7 @@ namespace ForeverNote.MVC.Controllers
                 PinnedNotes = shownPinnedNotes,
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,
                 RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),
+                IsNew = recentNotes.Count == 0 && await _trashService.GetNoteCount() == 0,
                 FailingTasks = (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList(),
             });
         }

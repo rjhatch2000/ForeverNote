@@ -445,6 +445,9 @@ namespace ForeverNote.Services.Notebooks
             if (notebook == null)
                 throw new ArgumentNullException(nameof(notebook));
 
+            if (notebook.DisplayOrder == 0)
+                notebook.DisplayOrder = GetLastDisplayOrder(notebook);
+
             _ = await _notebookRepository.InsertAsync(notebook);
 
             //cache
@@ -478,6 +481,11 @@ namespace ForeverNote.Services.Notebooks
                 parentNotebook = await GetNotebookById(parentNotebook.ParentNotebookId);
             }
 
+            // Its place was between other notebooks
+            var oldParentId = _notebookRepository.Table.Where(x => x.Id == notebook.Id).Select(x => x.ParentNotebookId).FirstOrDefault();
+            if ((oldParentId ?? "") != notebook.ParentNotebookId)
+                notebook.DisplayOrder = GetLastDisplayOrder(notebook);
+
             _ = await _notebookRepository.UpdateAsync(notebook);
 
             //cache
@@ -491,6 +499,39 @@ namespace ForeverNote.Services.Notebooks
         public virtual async Task SetNavigationExpanded(string notebookId, bool isExpanded)
         {
             await _notebookRepository.UpdateField(notebookId, x => x.NavigationExpanded, isExpanded);
+
+            await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
+        }
+
+        /// <summary>
+        /// The place after the notebooks with the same parent, or 0 when those are in the order of their names
+        /// </summary>
+        private int GetLastDisplayOrder(Notebook notebook)
+        {
+            var parentId = notebook.ParentNotebookId ?? "";
+            var last = _notebookRepository.Table
+                .Where(x => (x.ParentNotebookId ?? "") == parentId && x.Id != notebook.Id)
+                .Max(x => (int?)x.DisplayOrder) ?? 0;
+            return last > 0 ? last + 1 : 0;
+        }
+
+        public virtual async Task MoveNotebook(string notebookId, bool isUp)
+        {
+            // In the order of the menu
+            var notebooks = await GetAllNotebooks();
+            var parentId = notebooks.First(x => x.Id == notebookId).ParentNotebookId ?? "";
+            var siblings = notebooks.Where(x => (x.ParentNotebookId ?? "") == parentId).ToList();
+            var from = siblings.FindIndex(x => x.Id == notebookId);
+            var to = isUp ? from - 1 : from + 1;
+            if (to < 0 || to >= siblings.Count)
+                return;
+
+            (siblings[from], siblings[to]) = (siblings[to], siblings[from]);
+            for (var i = 0; i < siblings.Count; i++)
+            {
+                if (siblings[i].DisplayOrder != i + 1)
+                    await _notebookRepository.UpdateField(siblings[i].Id, x => x.DisplayOrder, i + 1);
+            }
 
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
         }

@@ -54,7 +54,7 @@ namespace ForeverNote.Services.Notes
 
         public async Task Export(Stream output, CancellationToken cancellationToken = default)
         {
-            var notebooks = (await _notebookService.GetAllNotebooks()).OrderBy(x => x.Name).ToList();
+            var notebooks = (await _notebookService.GetAllNotebooks()).ToList();
             var notebooksById = notebooks.ToDictionary(x => x.Id);
             var notes = await _noteService.GetAllNotes(eNoteOrderBy.TitleAscending);
             // Notes of which the notebook is gone are at the top level, just like in the app

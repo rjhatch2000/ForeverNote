@@ -73,6 +73,7 @@ public class InstallTests(Infrastructure.Browser browser)
         await page.Locate("#Password").FillAsync(PASSWORD);
         await page.Locate("button[type=submit]").ClickAsync();
         await Expect(page.Locate("h2").First).ToHaveTextAsync("Home");
+        await Expect(page.Locate("#import-hint a")).ToHaveAttributeAsync("href", "/Notes/Import");
         Assert.Equal(1L, await app.Database.Get<long>("select count(*) from users"));
 
         // And there is no way back to the page

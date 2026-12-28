@@ -117,13 +117,13 @@ public class StorageTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifetime
         var (_, _, more) = await AddAll();
 
         // New ones go to the other folder; the older ones still work where they are
-        Assert.Contains("Move ", await Save(false, _folder));
+        Assert.Contains("/storage/move\"", await Save(false, _folder));
         var (_, _, newer) = await AddAll();
         Assert.True(AreIn(Other, Ids(newer)));
         Assert.True(AreIn(Default, Ids(contents)));
         await AssertSame(contents);
 
-        Assert.DoesNotContain(">Move ", await Move());
+        Assert.DoesNotContain("/storage/move\"", await Move());
         Assert.True(AreIn(Other, [.. Ids(contents), .. Ids(more), .. Ids(newer)]));
         Assert.False(Directory.Exists(Default));
         await AssertSame(contents);
@@ -131,7 +131,7 @@ public class StorageTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifetime
         // To the database
         _ = await Save(true, _folder);
         await AssertSame(contents);
-        Assert.DoesNotContain(">Move ", await Move());
+        Assert.DoesNotContain("/storage/move\"", await Move());
         Assert.Empty(Directory.GetFiles(Other));
         // At least three notes with three of them, and the pictures of three notebooks
         Assert.True(await CountInDatabase() >= 12);
@@ -145,7 +145,7 @@ public class StorageTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifetime
         // And back
         _ = await Save(false, "");
         await AssertSame(more);
-        Assert.DoesNotContain(">Move ", await Move());
+        Assert.DoesNotContain("/storage/move\"", await Move());
         Assert.Equal(0, await CountInDatabase());
         Assert.True(AreIn(Default, [.. Ids(contents), .. Ids(more), .. Ids(newer)]));
         await AssertSame(contents);

@@ -14,6 +14,8 @@ namespace ForeverNote.MVC.Models
         public bool HasMorePinnedNotes { get; set; }
         /// <summary>Without the scratchpad and the pinned notes that are shown already</summary>
         public IList<Note> RecentNotes { get; set; }
+        /// <summary>No notes at all, also not in the trash: the app is new</summary>
+        public bool IsNew { get; set; }
         public IList<ScheduleTask> FailingTasks { get; set; }
     }
 }

@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- In the footer of every page -->
+    <Version>1.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

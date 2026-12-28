@@ -41,6 +41,15 @@
             </div>
         }
 
+        @if (Model.IsNew)
+        {
+            <div id="import-hint" class="card">
+                <div class="card-body">
+                    Do you have notes from another ForeverNote? <a asp-controller="Notes" asp-action="Import">Import notes</a> from its export, or write your first one below.
+                </div>
+            </div>
+        }
+
         <div class="row">
             <div class="col-lg-7">
                 @if (dueTasks.Count > 0)

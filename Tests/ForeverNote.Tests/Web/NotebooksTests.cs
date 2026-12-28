@@ -59,6 +59,57 @@ public class NotebooksTests(App app)
     }
 
     [Fact]
+    public async Task Notebooks_have_the_order_that_was_chosen()
+    {
+        var parentId = await app.AddNotebook(NewName());
+        var ids = new Dictionary<string, string>();
+        foreach (var name in new[] { "C", "A", "B" })
+            ids[name] = await app.AddNotebook(name, parentId);
+
+        async Task<string> GetOrder()
+        {
+            // The menu, and the page with all notebooks
+            var menu = await app.Client.GetPage("/tags");
+            var page = await app.Client.GetPage("/notebooks");
+            page = page[page.IndexOf("id=\"notebook-list\"")..];
+            var order = string.Concat(ids.Keys.OrderBy(x => menu.IndexOf($"data-menu-item=\"notebook-{ids[x]}\"")));
+            Assert.Equal(order, string.Concat(ids.Keys.OrderBy(x => page.IndexOf($"/notebooks/notebook/{ids[x]}\""))));
+            return order;
+        }
+        async Task Move(string name, bool isUp)
+        {
+            using var response = await app.Client.Post("/Notebooks/MoveNotebook", new() { ["notebookId"] = ids[name], ["isUp"] = isUp ? "true" : "false" });
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        // By name, until one is moved
+        Assert.Equal("ABC", await GetOrder());
+        var updated = await app.Database.Get<DateTime>("select updated_on_utc from notebooks where id = $1", ids["C"]);
+        await Move("C", isUp: true);
+        Assert.Equal("ACB", await GetOrder());
+        Assert.Equal(updated, await app.Database.Get<DateTime>("select updated_on_utc from notebooks where id = $1", ids["C"]));
+        await Move("A", isUp: false);
+        Assert.Equal("CAB", await GetOrder());
+        // There is no place above the first one, or below the last one
+        await Move("C", isUp: true);
+        await Move("B", isUp: false);
+        Assert.Equal("CAB", await GetOrder());
+
+        // New ones come last, and so do ones that come from another notebook
+        ids["0"] = await app.AddNotebook("0", parentId);
+        Assert.Equal("CAB0", await GetOrder());
+        ids["1"] = await app.AddNotebook("1");
+        _ = await Edit(ids["1"], "1", parentId);
+        Assert.Equal("CAB01", await GetOrder());
+        // Another name doesn't change the place
+        _ = await Edit(ids["A"], "Z", parentId);
+        Assert.Equal("CAB01", await GetOrder());
+
+        using var missing = await app.Client.Post("/Notebooks/MoveNotebook", new() { ["notebookId"] = "nope", ["isUp"] = "true" });
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
     public async Task A_notebook_can_not_be_moved_into_itself()
     {
         var name = NewName();
