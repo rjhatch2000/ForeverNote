@@ -28,6 +28,7 @@
             <div class="col-md-6 text-right">
                 <a href="@BoardViewModel.GetUrl([project.Id], [])" class="btn btn-default align-middle" title="Its tasks in columns">Board</a>
                 <a href="/tasks/grid?project=@project.Id&state=All" class="btn btn-default align-middle" title="Change many tasks at once">Grid</a>
+                <a href="/print/project/@project.Id" class="btn btn-default align-middle">Print</a>
                 <a href="/projects/@project.Id/edit" class="btn btn-default align-middle">Edit Project</a>
                 <form class="d-inline-block align-middle" method="post" asp-action="Delete" onsubmit="return confirm('Move this project and its tasks to the trash?')">
                     <input type="hidden" name="id" value="@project.Id" />

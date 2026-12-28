@@ -36,6 +36,7 @@
             <input type="checkbox" asp-for="Note.ShowOnHomePage" class="sr-only" />
             <i class="far fa-star"></i> Pinned
         </label>
+        <a href="/print/note/@Model.Note.Id" id="note-print" class="btn btn-default"><i class="fas fa-print mr-1"></i>Print</a>
         <span id="note-status" class="ml-2 text-muted" role="status"></span>
     </div>
     @await Html.PartialAsync("_NoteConflict")

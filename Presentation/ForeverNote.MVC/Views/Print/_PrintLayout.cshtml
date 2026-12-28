@@ -1,0 +1,27 @@
+@* Always black on white, also when the app is dark *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/fontawesome-free/css/all.min.css">
+    <link rel="stylesheet" href="~/css/note.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/print.css" asp-append-version="true">
+</head>
+<body>
+    <form id="print-bar" autocomplete="off">
+        <button type="submit" id="print-now"><i class="fas fa-print"></i> Print</button>
+        @* print.js hides what isn't checked, and the choices for which there is nothing on the page *@
+        @foreach (var (part, name) in new[] { ("details", "Descriptions"), ("done", "Done tasks"), ("tasks", "Tasks"), ("images", "Images"), ("links", "Addresses of links") })
+        {
+            <label hidden><input type="checkbox" data-part="@part" checked="@(part != "done")" /> @name</label>
+        }
+        <a href="@ViewData["BackUrl"]" id="print-back">Back</a>
+    </form>
+    <main>
+        @RenderBody()
+    </main>
+    <script src="~/js/print.js" asp-append-version="true"></script>
+</body>
+</html>

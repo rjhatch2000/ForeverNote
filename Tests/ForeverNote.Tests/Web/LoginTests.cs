@@ -15,7 +15,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Pages_need_a_login()
     {
         using var visitor = app.CreateClient();
-        foreach (var url in new[] { "/", "/notes", "/notebooks", "/pinned", "/recent", "/search?q=a", "/tags", "/tasks", "/projects", "/projects/new", "/projects/tasks/x", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/board", "/hat", "/hat/coin", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Export", "/Account/ChangePassword" })
+        foreach (var url in new[] { "/", "/notes", "/notebooks", "/pinned", "/recent", "/search?q=a", "/tags", "/tasks", "/projects", "/projects/new", "/projects/tasks/x", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/board", "/print/note/x", "/print/project/x", "/print/tasks", "/print/daily", "/hat", "/hat/coin", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Export", "/Account/ChangePassword" })
         {
             using var response = await visitor.Get(url);
             Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{url} gave {response.StatusCode}");

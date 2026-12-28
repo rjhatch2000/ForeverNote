@@ -1,0 +1,38 @@
+@using ForeverNote.Services.Projects
+@model IEnumerable<TaskRowViewModel>
+
+<table class="print-tasks">
+    <thead>
+        <tr><th></th><th>Task</th><th>Priority</th><th>Effort</th><th>Due</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var (task, project) in Model)
+        {
+            <tr>
+                <td><span class="print-box">@(task.CompletedOnUtc != null ? "\u2713" : "")</span></td>
+                <td class="print-title">
+                    @task.Title
+                    @if (project != null)
+                    {
+                        <small>@project.Name</small>
+                    }
+                    @if (task.IsWaitingOn && task.CompletedOnUtc == null)
+                    {
+                        <small>Waiting @(task.WaitingFor == null ? "" : $"on {task.WaitingFor}")</small>
+                    }
+                    @if (task.Repeat != null)
+                    {
+                        <small>@(TaskRepeat.IsDaily(task.Repeat) ? "" : "Comes back after ")@TaskRepeat.Describe(task.Repeat)</small>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(task.Description))
+                    {
+                        <div class="print-description part-details">@task.Description</div>
+                    }
+                </td>
+                <td>@(task.Priority == 0 ? "" : TaskText.Get(task.Priority))</td>
+                <td>@(task.Effort == 0 ? "" : TaskText.Get(task.Effort))</td>
+                <td class="print-due">@if (task.DueOn != null) {@await Html.PartialAsync("_Day", task.DueOn.Value)}</td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,20 @@
+@model PrintTasksViewModel
+
+@{
+    ViewData["Title"] = "Tasks";
+    ViewData["BackUrl"] = Model.Url;
+}
+
+<h1>Tasks</h1>
+@if (Model.Groups.Sum(x => x.Tasks.Count) == 0)
+{
+    <p>No tasks were found.</p>
+}
+@foreach (var (name, tasks) in Model.Groups.Where(x => x.Tasks.Count > 0))
+{
+    @if (name != null)
+    {
+        <h2>@name</h2>
+    }
+    @await Html.PartialAsync("_Tasks", tasks)
+}

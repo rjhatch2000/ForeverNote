@@ -1,0 +1,29 @@
+@using ForeverNote.Services.Notes
+@model PrintNoteViewModel
+
+@{
+    var note = Model.Note;
+    ViewData["Title"] = note.Title;
+    ViewData["BackUrl"] = $"/notes/note/{note.Id}";
+}
+
+<h1>@note.Title</h1>
+@if (Model.NotebookPath.Count + note.NoteTags.Count > 0)
+{
+    <p class="print-about">@string.Join(" / ", Model.NotebookPath)@(Model.NotebookPath.Count > 0 && note.NoteTags.Count > 0 ? " \u00b7 " : "")@string.Join(", ", note.NoteTags.Select(x => $"#{x}"))</p>
+}
+<div class="note-body">@Html.Raw(NoteBody.ToHtml(note))</div>
+@if (Model.Tasks.Count > 0)
+{
+    <section class="part-tasks">
+        <h2>Tasks</h2>
+        @await Html.PartialAsync("_Tasks", Model.Tasks)
+    </section>
+}
+@foreach (var picture in note.NotePictures)
+{
+    <figure class="part-images">
+        <img src="/notes/images/@note.Id/@picture.PictureId" alt="@picture.AltAttribute" />
+        <figcaption>@picture.TitleAttribute</figcaption>
+    </figure>
+}

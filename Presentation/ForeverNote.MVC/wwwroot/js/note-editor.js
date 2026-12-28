@@ -688,6 +688,18 @@
         return Array.from(content.values()).reduce(function (size, value) { return size + new Blob([value]).size + 200; }, 0);
     }
 
+    // The page for paper has what is stored
+    var print = document.getElementById('note-print');
+    if (print) {
+        print.addEventListener('click', async function (event) {
+            event.preventDefault();
+            if (await save())
+                location.href = print.href;
+            else
+                alert('The note can\'t be printed, because the changes are not saved.');
+        });
+    }
+
     window.addEventListener('beforeunload', function (event) {
         // Everything else is saved while the page closes
         if (!isLeaving && isDirty() && (isBlocked || hasFailed || getSize(getContent()) > MAX_KEEPALIVE_BYTES)) {

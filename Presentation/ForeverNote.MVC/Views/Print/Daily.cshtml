@@ -1,0 +1,44 @@
+@using ForeverNote.Services.Projects
+@model PrintDailyViewModel
+
+@{
+    ViewData["Title"] = "Daily tasks";
+    ViewData["BackUrl"] = "/tasks/daily";
+}
+
+<h1>Daily tasks</h1>
+@if (Model.Tasks.Count == 0)
+{
+    <p>There are no daily tasks.</p>
+}
+else
+{
+    <table class="print-daily">
+        <thead>
+            <tr>
+                <th></th>
+                @foreach (var day in Model.Days)
+                {
+                    <th>@day.DayOfWeek.ToString()[..3]<small>@await Html.PartialAsync("_Day", day)</small></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var task in Model.Tasks)
+            {
+                <tr>
+                    <td class="print-title">@task.Title</td>
+                    @foreach (var day in Model.Days)
+                    {
+                        <td>
+                            @if (TaskRepeat.IsOn(task.Repeat, day.DayOfWeek))
+                            {
+                                <span class="print-box">@(task.CompletedOnUtc != null && day == Model.Days[0] ? "\u2713" : "")</span>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}

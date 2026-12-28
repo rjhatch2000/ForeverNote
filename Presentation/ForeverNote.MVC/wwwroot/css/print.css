@@ -1,0 +1,54 @@
+/* Pages for paper. The bar at the top is only on the screen. */
+* { box-sizing: border-box; }
+[hidden], .hides-details .part-details, .hides-done .part-done, .hides-tasks .part-tasks, .hides-images .part-images { display: none !important; }
+html { color-scheme: light; background: #e9ecef; }
+body { margin: 0; color: #000; font: 11pt/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+main { max-width: 21cm; min-height: 50vh; margin: 1rem auto; padding: 1.5cm; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); overflow-wrap: anywhere; }
+h1 { margin: 0 0 .5rem; font-size: 18pt; line-height: 1.2; }
+h2 { margin: 1.25rem 0 .25rem; font-size: 13pt; }
+h1, h2, h3, h4 { break-after: avoid; }
+small { display: block; color: #555; font-size: 9pt; }
+a { color: inherit; }
+img { max-width: 100%; height: auto; max-height: 23cm; }
+figure { margin: 1rem 0; break-inside: avoid; }
+figcaption, .print-about { color: #555; font-size: 9pt; }
+.print-about { margin: 0 0 1rem; }
+.print-description { margin: 0; white-space: pre-line; }
+td .print-description { color: #333; font-size: 9.5pt; }
+/* print.js marks the ones that don't show their address by themselves */
+.has-address::after { content: " (" attr(href) ")"; color: #555; font-size: 9pt; }
+.hides-links .has-address::after { content: none; }
+.note-body pre { white-space: pre-wrap; }
+.note-body table { border-collapse: collapse; }
+.note-body table td, .note-body table th { padding: .2rem .4rem; border: 1px solid #999; }
+.note-body li, .note-body blockquote, tr { break-inside: avoid; }
+
+.print-tasks, .print-daily { width: 100%; border-collapse: collapse; }
+.print-tasks th, .print-daily th { padding: .2rem .4rem; border-bottom: 1.5px solid #000; font-size: 9pt; text-align: left; }
+.print-tasks td, .print-daily td { padding: .35rem .4rem; border-bottom: 1px solid #ccc; vertical-align: top; }
+.print-tasks td:first-child { width: 1.6rem; padding-left: 0; }
+/* The same in every table of a page */
+.print-tasks th { overflow-wrap: normal; white-space: nowrap; }
+.print-tasks th:nth-child(3) { width: 5rem; }
+.print-tasks th:nth-child(4) { width: 4rem; }
+.print-tasks th:nth-child(5) { width: 7rem; }
+.print-tasks td:not(.print-title) { overflow-wrap: normal; white-space: nowrap; }
+.print-box { display: inline-block; width: 1em; height: 1em; border: 1.2px solid #000; border-radius: 2px; line-height: .85em; text-align: center; vertical-align: -.1em; }
+.print-daily th:not(:first-child), .print-daily td:not(:first-child) { width: 3.6rem; text-align: center; }
+.print-daily th { overflow-wrap: normal; }
+
+#print-bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: .6rem 1rem; background: #343a40; color: #fff; font-size: 11pt; }
+#print-now { padding: .4rem 1rem; border: 0; border-radius: .25rem; background: #28a745; color: #fff; font: inherit; cursor: pointer; }
+#print-back { margin-left: auto; }
+
+@media (max-width: 600px) {
+    main { margin: 0; padding: 1rem; }
+    .print-tasks th:nth-child(n+3) { width: auto; }
+    .print-daily th:not(:first-child), .print-daily td:not(:first-child) { width: auto; padding-left: .15rem; padding-right: .15rem; }
+}
+@page { margin: 1.5cm; }
+@media print {
+    html { background: none; }
+    #print-bar { display: none; }
+    main { max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+}
