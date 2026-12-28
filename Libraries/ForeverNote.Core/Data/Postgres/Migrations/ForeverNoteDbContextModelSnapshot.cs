@@ -1474,6 +1474,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_on_utc");
 
+                    b.Property<int>("DailyOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("daily_order");
+
                     b.Property<string>("Description")
                         .HasColumnType("text")
                         .HasColumnName("description");

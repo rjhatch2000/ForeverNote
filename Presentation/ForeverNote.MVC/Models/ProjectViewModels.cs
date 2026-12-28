@@ -24,6 +24,10 @@ namespace ForeverNote.MVC.Models
 
     public record EditHatViewModel(Hat Hat, bool IsNew, IList<Project> Projects);
 
+    /// <param name="Result">Null when there is an error</param>
+    /// <param name="IsCheck">Nothing was added yet</param>
+    public record TaskImportViewModel(TaskImportResult? Result, bool IsCheck, string? Error = null);
+
     /// <param name="NotebookPaths">By notebook id</param>
     public record TaskNotesViewModel(IList<Note> Notes, IDictionary<string, string> NotebookPaths);
 

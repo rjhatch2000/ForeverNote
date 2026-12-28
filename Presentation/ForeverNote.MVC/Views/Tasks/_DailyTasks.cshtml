@@ -13,7 +13,7 @@
     <div class="list-group list-group-flush">
         @foreach (var row in tasks)
         {
-            @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, new ViewDataDictionary(ViewData) { ["IsDailyList"] = true })
+            @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, new ViewDataDictionary(ViewData) { ["IsDailyList"] = true, ["CanMove"] = ViewData["IsHome"] is not true })
         }
     </div>
     @if (ViewData["IsHome"] is true)

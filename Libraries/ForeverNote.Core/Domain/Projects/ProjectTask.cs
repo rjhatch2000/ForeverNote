@@ -79,6 +79,9 @@ namespace ForeverNote.Core.Domain.Projects
         /// <summary>How long it rests after it was done, like 1w, before it has to be done again, or the days of a daily task. See TaskRepeat. Null for once.</summary>
         public string Repeat { get; set; }
 
+        /// <summary>The place of a daily task in its list, from 1. The ones with 0 come last.</summary>
+        public int DailyOrder { get; set; }
+
         /// <summary>When a repeating task that is done has to be done again. It isn't done anymore from then on.</summary>
         public DateTime? ReadyOnUtc { get; set; }
 

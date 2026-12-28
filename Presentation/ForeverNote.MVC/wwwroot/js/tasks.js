@@ -177,6 +177,32 @@
         button.disabled = false;
     });
 
+    // The order of the daily tasks
+    document.addEventListener('click', async function (event) {
+        var button = event.target.closest('.task-move');
+        if (!button)
+            return;
+        var item = button.closest('.task-item');
+        var isUp = !!button.dataset.isUp;
+        var other = isUp ? item.previousElementSibling : item.nextElementSibling;
+        if (!other)
+            return;
+        button.disabled = true;
+        var isMoved = false;
+        try {
+            var response = await postForm('/projects/tasks/movedaily', { id: item.dataset.taskId, otherId: other.dataset.taskId });
+            isMoved = response.ok && !response.redirected;
+        } catch {
+            // The same message
+        }
+        button.disabled = false;
+        if (isMoved)
+            other[isUp ? 'before' : 'after'](item);
+        else
+            alert('The task could not be moved. Reload the page and try again.');
+        button.focus({ preventScroll: true });
+    });
+
     // A page that is still open the next morning has the daily tasks of yesterday
     var openedOn = new Date().toDateString();
     document.addEventListener('visibilitychange', function () {

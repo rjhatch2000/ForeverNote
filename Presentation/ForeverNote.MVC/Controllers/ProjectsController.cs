@@ -20,13 +20,15 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly NotebookWrapper _notebookWrapper;
         private readonly LinkedTasks _linkedTasks;
+        private readonly TasksInAHatImportService _importService;
 
-        public ProjectsController(ProjectService projectService, INoteService noteService, NotebookWrapper notebookWrapper, LinkedTasks linkedTasks)
+        public ProjectsController(ProjectService projectService, INoteService noteService, NotebookWrapper notebookWrapper, LinkedTasks linkedTasks, TasksInAHatImportService importService)
         {
             _projectService = projectService;
             _noteService = noteService;
             _notebookWrapper = notebookWrapper;
             _linkedTasks = linkedTasks;
+            _importService = importService;
         }
 
         // Postgres text can't contain \0
@@ -195,6 +197,37 @@ namespace ForeverNote.MVC.Controllers
             return PartialView("_NoteTasks", new NoteTasksOfProjectsViewModel(noteId, tasks.Select(x => x.Id).ToList(), await _noteService.GetOpenTaskCountAsync()));
         }
 
+        [HttpGet("import")]
+        public IActionResult Import() => View();
+
+        /// <summary>
+        /// Adds what is in an export of Tasks in a Hat
+        /// </summary>
+        /// <param name="isReplacing">Also changes what was imported before to what is in this file</param>
+        /// <param name="isCheck">Only tells what it would do</param>
+        [HttpPost("import")]
+        [RequestSizeLimit(TasksInAHatImportService.MAX_MEGABYTES * 1024L * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = TasksInAHatImportService.MAX_MEGABYTES * 1024L * 1024)]
+        public async Task<IActionResult> Import(IFormFile? file, bool isReplacing, bool isCheck, string? timeZone)
+        {
+            if (file == null)
+                return BadRequest();
+
+            try
+            {
+                await using var content = file.OpenReadStream();
+                var result = await _importService.Import(content, isReplacing, isCheck, TaskRepeat.FindTimeZone(timeZone));
+                // The lines of notes that became these tasks
+                foreach (var task in result.ReplacedTasks.Where(x => x.NoteIds.Count > 0))
+                    _ = await _linkedTasks.Update(task);
+                return PartialView("_ImportResult", new TaskImportViewModel(result, isCheck));
+            }
+            catch (TaskImportException exception)
+            {
+                return PartialView("_ImportResult", new TaskImportViewModel(null, isCheck, exception.Message));
+            }
+        }
+
         /// <param name="titles">One for each line</param>
         /// <param name="isInProject">Whether to go back to the page of the project</param>
         /// <param name="isDaily">For every day</param>
@@ -289,6 +322,13 @@ namespace ForeverNote.MVC.Controllers
                 ProjectService.SetReady(task, TaskRepeat.FindTimeZone(timeZone));
                 return System.Threading.Tasks.Task.CompletedTask;
             });
+        }
+
+        /// <param name="otherId">The daily task whose place it gets</param>
+        [HttpPost("tasks/movedaily")]
+        public async Task<IActionResult> MoveDaily(string id, string otherId)
+        {
+            return await _projectService.MoveDailyTask(id, otherId) ? Ok() : NotFound();
         }
 
         /// <summary>

@@ -33,7 +33,7 @@
                 <div class="list-group list-group-flush">
                     @foreach (var row in Model.OtherTasks)
                     {
-                        @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row)
+                        @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, new ViewDataDictionary(ViewData) { ["CanMove"] = true })
                     }
                 </div>
             </div>

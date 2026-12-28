@@ -29,6 +29,13 @@
     {
         <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-stop-waiting" title="It can be done now">Stop Waiting</button>
     }
+    @if (ViewData["CanMove"] is true)
+    {
+        <div class="btn-group btn-group-sm ml-2 align-self-start">
+            <button type="button" class="btn btn-default task-move" data-is-up="true" title="Move up" aria-label="Move @task.Title up"><i class="fas fa-arrow-up"></i></button>
+            <button type="button" class="btn btn-default task-move" title="Move down" aria-label="Move @task.Title down"><i class="fas fa-arrow-down"></i></button>
+        </div>
+    }
     @* A daily task has days instead *@
     @if (!TaskRepeat.IsDaily(task.Repeat))
     {

@@ -1,0 +1,47 @@
+@model TaskImportViewModel
+
+@{
+    string Count(int count, string name) => $"{count:N0} {name}{(count == 1 ? "" : "s")}";
+}
+
+@if (Model.Result is not { } result)
+{
+    <div class="alert alert-danger import-error" role="alert">@Model.Error</div>
+}
+else
+{
+    var added = result.ProjectsAdded + result.TasksAdded + result.HatsAdded + result.CompletionsAdded;
+    var isNothing = added + result.ReplacedTasks.Count == 0;
+    <div class="card">
+        <div class="card-body">
+            <h5>@(isNothing ? "There is nothing new in this file" : Model.IsCheck ? "This is what the import will do" : "Import finished")</h5>
+            <ul class="mb-3">
+                <li>@(Model.IsCheck ? "Add" : "Added"): @Count(result.ProjectsAdded, "project"), @Count(result.TasksAdded, "task")@(result.DoneTasksAdded > 0 ? $" ({result.DoneTasksAdded:N0} done)" : ""), @Count(result.HatsAdded, "hat")</li>
+                @if (result.CompletionsAdded > 0)
+                {
+                    <li>History: @Count(result.CompletionsAdded, "time") that a repeating or daily task was done</li>
+                }
+                @if (result.AddedToTrash > 0)
+                {
+                    <li>Of these, @result.AddedToTrash.ToString("N0") @(result.AddedToTrash == 1 ? "was" : "were") deleted, and @(Model.IsCheck ? "go" : "went") to the <a href="/trash">trash</a>. Emptying the trash deletes them for good.</li>
+                }
+                @if (result.AlreadyHere > 0)
+                {
+                    <li>Already here: @result.AlreadyHere.ToString("N0"). @(result.ReplacedTasks.Count > 0 ? $"The projects and tasks among them {(Model.IsCheck ? "will be" : "were")} replaced." : "They stay as they are.")</li>
+                }
+                @foreach (var remark in result.Remarks)
+                {
+                    <li class="import-remark">@remark</li>
+                }
+            </ul>
+            @if (!Model.IsCheck)
+            {
+                <a href="/projects">Go to your projects</a>
+            }
+            else if (!isNothing)
+            {
+                <button type="button" class="btn btn-success import-start">Import</button>
+            }
+        </div>
+    </div>
+}

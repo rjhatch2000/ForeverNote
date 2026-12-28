@@ -146,7 +146,31 @@ namespace ForeverNote.Services.Projects
         /// </summary>
         public async Task<IList<ProjectTask>> GetDailyTasks()
         {
-            return Sort(await ActiveTasks.Where(x => x.Repeat.StartsWith(TaskRepeat.DAILY)).ToListAsync()).ToList();
+            return Sort(await ActiveTasks.Where(x => x.Repeat.StartsWith(TaskRepeat.DAILY)).ToListAsync())
+                .OrderBy(x => x.DailyOrder == 0 ? int.MaxValue : x.DailyOrder)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Puts a daily task in the place of another one, which moves up or down for it
+        /// </summary>
+        /// <returns>False when one of them isn't in the list</returns>
+        public async Task<bool> MoveDailyTask(string id, string otherId)
+        {
+            var tasks = (await GetDailyTasks()).ToList();
+            var (from, to) = (tasks.FindIndex(x => x.Id == id), tasks.FindIndex(x => x.Id == otherId));
+            if (from < 0 || to < 0)
+                return false;
+
+            var task = tasks[from];
+            tasks.RemoveAt(from);
+            tasks.Insert(to, task);
+            for (var i = 0; i < tasks.Count; i++)
+            {
+                if (tasks[i].DailyOrder != i + 1)
+                    await _taskRepository.UpdateField(tasks[i].Id, x => x.DailyOrder, i + 1);
+            }
+            return true;
         }
 
         /// <summary>

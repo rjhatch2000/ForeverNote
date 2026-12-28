@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Import Tasks";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Projects");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Import Tasks</h2>
+        <h6><a href="/projects">Projects</a></h6>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <form id="import-form" class="card" asp-action="Import" method="post" enctype="multipart/form-data" autocomplete="off">
+            <input type="hidden" name="timeZone" />
+            <div class="card-body">
+                <p>
+                    Brings the projects, tasks, hats and history of Tasks in a Hat over. Make the file by running <code>scripts/Export-TasksInAHat.sql</code> on its database; the steps are at the top of that script.
+                    What was deleted there goes to the trash here.
+                </p>
+                <div class="form-group">
+                    <label for="import-file">Export file</label>
+                    <input type="file" id="import-file" name="file" class="form-control-file" accept=".csv,.txt,.json,.rpt" data-max-megabytes="@(ForeverNote.Services.Projects.TasksInAHatImportService.MAX_MEGABYTES - 1)" required />
+                </div>
+                <div class="custom-control custom-checkbox mb-3">
+                    <input type="checkbox" id="import-replacing" name="isReplacing" value="true" class="custom-control-input" />
+                    <label for="import-replacing" class="custom-control-label font-weight-normal">Replace what I imported before. The projects and tasks that are here already lose the changes that you made to them here. Otherwise they stay as they are.</label>
+                </div>
+                <button type="submit" class="btn btn-primary">Check the File</button>
+            </div>
+        </form>
+        <div id="import-result" aria-live="polite"></div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/task-import.js" asp-append-version="true"></script>
+}
