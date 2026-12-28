@@ -28,7 +28,7 @@ namespace ForeverNote.Services.Projects
         /// <summary>
         /// The order of priorities. Without one, it comes before the ones that were put off.
         /// </summary>
-        private static int Rank(TaskPriority priority)
+        public static int Rank(TaskPriority priority)
         {
             return priority == TaskPriority.None ? 9 : (int)priority * 2;
         }
@@ -133,6 +133,11 @@ namespace ForeverNote.Services.Projects
         public async Task<IList<ProjectTask>> GetTasks(string projectId = null)
         {
             return Sort(await Tasks.Where(x => projectId == null || x.ProjectId == projectId).ToListAsync()).ToList();
+        }
+
+        public async Task<IList<ProjectTask>> GetTasksById(IEnumerable<string> ids)
+        {
+            return await Tasks.Where(x => ids.Contains(x.Id)).ToListAsync();
         }
 
         /// <param name="lastDueOn">Only the ones that are due by then</param>

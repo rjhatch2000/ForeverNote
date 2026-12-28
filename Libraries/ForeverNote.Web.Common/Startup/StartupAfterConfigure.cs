@@ -96,6 +96,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<NoteAlertService>();
             _ = services.AddScoped<ProjectService>();
             _ = services.AddScoped<HatService>();
+            _ = services.AddScoped<TaskChangeService>();
             _ = services.AddScoped<TasksInAHatImportService>();
 
             // Notebooks

@@ -189,21 +189,18 @@ namespace ForeverNote.Services.Alerts
         /// </summary>
         public async Task SetShown(string id, DateTime rangOnUtc)
         {
-            _ = await Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc && x.ShownOnUtc == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ShownOnUtc, DateTime.UtcNow));
-            await CancelEmail(id, rangOnUtc);
+            // Together, so it can't be emailed in between
+            var now = DateTime.UtcNow;
+            _ = await Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc).ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.ShownOnUtc, x => x.ShownOnUtc ?? now)
+                .SetProperty(x => x.EmailTryOnUtc, x => x.Delivery == NoteAlertDelivery.BrowserOrEmail ? null : x.EmailTryOnUtc));
         }
 
         public async Task Dismiss(string id, DateTime rangOnUtc)
         {
-            _ = await Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsRinging, false));
-            await CancelEmail(id, rangOnUtc);
-        }
-
-        private Task CancelEmail(string id, DateTime rangOnUtc)
-        {
-            return Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc && x.Delivery == NoteAlertDelivery.BrowserOrEmail)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null));
+            _ = await Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc).ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.IsRinging, false)
+                .SetProperty(x => x.EmailTryOnUtc, x => x.Delivery == NoteAlertDelivery.BrowserOrEmail ? null : x.EmailTryOnUtc));
         }
 
         /// <summary>

@@ -1,0 +1,49 @@
+@* Rows of the table with tasks. task-grid.js puts them in the page, or takes the values over. *@
+@using ForeverNote.Core.Domain.Projects
+@using ForeverNote.Services.Projects
+@model TaskGridRowsViewModel
+
+<tbody data-message="@Model.Message" data-undo-id="@Model.UndoId" data-task-count="@Model.OpenTaskCount">
+    @foreach (var task in Model.Tasks)
+    {
+        var isDaily = TaskRepeat.IsDaily(task.Repeat);
+        var isDone = task.CompletedOnUtc != null;
+        var due = task.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+        <tr data-task-id="@task.Id" class="@(isDone ? "is-done" : "")">
+            <td class="text-center"><input type="checkbox" class="grid-select" autocomplete="off" aria-label="Select @task.Title" /></td>
+            <td class="text-center" data-field="Done"><input type="checkbox" autocomplete="off" checked="@isDone" aria-label="Done" /></td>
+            <td class="grid-title" data-field="Title"><input type="text" class="form-control form-control-sm" value="@task.Title" autocomplete="off" aria-label="Title" /></td>
+            <td class="grid-open"><a href="/projects/tasks/@task.Id" title="Open this task" aria-label="Open this task"><i class="fas fa-external-link-alt"></i></a></td>
+            <td data-field="Project">
+                <select class="custom-select custom-select-sm grid-project" autocomplete="off" aria-label="Project">
+                    <option value="">No project</option>
+                    @foreach (var project in Model.Projects)
+                    {
+                        <option value="@project.Id" selected="@(project.Id == task.ProjectId)">@project.Name</option>
+                    }
+                </select>
+            </td>
+            <td data-field="Priority">
+                <select class="custom-select custom-select-sm grid-priority" autocomplete="off" aria-label="Priority">
+                    @foreach (var choice in Enum.GetValues<TaskPriority>())
+                    {
+                        <option value="@choice" selected="@(choice == task.Priority)">@(choice == 0 ? "" : TaskText.Get(choice))</option>
+                    }
+                </select>
+            </td>
+            <td data-field="Effort">
+                <select class="custom-select custom-select-sm grid-effort" autocomplete="off" aria-label="Effort">
+                    @foreach (var choice in Enum.GetValues<TaskEffort>())
+                    {
+                        <option value="@choice" selected="@(choice == task.Effort)">@(choice == 0 ? "" : TaskText.Get(choice))</option>
+                    }
+                </select>
+            </td>
+            <td data-field="Due"><input type="date" class="form-control form-control-sm grid-due" value="@due" min="1900-01-01" max="2999-12-31" disabled="@isDaily" autocomplete="off" aria-label="Due date" /></td>
+            <td data-field="Repeat">@await Html.PartialAsync("_GridRepeat", task.Repeat ?? "")</td>
+            <td class="text-center" data-field="ToDo"><input type="checkbox" autocomplete="off" checked="@task.IsToDo" aria-label="To do" /></td>
+            <td class="text-center" data-field="Waiting"><input type="checkbox" autocomplete="off" checked="@task.IsWaitingOn" title="@task.WaitingFor" aria-label="Waiting" /></td>
+            <td class="text-center" data-field="Reward"><input type="checkbox" autocomplete="off" checked="@task.IsReward" aria-label="Reward" /></td>
+        </tr>
+    }
+</tbody>

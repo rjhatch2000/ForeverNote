@@ -1,0 +1,166 @@
+@using ForeverNote.Core.Domain.Projects
+@model TaskGridViewModel
+
+@{
+    ViewData["Title"] = "Task Grid";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+    var filter = Model.Filter;
+    var projects = Model.Rows.Projects;
+
+    string GetSortUrl(TaskGridSort sort) => Url.Action("Grid", new
+    {
+        filter.Text, filter.Project, filter.State, filter.Priority, filter.Effort, filter.Kind, Sort = sort, IsDescending = filter.Sort == sort && !filter.IsDescending
+    });
+}
+
+<link rel="stylesheet" href="~/css/task-grid.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Task Grid</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @await Html.PartialAsync("_TaskTabs", "Grid")
+        <form id="grid-filter" class="form-row" method="get" action="/tasks/grid" autocomplete="off">
+            <input type="hidden" name="sort" value="@filter.Sort" />
+            <input type="hidden" name="isDescending" value="@(filter.IsDescending ? "true" : "false")" />
+            <div class="col-12 col-md-3 mb-2"><input type="search" name="text" class="form-control" value="@filter.Text" placeholder="Words in the task" aria-label="Words in the task" /></div>
+            <div class="col-6 col-md-2 mb-2">
+                <select name="project" class="custom-select" aria-label="Project">
+                    <option value="">All projects</option>
+                    <option value="@TaskGridFilter.NO_PROJECT" selected="@(filter.Project == TaskGridFilter.NO_PROJECT)">No project</option>
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id" selected="@(project.Id == filter.Project)">@project.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md mb-2">
+                <select name="state" class="custom-select" aria-label="Open or done">
+                    <option value="Open">Open</option>
+                    <option value="Done" selected="@(filter.State == TaskGridState.Done)">Done</option>
+                    <option value="All" selected="@(filter.State == TaskGridState.All)">Open, done</option>
+                </select>
+            </div>
+            <div class="col-6 col-md mb-2">
+                <select name="priority" class="custom-select" aria-label="Priority">
+                    <option value="">All priorities</option>
+                    @foreach (var choice in Enum.GetValues<TaskPriority>())
+                    {
+                        <option value="@choice" selected="@(choice == filter.Priority)">@(choice == 0 ? "No priority" : TaskText.Get(choice))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md mb-2">
+                <select name="effort" class="custom-select" aria-label="Effort">
+                    <option value="">All efforts</option>
+                    @foreach (var choice in Enum.GetValues<TaskEffort>())
+                    {
+                        <option value="@choice" selected="@(choice == filter.Effort)">@(choice == 0 ? "No effort" : TaskText.Get(choice))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md mb-2">
+                <select name="kind" class="custom-select" aria-label="Kind">
+                    @foreach (var (kind, name) in new[] { (TaskGridKind.All, "All kinds"), (TaskGridKind.ToDo, "To do"), (TaskGridKind.Waiting, "Waiting"), (TaskGridKind.Reward, "Rewards"),
+                        (TaskGridKind.Repeating, "Repeating"), (TaskGridKind.Daily, "Daily"), (TaskGridKind.Dated, "With a due date") })
+                    {
+                        <option value="@kind" selected="@(kind == filter.Kind)">@name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-auto mb-2"><a href="/tasks/grid" class="btn btn-default">Clear</a></div>
+        </form>
+
+        <div id="grid-bar" class="card">
+            <div class="card-body py-2 d-flex flex-wrap align-items-center">
+                <span class="mr-3 my-1"><span id="grid-count">@Model.Ids.Count.ToString("N0") @(Model.Ids.Count == 1 ? "task" : "tasks")</span><span id="grid-selected" class="font-weight-bold"></span></span>
+                <button type="button" id="grid-select-all" class="btn btn-link btn-sm mr-3" hidden></button>
+                <form id="grid-change" autocomplete="off" hidden>
+                    <select id="grid-change-field" class="custom-select custom-select-sm mr-2 my-1" aria-label="What to change">
+                        <option value="">Change...</option>
+                        @foreach (var (field, name) in new[] { ("Project", "Project"), ("Priority", "Priority"), ("Effort", "Effort"), ("Due", "Due date"), ("Repeat", "Comes back"),
+                            ("ToDo", "To do"), ("Waiting", "Waiting"), ("Reward", "Reward"), ("Done", "Done") })
+                        {
+                            <option value="@field">@name</option>
+                        }
+                    </select>
+                    @* task-grid.js shows the one of the field that is chosen *@
+                    <span data-field="Project" class="grid-new-value" hidden>
+                        <select class="custom-select custom-select-sm" aria-label="New project">
+                            <option value="">No project</option>
+                            @foreach (var project in projects)
+                            {
+                                <option value="@project.Id">@project.Name</option>
+                            }
+                        </select>
+                    </span>
+                    <span data-field="Priority" class="grid-new-value" hidden>
+                        <select class="custom-select custom-select-sm" aria-label="New priority">
+                            @foreach (var choice in Enum.GetValues<TaskPriority>())
+                            {
+                                <option value="@choice">@TaskText.Get(choice)</option>
+                            }
+                        </select>
+                    </span>
+                    <span data-field="Effort" class="grid-new-value" hidden>
+                        <select class="custom-select custom-select-sm" aria-label="New effort">
+                            @foreach (var choice in Enum.GetValues<TaskEffort>())
+                            {
+                                <option value="@choice">@TaskText.Get(choice)</option>
+                            }
+                        </select>
+                    </span>
+                    <span data-field="Due" class="grid-new-value" hidden><input type="date" class="form-control form-control-sm" min="1900-01-01" max="2999-12-31" title="Empty for no due date" aria-label="New due date, or empty for none" /></span>
+                    <span data-field="Repeat" class="grid-new-value" hidden>@await Html.PartialAsync("_GridRepeat", "")</span>
+                    @foreach (var field in new[] { "ToDo", "Waiting", "Reward", "Done" })
+                    {
+                        <span data-field="@field" class="grid-new-value" hidden>
+                            <select class="custom-select custom-select-sm" aria-label="Yes or no">
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                            </select>
+                        </span>
+                    }
+                    <button type="submit" class="btn btn-primary btn-sm ml-2 my-1" hidden>Apply</button>
+                    <button type="button" id="grid-delete" class="btn btn-danger btn-sm ml-2 my-1">Delete</button>
+                </form>
+                <span class="ml-auto my-1"><span id="grid-message" role="status"></span> <button type="button" id="grid-undo" class="btn btn-default btn-sm ml-1" hidden>Undo</button></span>
+            </div>
+        </div>
+
+        @if (Model.Ids.Count == 0)
+        {
+            <p id="grid-empty" class="text-muted">No tasks were found.</p>
+        }
+        <div class="table-responsive">
+            <table id="task-grid" class="table table-sm table-hover mb-0 @(Model.Ids.Count == 0 ? "d-none" : "")" data-ids="@string.Join(",", Model.Ids)">
+                <thead>
+                    <tr>
+                        <th class="text-center"><input type="checkbox" id="grid-select-shown" autocomplete="off" aria-label="Select all" /></th>
+                        <th class="text-center"><i class="fas fa-check" title="Done"></i></th>
+                        @foreach (var (sort, name) in new[] { (TaskGridSort.Title, "Title"), (TaskGridSort.Project, "Project"), (TaskGridSort.Priority, "Priority"), (TaskGridSort.Effort, "Effort"), (TaskGridSort.Due, "Due") })
+                        {
+                            <th colspan="@(sort == TaskGridSort.Title ? 2 : 1)" aria-sort="@(filter.Sort != sort ? "none" : filter.IsDescending ? "descending" : "ascending")">
+                                <a href="@GetSortUrl(sort)">@name @if (filter.Sort == sort) {<i class="fas fa-caret-@(filter.IsDescending ? "down" : "up")"></i>}</a>
+                            </th>
+                        }
+                        <th>Comes back</th>
+                        <th class="text-center"><i class="fas fa-thumbtack" title="To do"></i></th>
+                        <th class="text-center"><i class="fas fa-hourglass-half" title="Waiting"></i></th>
+                        <th class="text-center"><i class="fas fa-gift" title="Reward"></i></th>
+                    </tr>
+                </thead>
+                @await Html.PartialAsync("_GridRows", Model.Rows)
+            </table>
+        </div>
+        <div id="grid-more" class="text-center text-muted py-3" @(Model.Ids.Count > Model.Rows.Tasks.Count ? "" : "hidden")>Loading more...</div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/task-grid.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,19 @@
+@using ForeverNote.Services.Projects
+@model string
+
+@{
+    var isDaily = TaskRepeat.IsDaily(Model);
+    var unit = TaskRepeat.GetUnit(Model);
+}
+
+<div class="d-flex">
+    <input type="number" class="form-control form-control-sm grid-count mr-1" value="@TaskRepeat.GetCount(Model)" min="1" max="99" required hidden="@(unit == "" || isDaily)" autocomplete="off" aria-label="Comes back after how many" />
+    <select class="custom-select custom-select-sm grid-unit" autocomplete="off" aria-label="Comes back">
+        <option value=""></option>
+        <option value="@TaskRepeat.DAILY" selected="@isDaily">@(isDaily ? TaskRepeat.Describe(Model) : "Every day")</option>
+        @foreach (var (value, name) in new[] { ("h", "hours"), ("d", "days"), ("w", "weeks"), ("m", "months"), ("y", "years") })
+        {
+            <option value="@value" selected="@(value == unit)">@name</option>
+        }
+    </select>
+</div>

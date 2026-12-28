@@ -20,18 +20,22 @@ namespace ForeverNote.MVC.Controllers
         private readonly NoteEditTracker _noteEditTracker;
         private readonly NoteTaskList _noteTaskList;
         private readonly ProjectService _projectService;
+        private readonly TaskChangeService _taskChangeService;
+        private readonly LinkedTasks _linkedTasks;
 
         public TasksController(
             INoteService noteService,
             NoteEditTracker noteEditTracker,
             NoteTaskList noteTaskList,
-            ProjectService projectService
+            ProjectService projectService, TaskChangeService taskChangeService, LinkedTasks linkedTasks
         )
         {
             _noteService = noteService;
             _noteEditTracker = noteEditTracker;
             _noteTaskList = noteTaskList;
             _projectService = projectService;
+            _taskChangeService = taskChangeService;
+            _linkedTasks = linkedTasks;
         }
 
         [HttpGet("")]
@@ -56,6 +60,77 @@ namespace ForeverNote.MVC.Controllers
         {
             return View(GetRows(await _projectService.GetWaitingTasks(), await _projectService.GetProjects()));
         }
+
+        private const int GRID_ROWS = 100;
+
+        /// <summary>
+        /// All tasks in a table, to change many of them
+        /// </summary>
+        [HttpGet("grid")]
+        public async Task<IActionResult> Grid(TaskGridFilter filter)
+        {
+            var projects = await _projectService.GetProjects();
+            var tasks = filter.Apply(await _projectService.GetTasks(), projects);
+            return View(new TaskGridViewModel(filter, tasks.Select(x => x.Id).ToList(), new TaskGridRowsViewModel(tasks.Take(GRID_ROWS).ToList(), projects)));
+        }
+
+        /// <summary>
+        /// More rows of the table
+        /// </summary>
+        /// <param name="ids">Separated by commas</param>
+        [HttpPost("grid/rows")]
+        public async Task<IActionResult> GridRows(string? ids)
+        {
+            return PartialView("_GridRows", await GetGridRows(Split(ids)));
+        }
+
+        /// <param name="ids">The tasks to change, separated by commas</param>
+        /// <param name="rowIds">The ones among them that the page shows, separated by commas</param>
+        /// <param name="value">See <see cref="TaskChangeService.Change"/></param>
+        [HttpPost("grid/change")]
+        public async Task<IActionResult> ChangeInGrid(string? ids, string? rowIds, TaskField field, string? value, string? timeZone)
+        {
+            var result = ModelState.IsValid ? await _taskChangeService.Change(Split(ids), field, value ?? "", TaskRepeat.FindTimeZone(timeZone)) : null;
+            if (result == null)
+                return BadRequest();
+
+            var message = field == TaskField.Deleted ? $"{Count(result.Tasks.Count)} moved to the trash." : $"{Count(result.Tasks.Count)} changed.";
+            if (result.SkippedCount > 0)
+                message += $" {Count(result.SkippedCount)} skipped: daily tasks have days instead of a due date.";
+            return await ShowChange(result, rowIds, message);
+        }
+
+        [HttpPost("grid/undo")]
+        public async Task<IActionResult> UndoInGrid(string? undoId, string? rowIds)
+        {
+            var result = await _taskChangeService.Undo(undoId ?? "");
+            return result == null ? NotFound() : await ShowChange(result, rowIds, $"{Count(result.Tasks.Count)} changed back.");
+        }
+
+        private async Task<IActionResult> ShowChange(TaskChangeResult result, string? rowIds, string message)
+        {
+            // The lines of notes that became these tasks
+            foreach (var task in result.Tasks.Where(x => x.NoteIds.Count > 0 && !x.IsDeleted))
+                _ = await _linkedTasks.Update(task);
+
+            return PartialView("_GridRows", await GetGridRows(Split(rowIds)) with
+            {
+                Message = message,
+                UndoId = result.UndoId,
+                OpenTaskCount = await _noteService.GetOpenTaskCountAsync(),
+            });
+        }
+
+        private async Task<TaskGridRowsViewModel> GetGridRows(string[] ids)
+        {
+            var tasks = (await _projectService.GetTasksById(ids)).ToDictionary(x => x.Id);
+            return new TaskGridRowsViewModel(ids.Distinct().Where(tasks.ContainsKey).Select(x => tasks[x]).ToList(), await _projectService.GetProjects());
+        }
+
+        // As one value, because a form can't have thousands of them
+        private static string[] Split(string? ids) => (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        private static string Count(int count) => count == 1 ? "1 task" : $"{count:N0} tasks";
 
         private static IList<TaskRowViewModel> GetRows(IList<ProjectTask> tasks, IList<Project> projects)
         {
