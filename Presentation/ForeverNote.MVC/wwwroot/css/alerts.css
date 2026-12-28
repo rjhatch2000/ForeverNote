@@ -1,0 +1,3 @@
+/* The alerts that went off, in front of every page */
+#alerts { position: fixed; top: 4rem; right: 1rem; z-index: 1060; width: 22rem; max-width: calc(100vw - 2rem); max-height: calc(100vh - 5rem); overflow-y: auto; }
+#alerts .card { border-left: 4px solid #ffc107; }

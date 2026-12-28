@@ -1,0 +1,44 @@
+@using ForeverNote.Core.Domain.Notes
+@using ForeverNote.Services.Alerts
+@model NoteAlert
+
+@{
+    var time = Model.NextOnUtc ?? Model.RangOnUtc ?? Model.StartOnUtc;
+    var howText = Model.Delivery switch
+    {
+        NoteAlertDelivery.Both => "Browser and email",
+        NoteAlertDelivery.Browser => "Browser",
+        NoteAlertDelivery.Email => "Email",
+        _ => "Browser, or else email",
+    };
+}
+
+<div class="note-alert flex-fill text-break" data-alert-id="@Model.Id" data-note-id="@Model.NoteId" data-time="@time.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)"
+     data-message="@Model.Message" data-repeat="@Model.Repeat" data-delivery="@((int)Model.Delivery)">
+    <div class="d-flex align-items-start">
+        <div class="flex-fill">
+            @if (Model.NextOnUtc == null)
+            {
+                <span class="text-muted">Went off</span>
+            }
+            <strong class="@(Model.NextOnUtc == null ? "text-muted" : "")">@await Html.PartialAsync("_Time", time)</strong>
+            @if (!string.IsNullOrEmpty(Model.Message))
+            {
+                <div>@Model.Message</div>
+            }
+            <div class="small text-muted">
+                @(NoteAlertTime.Describe(Model.Repeat) is { } repeat ? repeat + ". " : "")@howText.
+                @if (Model.EmailedOnUtc != null)
+                {
+                    <text>Emailed @await Html.PartialAsync("_Time", Model.EmailedOnUtc.Value).</text>
+                }
+            </div>
+            @if (Model.EmailError != null)
+            {
+                <div class="small text-danger">The email @(Model.EmailTryOnUtc != null ? "wasn't sent yet" : "wasn't sent"). @Model.EmailError</div>
+            }
+        </div>
+        <button type="button" class="alert-edit btn btn-default btn-xs ml-2" title="Change alert" aria-label="Change alert"><i class="fas fa-pen fa-fw"></i></button>
+        <button type="button" class="alert-remove btn btn-danger btn-xs ml-2" title="Remove alert" aria-label="Remove alert"><i class="fas fa-times fa-fw"></i></button>
+    </div>
+</div>

@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="~/lib/admin-lte-3.2.0/css/adminlte.min.css">
     <link rel="stylesheet" href="~/css/menu.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/phone.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/alerts.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/dark.css" asp-append-version="true">
 </head>
 <body data-app-name="@NoteAppSettings.AppName" class="hold-transition sidebar-mini layout-fixed @(Context.Request.Cookies["theme"] == "dark" ? "dark-mode" : "")">
@@ -41,6 +42,7 @@
     <!-- AdminLTE App -->
     <script src="~/lib/admin-lte-3.2.0/js/adminlte.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/alerts.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

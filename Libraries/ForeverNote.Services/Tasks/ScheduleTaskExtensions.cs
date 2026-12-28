@@ -1,5 +1,6 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Infrastructure.Configuration;
+using ForeverNote.Services.Alerts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -26,6 +27,17 @@ namespace ForeverNote.Services.Tasks
                     ? new DisabledService()
                     : ActivatorUtilities.CreateInstance<BackgroundServiceTask>(provider, registration));
             return services;
+        }
+
+        /// <summary>
+        /// Lets the alerts of the notes go off, also when no page is open
+        /// </summary>
+        public static IServiceCollection AddAlerts(this IServiceCollection services)
+        {
+            return services.AddSingleton<IHostedService>(provider =>
+                provider.GetRequiredService<AppConfig>().DisableHostedService || !DataSettingsManager.DatabaseIsInstalled()
+                    ? new DisabledService()
+                    : ActivatorUtilities.CreateInstance<AlertBackgroundService>(provider));
         }
 
         private sealed class DisabledService : IHostedService

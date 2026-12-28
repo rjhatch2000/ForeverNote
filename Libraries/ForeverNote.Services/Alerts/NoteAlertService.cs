@@ -1,0 +1,236 @@
+using ForeverNote.Core.Data.Postgres;
+using ForeverNote.Core.Domain.Notes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ForeverNote.Services.Alerts
+{
+    /// <summary>
+    /// The alerts of the notes. An alert goes off when its time has come, and someone asks: a page that is open in a browser
+    /// (alerts.js), or AlertService in the background. The browser says so when it showed the alert; if none does, it is emailed.
+    /// Alerts of notes in the trash wait until the note is restored.
+    /// </summary>
+    public class NoteAlertService
+    {
+        public const int MAX_MESSAGE_LENGTH = 500;
+        private static readonly TimeSpan _maxEmailDelay = TimeSpan.FromDays(1);
+
+        private readonly ForeverNoteDbContext _context;
+        private readonly EmailSender _emailSender;
+        /// <summary>How long a browser has to show it. A page in the background may only look once a minute.</summary>
+        private readonly TimeSpan _browserTime;
+
+        public NoteAlertService(ForeverNoteDbContext context, EmailSender emailSender, IConfiguration configuration)
+        {
+            _context = context;
+            _emailSender = emailSender;
+            _browserTime = TimeSpan.FromSeconds(configuration.GetValue("Alerts:EmailAfterSeconds", 120));
+        }
+
+        private DbSet<NoteAlert> Alerts => _context.Set<NoteAlert>();
+
+        private IQueryable<NoteAlert> ActiveAlerts => Alerts.AsNoTracking()
+            .Where(x => _context.Set<Note>().Any(note => note.Id == x.NoteId && !note.IsDeleted));
+
+        /// <summary>
+        /// The alerts of a note: the ones that still go off first
+        /// </summary>
+        public async Task<IList<NoteAlert>> GetAlerts(string noteId)
+        {
+            return Sort(await Alerts.AsNoTracking().Where(x => x.NoteId == noteId).ToListAsync());
+        }
+
+        /// <summary>
+        /// The alerts of all notes that aren't in the trash, with the titles of the notes
+        /// </summary>
+        public async Task<IList<(NoteAlert Alert, string Title)>> GetAllAlerts()
+        {
+            var alerts = Sort(await ActiveAlerts.ToListAsync());
+            var titles = await GetTitles(alerts);
+            return alerts.Select(x => (x, titles.GetValueOrDefault(x.NoteId))).ToList();
+        }
+
+        private static List<NoteAlert> Sort(List<NoteAlert> alerts)
+        {
+            return alerts.OrderBy(x => x.NextOnUtc ?? DateTime.MaxValue).ThenByDescending(x => x.RangOnUtc).ThenBy(x => x.Id).ToList();
+        }
+
+        private async Task<Dictionary<string, string>> GetTitles(IEnumerable<NoteAlert> alerts)
+        {
+            var ids = alerts.Select(x => x.NoteId).Distinct().ToList();
+            return await _context.Set<Note>().Where(x => ids.Contains(x.Id)).Select(x => new { x.Id, x.Title }).ToDictionaryAsync(x => x.Id, x => x.Title);
+        }
+
+        public async Task<NoteAlert> GetAlert(string id) => await Alerts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+
+        /// <summary>
+        /// Adds an alert, or changes one
+        /// </summary>
+        /// <param name="alert">With its id, note, message, delivery and repeat</param>
+        /// <param name="time">On the clock of the time zone</param>
+        /// <returns>What is wrong, or null when it is saved</returns>
+        public async Task<string> Save(NoteAlert alert, DateTime time, string timeZoneId)
+        {
+            if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId ?? "", out var timeZone))
+                return "The time zone of your browser isn't known.";
+            if (time.Year is < 2000 or > 2999)
+                return "Enter a date and a time.";
+            if (!string.IsNullOrEmpty(alert.Repeat) && !NoteAlertTime.IsRepeat(alert.Repeat))
+                return "Choose one of the ways to repeat.";
+            if (!Enum.IsDefined(alert.Delivery))
+                return "Choose how to tell you.";
+
+            alert.Repeat = string.IsNullOrEmpty(alert.Repeat) ? null : alert.Repeat;
+            // Postgres text can't contain \0
+            alert.Message = alert.Message?.Replace("\0", "").Trim();
+            if (alert.Message?.Length > MAX_MESSAGE_LENGTH)
+                alert.Message = alert.Message[..MAX_MESSAGE_LENGTH];
+
+            var utc = NoteAlertTime.ToUtc(time, timeZone);
+            var old = await GetAlert(alert.Id);
+            if (old != null && old.NextOnUtc == utc && old.Repeat == alert.Repeat)
+            {
+                // Only the rest was changed, so keep counting from the first time
+                _ = await Alerts.Where(x => x.Id == old.Id).ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.Message, alert.Message)
+                    .SetProperty(x => x.Delivery, alert.Delivery)
+                    .SetProperty(x => x.UpdatedOnUtc, DateTime.UtcNow));
+                return null;
+            }
+
+            if (utc <= DateTime.UtcNow)
+                return "This time has already passed.";
+            alert.StartOnUtc = utc;
+            alert.NextOnUtc = utc;
+            alert.TimeZoneId = timeZoneId;
+            alert.CreatedOnUtc = old?.CreatedOnUtc ?? DateTime.UtcNow;
+            alert.UpdatedOnUtc = DateTime.UtcNow;
+            // It starts over: nothing is left of when it last went off
+            _ = _context.Update(alert).State = old == null ? EntityState.Added : EntityState.Modified;
+            try
+            {
+                _ = await _context.SaveChangesAsync();
+            }
+            finally
+            {
+                _context.ChangeTracker.Clear();
+            }
+            return null;
+        }
+
+        public Task Remove(string id) => Alerts.Where(x => x.Id == id).ExecuteDeleteAsync();
+
+        /// <summary>
+        /// Lets the alerts go off of which the time has come
+        /// </summary>
+        public async Task RingDue()
+        {
+            var now = DateTime.UtcNow;
+            foreach (var alert in await ActiveAlerts.Where(x => x.NextOnUtc <= now).ToListAsync())
+            {
+                // When the app was off for a while, a browser still gets its time
+                DateTime? emailOn = alert.Delivery switch
+                {
+                    NoteAlertDelivery.BrowserOrEmail => now + _browserTime,
+                    NoteAlertDelivery.Browser => null,
+                    _ => now,
+                };
+                // Missed ones go off once
+                var next = NoteAlertTime.GetNext(alert.StartOnUtc, alert.TimeZoneId, alert.Repeat, now);
+                // Only one of the pages and the background service gets past the condition
+                _ = await Alerts.Where(x => x.Id == alert.Id && x.NextOnUtc == alert.NextOnUtc).ExecuteUpdateAsync(s => s
+                    .SetProperty(x => x.RangOnUtc, alert.NextOnUtc)
+                    .SetProperty(x => x.NextOnUtc, next)
+                    .SetProperty(x => x.IsRinging, alert.Delivery != NoteAlertDelivery.Email)
+                    .SetProperty(x => x.ShownOnUtc, (DateTime?)null)
+                    .SetProperty(x => x.EmailTryOnUtc, emailOn)
+                    .SetProperty(x => x.EmailTries, 0)
+                    .SetProperty(x => x.EmailedOnUtc, (DateTime?)null)
+                    .SetProperty(x => x.EmailError, (string)null));
+            }
+        }
+
+        /// <summary>
+        /// The alerts that went off and weren't dismissed, with the titles of their notes
+        /// </summary>
+        public async Task<IList<(NoteAlert Alert, string Title)>> GetRinging()
+        {
+            var alerts = await ActiveAlerts.Where(x => x.IsRinging).OrderBy(x => x.RangOnUtc).ToListAsync();
+            var titles = await GetTitles(alerts);
+            return alerts.Select(x => (x, titles.GetValueOrDefault(x.NoteId))).ToList();
+        }
+
+        public Task<DateTime?> GetNextTimeUtc() => ActiveAlerts.MinAsync(x => x.NextOnUtc);
+
+        /// <summary>
+        /// A browser showed the alert, so it isn't emailed anymore, unless that was asked too
+        /// </summary>
+        public async Task SetShown(string id, DateTime rangOnUtc)
+        {
+            _ = await Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc && x.ShownOnUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ShownOnUtc, DateTime.UtcNow));
+            await CancelEmail(id, rangOnUtc);
+        }
+
+        public async Task Dismiss(string id, DateTime rangOnUtc)
+        {
+            _ = await Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsRinging, false));
+            await CancelEmail(id, rangOnUtc);
+        }
+
+        private Task CancelEmail(string id, DateTime rangOnUtc)
+        {
+            return Alerts.Where(x => x.Id == id && x.RangOnUtc == rangOnUtc && x.Delivery == NoteAlertDelivery.BrowserOrEmail)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null));
+        }
+
+        /// <summary>
+        /// Sends the emails that are due. Tries again for a day when the mail server has a problem.
+        /// </summary>
+        public async Task SendEmails(CancellationToken cancellationToken = default)
+        {
+            var now = DateTime.UtcNow;
+            var alerts = await ActiveAlerts.Where(x => x.EmailTryOnUtc <= now).OrderBy(x => x.EmailTryOnUtc).ToListAsync(cancellationToken);
+            var titles = await GetTitles(alerts);
+            foreach (var alert in alerts)
+            {
+                var tries = alert.EmailTries + 1;
+                var retryOn = DateTime.UtcNow.AddMinutes(tries switch { 1 => 1, 2 => 5, 3 => 15, _ => 60 });
+                // Before sending, so it isn't sent every few seconds when something goes wrong after it
+                var isTaken = await Alerts.Where(x => x.Id == alert.Id && x.EmailTryOnUtc == alert.EmailTryOnUtc)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, retryOn).SetProperty(x => x.EmailTries, tries), cancellationToken) > 0;
+                if (!isTaken)
+                    continue;
+
+                var error = await _emailSender.Send(GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert), cancellationToken);
+
+                var isOver = error == null || !_emailSender.IsSetUp || DateTime.UtcNow - alert.EmailTryOnUtc > _maxEmailDelay || tries >= 26;
+                var row = Alerts.Where(x => x.Id == alert.Id && x.RangOnUtc == alert.RangOnUtc);
+                if (error == null)
+                    _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailedOnUtc, DateTime.UtcNow).SetProperty(x => x.EmailError, (string)null));
+                else
+                    // Then the pages show it, also when it was only for email
+                    _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailError, error).SetProperty(x => x.IsRinging, x => x.IsRinging || tries == 1));
+                if (isOver)
+                    _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null));
+            }
+        }
+
+        private static string GetSubject(string title) => "Alert: " + (string.IsNullOrWhiteSpace(title) ? "a note without a title" : title);
+
+        // Not the text of the note: that stays in the app
+        private static string GetText(NoteAlert alert)
+        {
+            var timeZone = TimeZoneInfo.TryFindSystemTimeZoneById(alert.TimeZoneId ?? "", out var found) ? found : TimeZoneInfo.Utc;
+            var time = TimeZoneInfo.ConvertTimeFromUtc(alert.RangOnUtc.Value, timeZone).ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.InvariantCulture);
+            return (string.IsNullOrEmpty(alert.Message) ? "" : alert.Message + "\n\n") + time
+                + (NoteAlertTime.Describe(alert.Repeat) is { } repeat ? $" ({repeat.ToLowerInvariant()})" : "") + "\n";
+        }
+    }
+}

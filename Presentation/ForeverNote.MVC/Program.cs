@@ -73,6 +73,7 @@ builder.Services.AddScoped<ScratchpadSetting>();
 builder.Services.AddScheduleTask<BackupDatabaseScheduleTask>("Back up the database", timeInterval: 24 * 60);
 //does nothing without a second folder, or when it has all backups
 builder.Services.AddScheduleTask<CopyBackupsScheduleTask>("Copy backups to the second folder", timeInterval: 60);
+builder.Services.AddAlerts();
 // end MVC Project services
 
 //load application settings

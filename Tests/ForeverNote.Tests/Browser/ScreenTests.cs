@@ -20,12 +20,13 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         var noteId = await app.AddHtmlNote(NewName(new string('t', 60)), $"<p>{new string('x', 200)}</p><ul class=\"checklist\"><li data-due=\"2031-02-03\">{new string('y', 80)}</li></ul>", notebookId);
         _ = await app.AddRecording(noteId, new string('r', 100));
         _ = await app.AddFile(noteId, new string('f', 100) + ".mp4", [1]);
+        _ = await app.AddAlert(noteId, new(2090, 1, 1), new string('a', 100), "2w");
         await using var page = await browser.Open(app, "/", device.In(orientation));
 
         foreach (var url in new[]
         {
             "/", "/notes", $"/notes/note/{noteId}", "/recent", "/search?q=xxx", "/notebooks", $"/notebooks/notebook/{notebookId}", $"/notebooks/notebook/{notebookId}/{noteId}",
-            "/pinned", "/tags", "/tasks", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
+            "/pinned", "/tags", "/tasks", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
         })
         {
             var response = await page.Page.GotoAsync(url);
@@ -182,6 +183,25 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         await page.AssertInScreen(page.Locate(".note-file audio"));
         await page.AssertInScreen(page.Locate(".file-remove"));
         await page.AssertInScreen(page.Locate(".file-add"));
+        await page.AssertFits();
+    }
+
+    [Theory]
+    [InlineData(Orientation.Portrait)]
+    [InlineData(Orientation.Landscape)]
+    public async Task Add_an_alert(Orientation orientation)
+    {
+        var id = await app.AddNote(NewName());
+        await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
+
+        await page.Press(page.Locate(".alert-add"));
+        await page.Locate("#alert-time").FillAsync("2090-02-03T09:00");
+        await page.AssertInScreen(page.Locate("#alert-delivery"));
+        await page.AssertInScreen(page.Locate("#alert-form [type=submit]"));
+        await page.Press(page.Locate("#alert-form [type=submit]"));
+
+        await page.AssertInScreen(page.Locate(".note-alert .alert-edit"));
+        await page.AssertInScreen(page.Locate(".note-alert .alert-remove"));
         await page.AssertFits();
     }
 

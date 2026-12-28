@@ -76,6 +76,19 @@ public static class AppExtensions
         return (await app.Database.Get<string>("select id from note_files where note_id = $1 order by created_on_utc desc limit 1", noteId))!;
     }
 
+    /// <param name="time">On the clock of UTC, unless there is a time zone</param>
+    /// <param name="delivery">See NoteAlertDelivery</param>
+    /// <returns>The id of the alert</returns>
+    public static async Task<string> AddAlert(this App app, string noteId, DateTime time, string message = "", string repeat = "", int delivery = 0, string timeZone = "UTC")
+    {
+        using var response = await app.Client.Post("/alerts/save", new()
+        {
+            ["noteId"] = noteId, ["time"] = time.ToString("yyyy-MM-ddTHH:mm:ss"), ["timeZone"] = timeZone, ["message"] = message, ["repeat"] = repeat, ["delivery"] = $"{delivery}",
+        });
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await app.Database.Get<string>("select id from note_alerts where note_id = $1 order by created_on_utc desc limit 1", noteId))!;
+    }
+
     /// <summary>The folder that the files of the notes are in, if the settings don't say something else</summary>
     public static string GetFilesFolder(this App app) => Path.Combine(app.Folder, "App_Data", "Files");
 

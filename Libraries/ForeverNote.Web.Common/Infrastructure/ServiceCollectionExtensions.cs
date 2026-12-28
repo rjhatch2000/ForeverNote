@@ -244,6 +244,13 @@ namespace ForeverNote.Web.Common.Infrastructure
                     : CookieSecurePolicy.SameAsRequest;
 
                 options.Events.OnValidatePrincipal = UserSessionValidator.Validate;
+                //every open page asks for alerts all the time, that shouldn't keep someone signed in forever
+                options.Events.OnCheckSlidingExpiration = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/alerts/poll"))
+                        context.ShouldRenew = false;
+                    return Task.CompletedTask;
+                };
                 //a login page is no use to API callers
                 options.Events.OnRedirectToLogin = context =>
                 {

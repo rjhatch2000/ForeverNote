@@ -112,6 +112,7 @@ public class App : IAsyncLifetime
         start.Environment["Admin__Password"] = PASSWORD;
         start.Environment["Application__DisableHostedService"] = RunsTasks ? "false" : "true";
         start.Environment["Backup__Container"] = BackupContainer;
+        start.Environment["Alerts__EmailAfterSeconds"] = "4";
 
         _process = new Process { StartInfo = start, EnableRaisingEvents = true };
         _process.OutputDataReceived += (_, e) => Read(e.Data);
@@ -211,6 +212,14 @@ public sealed class OwnApp : App;
 /// An app that only the tests of one class use, with the scheduler
 /// </summary>
 public sealed class OwnAppWithTasks : App
+{
+    protected override bool RunsTasks => true;
+}
+
+/// <summary>
+/// An app that lets alerts go off without a page, and emails them
+/// </summary>
+public sealed class OwnAppWithAlerts : App
 {
     protected override bool RunsTasks => true;
 }

@@ -1,0 +1,9 @@
+@using ForeverNote.Core.Domain.Notes
+@using ForeverNote.Services.Alerts
+@model Note
+@inject NoteAlertService NoteAlertService
+
+@foreach (var alert in await NoteAlertService.GetAlerts(Model.Id))
+{
+    <div class="mb-2">@await Html.PartialAsync("_NoteAlert", alert)</div>
+}

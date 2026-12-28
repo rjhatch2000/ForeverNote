@@ -50,6 +50,20 @@ it is back. To restore from it:
 .\scripts\Restore-Database.ps1 <file name> -Folder "E:\ForeverNote Backups"
 ```
 
+## Alerts
+
+A note can have any number of alerts, once or repeating. When one goes off, every page of the app that is open shows it, and the
+browser shows a notification if you allowed that. If no page says within two minutes that it showed the alert, the app emails it.
+For each alert you can also choose both, only the browser, or only email.
+
+- The app has to be running. If it wasn't, the alert goes off when it starts.
+- A browser without an open page of the app counts as not open. So does a page that the browser has put to sleep.
+- Email needs an account to send with, on the Settings page. With Gmail that is an app password; with Proton Mail it is Proton Mail
+  Bridge on this computer. The password is encrypted with the keys in `App_Data/DataProtectionKeys`. Those aren't in the
+  backups, so enter it again after moving to another computer.
+- An email has the title of the note and the message of the alert, never the text of the note.
+- Alerts of a note in the trash wait until it is restored. They are in the backups, but not in the export.
+
 ## Images, recordings and files
 
 They are in the folder `Presentation/ForeverNote.MVC/App_Data/Files`, not in the database. The Settings page can change that to

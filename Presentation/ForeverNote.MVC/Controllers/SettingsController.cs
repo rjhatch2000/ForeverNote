@@ -1,6 +1,7 @@
 using ForeverNote.Core.Domain.Common;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
+using ForeverNote.Services.Alerts;
 using ForeverNote.Services.Configuration;
 using ForeverNote.Services.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -17,28 +18,32 @@ namespace ForeverNote.MVC.Controllers
         private readonly ISettingService _settingService;
         private readonly ContentStore _contentStore;
         private readonly BackupFolders _backupFolders;
+        private readonly EmailSender _emailSender;
 
-        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders)
+        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender)
         {
             _noteAppSettings = noteAppSettings;
             _notebookWrapper = notebookWrapper;
             _settingService = settingService;
             _contentStore = contentStore;
             _backupFolders = backupFolders;
+            _emailSender = emailSender;
         }
 
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
             await SetStorage();
-            return View(new SettingsViewModel
-            {
-                AppName = _noteAppSettings.AppName,
-                ShowNotesOfNotebooksInside = _noteAppSettings.ShowNotesOfNotebooksInside,
-                MaxImageMegabytes = _noteAppSettings.MaxImageMegabytes,
-                ImageHeight = _noteAppSettings.ImageHeight,
-            });
+            return View(GetModel());
         }
+
+        private SettingsViewModel GetModel() => new()
+        {
+            AppName = _noteAppSettings.AppName,
+            ShowNotesOfNotebooksInside = _noteAppSettings.ShowNotesOfNotebooksInside,
+            MaxImageMegabytes = _noteAppSettings.MaxImageMegabytes,
+            ImageHeight = _noteAppSettings.ImageHeight,
+        };
 
         [HttpPost("")]
         public async Task<IActionResult> Index(SettingsViewModel model)
@@ -68,8 +73,37 @@ namespace ForeverNote.MVC.Controllers
 
         private async Task SetStorage()
         {
+            ViewData["Email"] = _emailSender.Settings;
             ViewData["Storage"] = await _contentStore.GetStatus();
             ViewData["HasSecondFolder"] = _backupFolders.SecondFolder != null;
+        }
+
+        /// <summary>
+        /// Changes the account that emails are sent with
+        /// </summary>
+        [HttpPost("email")]
+        public async Task<IActionResult> SaveEmail(EmailSettings settings, string password)
+        {
+            var error = await _emailSender.Save(settings, password);
+            if (error != null)
+            {
+                await SetStorage();
+                settings.ProtectedPassword = null;
+                ViewData["Email"] = settings;
+                ViewData["EmailError"] = "Not saved. " + error;
+                ModelState.Clear();
+                return View(nameof(Index), GetModel());
+            }
+            TempData["EmailMessage"] = "Saved.";
+            return RedirectToAction(nameof(Index), null, "email");
+        }
+
+        [HttpPost("email/test")]
+        public async Task<IActionResult> TestEmail()
+        {
+            var error = await _emailSender.Send("Test of " + _noteAppSettings.AppName, "Your alerts can be emailed to you.\n");
+            TempData[error == null ? "EmailMessage" : "EmailError"] = error ?? "The email was sent. Look if it arrived.";
+            return RedirectToAction(nameof(Index), null, "email");
         }
 
         /// <summary>

@@ -1,0 +1,51 @@
+@using ForeverNote.Core.Domain.Notes
+@model IList<(NoteAlert Alert, string Title)>
+
+@{
+    ViewData["Title"] = "Alerts";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Alerts");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Alerts</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-8">
+                @if (Model.Count == 0)
+                {
+                    <p class="text-muted">There are no alerts yet. Open a note and choose Add Alert.</p>
+                }
+                @foreach (var group in Model.GroupBy(x => x.Alert.NextOnUtc != null))
+                {
+                    <h5>@(group.Key ? "Coming up" : "Went off")</h5>
+                    <div class="card">
+                        <ul class="list-group list-group-flush">
+                            @foreach (var (alert, title) in group)
+                            {
+                                <li class="list-group-item">
+                                    <a href="/notes/note/@alert.NoteId" class="text-break">@(string.IsNullOrWhiteSpace(title) ? "(no title)" : title)</a>
+                                    @await Html.PartialAsync("_NoteAlert", alert)
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+                <p class="small text-muted">
+                    Alerts show up in the browser while a page of this app is open, also in a tab in the background.
+                    The app has to be running, also for the emails. <a href="/settings#email">Email settings</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@await Html.PartialAsync("_AlertModal")
+
+@section Scripts {
+    <script src="~/js/note-alerts.js" asp-append-version="true"></script>
+}

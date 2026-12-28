@@ -70,6 +70,8 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<Notebook>().HasIndex(x => new { x.ParentNotebookId, x.DisplayOrder });
             _ = modelBuilder.Entity<NoteRecording>().HasIndex(x => x.NoteId);
             _ = modelBuilder.Entity<NoteFile>().HasIndex(x => x.NoteId);
+            _ = modelBuilder.Entity<NoteAlert>().HasIndex(x => x.NoteId);
+            _ = modelBuilder.Entity<NoteAlert>().HasIndex(x => x.NextOnUtc);
             _ = modelBuilder.Entity<NoteTag>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<User>().HasIndex(x => x.Email);
             _ = modelBuilder.Entity<User>().HasIndex(x => x.UserGuid);

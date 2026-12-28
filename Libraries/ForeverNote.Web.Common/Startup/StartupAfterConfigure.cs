@@ -1,4 +1,5 @@
 ﻿using ForeverNote.Core.Caching;
+using ForeverNote.Services.Alerts;
 using ForeverNote.Core.Configuration;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Catalog;
@@ -88,6 +89,10 @@ namespace ForeverNote.Web.Common.Startup
             // Messages
             ////services.AddScoped<IEmailSender, EmailSender>();
             ////services.AddScoped<IMessageTokenProvider, MessageTokenProvider>();
+
+            // Alerts
+            _ = services.AddScoped<EmailSender>();
+            _ = services.AddScoped<NoteAlertService>();
 
             // Notebooks
             _ = services.AddScoped<INotebookService, NotebookService>();

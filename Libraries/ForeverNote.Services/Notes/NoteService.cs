@@ -77,6 +77,7 @@ namespace ForeverNote.Services.Notes
         private readonly IRepository<NoteRecording> _recordingRepository;
         private readonly IRepository<NoteFile> _fileRepository;
         private readonly ContentStore _contentStore;
+        private readonly IRepository<NoteAlert> _alertRepository;
 
         ////private readonly IRepository<NoteTag> _noteTagRepository;
         ////private readonly IRepository<User> _userRepository;
@@ -100,7 +101,8 @@ namespace ForeverNote.Services.Notes
             IRepository<Picture> pictureRepository,
             IRepository<NoteRecording> recordingRepository,
             IRepository<NoteFile> fileRepository,
-            ContentStore contentStore
+            ContentStore contentStore,
+            IRepository<NoteAlert> alertRepository
             ////IRepository<User> userRepository,
             ////IRepository<UserTagNote> userTagNoteRepository,
             ////IRepository<NoteTag> noteTagRepository,
@@ -116,6 +118,7 @@ namespace ForeverNote.Services.Notes
             _recordingRepository = recordingRepository;
             _fileRepository = fileRepository;
             _contentStore = contentStore;
+            _alertRepository = alertRepository;
             ////_userRepository = userRepository;
             ////_userTagNoteRepository = userTagNoteRepository;
             ////_noteTagRepository = noteTagRepository;
@@ -168,7 +171,7 @@ namespace ForeverNote.Services.Notes
             //deleted note
             _ = await _noteRepository.DeleteAsync(note);
 
-            //and its images, recordings and files
+            //and its images, recordings, files and alerts
             if (pictureIds?.Count > 0)
                 await _pictureRepository.DeleteManyAsync(x => pictureIds.Contains(x.Id));
             var contentIds = pictureIds ?? new();
@@ -177,6 +180,7 @@ namespace ForeverNote.Services.Notes
             await _recordingRepository.DeleteManyAsync(x => x.NoteId == note.Id);
             await _fileRepository.DeleteManyAsync(x => x.NoteId == note.Id);
             _contentStore.Delete(contentIds);
+            await _alertRepository.DeleteManyAsync(x => x.NoteId == note.Id);
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);

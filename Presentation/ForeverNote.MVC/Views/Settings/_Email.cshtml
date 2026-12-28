@@ -1,0 +1,73 @@
+@using ForeverNote.Core.Domain.Common
+@model EmailSettings
+
+@{
+    var error = (string)(ViewData["EmailError"] ?? TempData["EmailError"]);
+    var names = new Dictionary<EmailSecurity, string>
+    {
+        [EmailSecurity.StartTls] = "STARTTLS (mostly port 587)",
+        [EmailSecurity.Ssl] = "SSL/TLS (mostly port 465)",
+        [EmailSecurity.None] = "None",
+    };
+}
+
+<div id="email" class="card">
+    <div class="card-body">
+        <h5>Email</h5>
+        <p>To email you the <a href="/alerts">alerts</a> of your notes, the app needs an account that it can send with. Your email provider has these settings under the name SMTP.</p>
+        @if (TempData["EmailMessage"] is string message)
+        {
+            <div class="alert alert-success" role="status">@message</div>
+        }
+        @if (error != null)
+        {
+            <div class="alert alert-danger text-break" role="alert">@error</div>
+        }
+        <form method="post" asp-action="SaveEmail" autocomplete="off">
+            <div class="form-group">
+                <label for="email-to">Send alerts to</label>
+                <input type="email" id="email-to" name="To" class="form-control" value="@Model.To" placeholder="you@example.com" />
+            </div>
+            <div class="form-row">
+                <div class="form-group col-8">
+                    <label for="email-host">Mail server</label>
+                    <input type="text" id="email-host" name="Host" class="form-control" value="@Model.Host" placeholder="smtp.example.com" spellcheck="false" />
+                </div>
+                <div class="form-group col-4">
+                    <label for="email-port">Port</label>
+                    <input type="number" id="email-port" name="Port" class="form-control" value="@Model.Port" min="1" max="65535" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="email-security">Encryption</label>
+                <select id="email-security" name="Security" class="custom-select">
+                    @foreach (var (value, name) in names)
+                    {
+                        <option value="@((int)value)" selected="@(value == Model.Security)">@name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="email-user">User name</label>
+                <input type="text" id="email-user" name="UserName" class="form-control" value="@Model.UserName" spellcheck="false" autocomplete="off" />
+            </div>
+            <div class="form-group">
+                <label for="email-password">Password</label>
+                <input type="password" id="email-password" name="password" class="form-control" placeholder="@(Model.ProtectedPassword != null ? "Leave it empty to keep the one you saved" : "")" autocomplete="new-password" />
+                <small class="d-block text-muted">Many providers want an app password here, not the one you sign in with. It is stored encrypted.</small>
+            </div>
+            <div class="form-group">
+                <label for="email-from">Sender <span class="font-weight-normal text-muted">(if it isn't the same address)</span></label>
+                <input type="email" id="email-from" name="From" class="form-control" value="@(Model.From == Model.To ? "" : Model.From)" />
+            </div>
+            <button type="submit" class="btn btn-success">Save</button>
+        </form>
+        @if (Model.Host != null && ViewData["EmailError"] == null)
+        {
+            <form class="mt-2" method="post" asp-action="TestEmail" onsubmit="var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Sending...'">
+                <button type="submit" class="btn btn-default">Send a Test Email</button>
+            </form>
+        }
+        <small class="d-block text-muted mt-2">Leave the mail server empty to turn email off.</small>
+    </div>
+</div>

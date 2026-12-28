@@ -1101,6 +1101,89 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("notes", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Notes.NoteAlert", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<int>("Delivery")
+                        .HasColumnType("integer")
+                        .HasColumnName("delivery");
+
+                    b.Property<string>("EmailError")
+                        .HasColumnType("text")
+                        .HasColumnName("email_error");
+
+                    b.Property<int>("EmailTries")
+                        .HasColumnType("integer")
+                        .HasColumnName("email_tries");
+
+                    b.Property<DateTime?>("EmailTryOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_try_on_utc");
+
+                    b.Property<DateTime?>("EmailedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("emailed_on_utc");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<bool>("IsRinging")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_ringing");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<DateTime?>("NextOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_on_utc");
+
+                    b.Property<string>("NoteId")
+                        .HasColumnType("text")
+                        .HasColumnName("note_id");
+
+                    b.Property<DateTime?>("RangOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rang_on_utc");
+
+                    b.Property<string>("Repeat")
+                        .HasColumnType("text")
+                        .HasColumnName("repeat");
+
+                    b.Property<DateTime?>("ShownOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("shown_on_utc");
+
+                    b.Property<DateTime>("StartOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_on_utc");
+
+                    b.Property<string>("TimeZoneId")
+                        .HasColumnType("text")
+                        .HasColumnName("time_zone_id");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextOnUtc");
+
+                    b.HasIndex("NoteId");
+
+                    b.ToTable("note_alerts", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Notes.NoteFile", b =>
                 {
                     b.Property<string>("Id")

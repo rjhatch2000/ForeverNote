@@ -1,0 +1,57 @@
+@using ForeverNote.Core.Domain.Notes
+@using ForeverNote.Services.Alerts
+@inject EmailSender EmailSender
+
+@* Adds or changes an alert. See note-alerts.js. *@
+<div class="modal fade" id="alert-modal" tabindex="-1" role="dialog" aria-labelledby="alert-modal-title" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form id="alert-form" class="modal-content" autocomplete="off">
+            <input type="hidden" name="noteId" />
+            <input type="hidden" name="id" />
+            <div class="modal-header">
+                <h5 class="modal-title" id="alert-modal-title">Alert</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="alert-time">When</label>
+                    <input type="datetime-local" id="alert-time" name="time" class="form-control" max="2999-12-31T23:59" required />
+                </div>
+                <div class="form-group">
+                    <label for="alert-repeat">Repeat</label>
+                    <select id="alert-repeat" name="repeat" class="custom-select">
+                        <option value="">Does not repeat</option>
+                        @foreach (var repeat in new[] { "1d", "1w", "2w", "1m", "3m", "1y" })
+                        {
+                            <option value="@repeat">@NoteAlertTime.Describe(repeat)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="alert-message">Message <span class="font-weight-normal text-muted">(optional)</span></label>
+                    <input type="text" id="alert-message" name="message" class="form-control" maxlength="@NoteAlertService.MAX_MESSAGE_LENGTH" />
+                    <small class="text-muted">The title of the note is always shown.</small>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="alert-delivery">Tell me</label>
+                    <select id="alert-delivery" name="delivery" class="custom-select">
+                        <option value="@((int)NoteAlertDelivery.BrowserOrEmail)">In the browser, or by email if it isn't open</option>
+                        <option value="@((int)NoteAlertDelivery.Both)">In the browser and by email</option>
+                        <option value="@((int)NoteAlertDelivery.Browser)">Only in the browser</option>
+                        <option value="@((int)NoteAlertDelivery.Email)">Only by email</option>
+                    </select>
+                    @if (!EmailSender.IsSetUp)
+                    {
+                        <small id="alert-no-email" class="d-block text-danger mt-1">Email isn't set up yet. You can do that in the <a href="/settings#email">settings</a>.</small>
+                    }
+                    <small id="alert-blocked" class="d-none text-danger mt-1">Notifications of this site are blocked in your browser, so you only see alerts while you look at one of its pages.</small>
+                </div>
+                <div id="alert-error" class="text-danger mt-3" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success">Save Alert</button>
+            </div>
+        </form>
+    </div>
+</div>
