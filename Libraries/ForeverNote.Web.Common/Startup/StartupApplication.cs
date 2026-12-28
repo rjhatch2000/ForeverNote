@@ -81,7 +81,6 @@ namespace ForeverNote.Web.Common.Services
 
             ////// Users
             ////////services.AddScoped<IUserActionEventService, UserActionEve>();
-            ////services.AddScoped<IUserApiService, UserApiService>();
             ////services.AddScoped<IUserHistoryPasswordService, UserHistoryPasswordService>();
             ////services.AddScoped<IUserManagerService, UserManagerService>();
             ////services.AddScoped<IUserService, UserService>();

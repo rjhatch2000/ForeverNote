@@ -89,26 +89,26 @@ namespace ForeverNote.Services.Notes
             switch(orderBy)
             {
                 case eNoteOrderBy.CreatedDateAscending:
-                    return notes.OrderBy(n => n.CreatedOnUtc);
+                    return notes.OrderBy(n => n.CreatedOnUtc).ThenBy(n => n.Id);
                 case eNoteOrderBy.CreatedDateDescending:
-                    return notes.OrderByDescending(n => n.CreatedOnUtc);
+                    return notes.OrderByDescending(n => n.CreatedOnUtc).ThenBy(n => n.Id);
                 case eNoteOrderBy.DisplayOrderAscending:
-                    return notes.OrderBy(n => n.DisplayOrder);
+                    return notes.OrderBy(n => n.DisplayOrder).ThenBy(n => n.Id);
                 case eNoteOrderBy.DisplayOrderDescending:
-                    return notes.OrderByDescending(n => n.DisplayOrder);
+                    return notes.OrderByDescending(n => n.DisplayOrder).ThenBy(n => n.Id);
                 case eNoteOrderBy.LastViewedOnAscending:
-                    return notes.OrderBy(n => n.LastViewedOn);
+                    return notes.OrderBy(n => n.LastViewedOn).ThenBy(n => n.Id);
                 case eNoteOrderBy.LastViewedOnDescending:
-                    return notes.OrderByDescending(n => n.LastViewedOn);
+                    return notes.OrderByDescending(n => n.LastViewedOn).ThenBy(n => n.Id);
                 case eNoteOrderBy.TitleAscending:
-                    return notes.OrderBy(n => n.Title);
+                    return notes.OrderBy(n => n.Title).ThenBy(n => n.Id);
                 case eNoteOrderBy.TitleDescending:
-                    return notes.OrderByDescending(n => n.Title);
+                    return notes.OrderByDescending(n => n.Title).ThenBy(n => n.Id);
                 case eNoteOrderBy.UpdatedDateAscending:
-                    return notes.OrderBy(n => n.UpdatedOnUtc);
+                    return notes.OrderBy(n => n.UpdatedOnUtc).ThenBy(n => n.Id);
                 case eNoteOrderBy.UpdatedDateDescending:
                 default:
-                    return notes.OrderByDescending(n => n.UpdatedOnUtc);
+                    return notes.OrderByDescending(n => n.UpdatedOnUtc).ThenBy(n => n.Id);
             }
         }
 

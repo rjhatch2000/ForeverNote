@@ -279,11 +279,7 @@ namespace ForeverNote.Services.Notes
             bool showDeleted = false
         )
         {
-            var notebooks = !isRecursive ? [] : (await _notebookService.GetAllNotebooksByParentNotebookId(notebookId, includeAllLevels: true))
-                .Select(x => x.Id)
-                .ToList();
-            //notebooks.Add(await _notebookService.GetNotebookById(notebookId));
-            notebooks.Add(notebookId);
+            var notebooks = await GetNotebookIds(notebookId, isRecursive);
 
             /*
             var query = from p in _noteRepository.Table
@@ -356,34 +352,7 @@ namespace ForeverNote.Services.Notes
 
         public virtual async Task<IList<Note>> GetRecentNotes(int count = 20)
         {
-            return await Task.FromResult(_noteRepository.Table
-                .Where(n => !n.IsDeleted)
-                .OrderByDescending(n => n.LastViewedOn > n.UpdatedOnUtc ? n.LastViewedOn : n.UpdatedOnUtc)
-                .Take(count)
-                .ToList());
-        }
-
-        public virtual async Task<IList<Note>> SearchNotes(IList<string> terms)
-        {
-            if (terms == null || terms.Count == 0)
-                return new List<Note>();
-
-            var query = _noteRepository.Table.Where(n => !n.IsDeleted);
-            foreach (var term in terms)
-            {
-                var lowerTerm = term.ToLowerInvariant();
-                query = query.Where(n => n.Title.ToLower().Contains(lowerTerm)
-                    || (n.BodyText ?? n.Body).ToLower().Contains(lowerTerm)
-                    || n.NoteTags.Any(t => t.ToLower().Contains(lowerTerm))
-                    || _recordingRepository.Table.Any(r => r.NoteId == n.Id && r.Title.ToLower().Contains(lowerTerm))
-                    || _fileRepository.Table.Any(f => f.NoteId == n.Id && f.Name.ToLower().Contains(lowerTerm)));
-            }
-
-            return await Task.FromResult(query
-                .ToList()
-                .OrderByDescending(n => terms.All(t => n.Title?.Contains(t, StringComparison.OrdinalIgnoreCase) == true))
-                .ThenByDescending(n => n.UpdatedOnUtc)
-                .ToList());
+            return await SortRecent(_noteRepository.Table.Where(n => !n.IsDeleted)).Take(count).ToListAsync();
         }
 
         public virtual async Task<IList<NoteTag>> GetTagsInUse(string ignoreNoteId = null)
@@ -399,16 +368,6 @@ namespace ForeverNote.Services.Notes
                 .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
                 .Select(x => new NoteTag { Name = x.Key, Count = x.Count() })
                 .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList());
-        }
-
-        public virtual async Task<IList<Note>> GetNotesByTag(string tag, eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
-        {
-            // Postgres text can't contain \0
-            var lowerTag = (tag ?? "").Replace("\0", "").ToLowerInvariant();
-            return await Task.FromResult(_noteRepository.Table
-                .Where(n => !n.IsDeleted && n.NoteTags.Any(t => t.ToLower() == lowerTag))
-                .Sort(orderBy)
                 .ToList());
         }
 

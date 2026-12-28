@@ -1,0 +1,10 @@
+@model MoreNotesViewModel
+
+@* The last thing in a list of notes. note-list.js puts the next notes in its place. *@
+@if (Model != null)
+{
+    <div class="more-notes col-12 text-center text-muted py-3" data-kind="@Model.Kind" data-value="@Model.Value" data-active-note-id="@Model.ActiveNoteId">
+        <span class="more-notes-status mr-2" role="status"></span>
+        <button type="button" class="btn btn-default btn-sm">Load More</button>
+    </div>
+}

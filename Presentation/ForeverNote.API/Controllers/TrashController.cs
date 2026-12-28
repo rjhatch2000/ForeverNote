@@ -8,16 +8,13 @@ using System.Net;
 
 namespace ForeverNote.API.Controllers
 {
-    //TODO: Add in Jwt Permissions
-
     [Authorize]
     ////[ODataRouteComponent]
     [Route("api/[controller]/[action]")]
     ////[ApiExplorerSettings(IgnoreApi = false, GroupName = "v1")]
     ////[AuthorizeApiAdmin]
-    ////[ServiceFilter(typeof(ModelValidationAttribute))]
 
-    public class TrashController : ControllerBase ////BaseODataController
+    public class TrashController : ControllerBase
     {
         private readonly ITrashService _trashService;
 

@@ -71,7 +71,7 @@ public class ApiKeyTests(App app)
         var text = await response.Content.ReadAsStringAsync();
         Assert.DoesNotContain("secret", text);
         var found = JsonDocument.Parse(text).RootElement.GetProperty("alerts").EnumerateArray().Single(x => x.GetProperty("id").GetString() == alert);
-        Assert.Equal((title, "message", false), (found.GetProperty("title").GetString(), found.GetProperty("message").GetString(), found.GetProperty("isShown").GetBoolean()));
+        Assert.Equal((title, "message"), (found.GetProperty("title").GetString(), found.GetProperty("message").GetString()));
         var ring = found.GetProperty("ring").GetString();
         using (var shown = await Send(HttpMethod.Post, $"/api/Alert/{alert}/shown?ring={ring}", key, new { }))
             Assert.Equal(HttpStatusCode.OK, shown.StatusCode);

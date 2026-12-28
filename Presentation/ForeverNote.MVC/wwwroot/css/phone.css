@@ -13,7 +13,6 @@
     /* The same space at the sides on every page */
     .content-wrapper > .content { padding-left: 1rem; padding-right: 1rem; }
     .content > .container-fluid { padding-left: 0; padding-right: 0; }
-    .content > [class*="col-md-"], .content > .row > .col-md-12 > [class*="col-md-"] { padding-left: 0; padding-right: 0; }
 
     /* Easier to tap */
     .note-notebook a { display: inline-block; padding: .3rem 0; }

@@ -5,6 +5,6 @@ namespace ForeverNote.MVC.Models
     public class TagViewModel
     {
         public string Tag { get; set; }
-        public IList<Note> Notes { get; set; }
+        public NoteCardsViewModel Cards { get; set; }
     }
 }

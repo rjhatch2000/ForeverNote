@@ -5,7 +5,10 @@ using static ForeverNote.Tests.Infrastructure.AppExtensions;
 
 namespace ForeverNote.Tests.Browser;
 
-public class FirefoxPluginTests(App app)
+/// <summary>
+/// Has its own app: a page of another test could show the alert first, and then the plugin doesn't
+/// </summary>
+public class FirefoxPluginTests(OwnApp app) : IClassFixture<OwnApp>
 {
     // Like the user does it, with the script in scripts
     private static async Task<string> Pack(string folder)

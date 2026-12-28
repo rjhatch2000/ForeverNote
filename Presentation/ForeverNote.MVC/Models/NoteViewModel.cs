@@ -10,7 +10,7 @@ namespace ForeverNote.MVC.Models
     {
         public Notebook Notebook { get; set; }
         public IList<SelectListItem> AvailableNotebooks { get; set; }
-        public IList<Note> Notes { get; set; }
+        public NoteCardsViewModel Cards { get; set; }
         public Note Note { get; set; }
         /// <summary>The notebook of the note and the ones it is in, from the top level down</summary>
         public IList<Notebook> NotebookPath { get; set; }

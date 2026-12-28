@@ -11,16 +11,13 @@ using System.Net;
 
 namespace ForeverNote.API.Controllers
 {
-    //TODO: Add in Jwt Permissions
-
     [Authorize]
     ////[ODataRouteComponent]
     [Route("api/[controller]/[action]")]
     ////[ApiExplorerSettings(IgnoreApi = false, GroupName = "v1")]
     ////[AuthorizeApiAdmin]
-    ////[ServiceFilter(typeof(ModelValidationAttribute))]
 
-    public class NoteController : ControllerBase ////BaseODataController
+    public class NoteController : ControllerBase
     {
         private readonly INoteImageService _noteImageService;
         private readonly INoteService _noteService;

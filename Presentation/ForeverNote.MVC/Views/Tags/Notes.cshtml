@@ -22,14 +22,6 @@
 
 <section class="content">
     <div class="row">
-        @await Html.PartialAsync(
-            "_NoteCards",
-            new NoteCardsViewModel
-            {
-                NotebookUrlPrefix = "/notes/note",
-                Notes = Model.Notes,
-                NoteWidth = "col-md-3"
-            }
-        )
+        @await Html.PartialAsync("_NoteCards", Model.Cards)
     </div>
 </section>

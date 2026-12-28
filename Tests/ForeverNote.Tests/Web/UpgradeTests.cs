@@ -36,6 +36,13 @@ public sealed class AppWithOldDatabase : App
         await Insert("notes", new() { ["id"] = HTML, ["title"] = "Html", ["body"] = "<p>green&nbsp;tea &amp; <b>milk</b></p>", ["notebook_id"] = WORK });
         await Insert("notes", new() { ["id"] = TRASHED, ["title"] = "Trashed", ["body"] = "gone", ["notebook_id"] = INBOX, ["is_deleted"] = true });
 
+        // Empty ones that nothing uses, that a note uses, and one with something in it
+        await Insert("pictures", new() { ["id"] = "c00000000000000000000001", ["picture_binary"] = Array.Empty<byte>() });
+        await Insert("pictures", new() { ["id"] = "c00000000000000000000002", ["picture_binary"] = Array.Empty<byte>() });
+        await Database.Execute("update notes set note_pictures = '[{\"PictureId\": \"c00000000000000000000002\"}]' where id = $1", TRASHED);
+        await Insert("pictures", new() { ["id"] = "c00000000000000000000003", ["picture_binary"] = new byte[] { 1 } });
+        await Insert("pictures", new() { ["id"] = "c00000000000000000000004" });
+
         foreach (var table in new[] { "notebooks", "notes" })
         {
             var columns = await Database.Get<string>(
@@ -87,6 +94,8 @@ public class UpgradeTests(AppWithOldDatabase app) : IClassFixture<AppWithOldData
         Assert.True(await app.GetNote<bool>(AppWithOldDatabase.HTML, "body_is_html"));
         Assert.True(await app.GetNotebook<bool>(AppWithOldDatabase.INBOX, "is_inbox"));
         Assert.False(await app.GetNotebook<bool>(AppWithOldDatabase.WORK, "is_inbox"));
+
+        Assert.Equal("2, 3, 4", await app.Database.Get<string>("select string_agg(right(id, 1), ', ' order by id) from pictures"));
 
         Assert.Contains("1 &lt; 2 and 3 &gt; 2", WebUtility.HtmlDecode(await app.Client.GetPage($"/notes/note/{AppWithOldDatabase.PLAIN}")));
         Assert.Contains("Trashed", await app.Client.GetPage("/trash"));

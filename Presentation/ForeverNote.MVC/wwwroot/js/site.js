@@ -11,12 +11,13 @@ document.addEventListener('click', function (event) {
         event.stopPropagation();
 }, true);
 
-function postForm(url, values) {
+// isLong: more than a browser sends for a page that is closed already
+function postForm(url, values, isLong) {
     return fetch(url, {
         method: 'POST',
         headers: { 'X-CSRF-TOKEN': document.querySelector('.main-sidebar [data-token]').dataset.token },
         body: new URLSearchParams(values),
-        keepalive: true // Also when another page is opened right after
+        keepalive: !isLong // Also when another page is opened right after
     });
 }
 

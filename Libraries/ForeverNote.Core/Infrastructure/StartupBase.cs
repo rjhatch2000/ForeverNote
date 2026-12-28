@@ -141,8 +141,6 @@ namespace ForeverNote.Core.Infrastructure
             _ = services.StartupConfig<ExtensionsConfig>(configuration.GetSection("Extensions"));
             ////services.StartupConfig<UrlRewriteConfig>(configuration.GetSection("UrlRewrite"));
             ////services.StartupConfig<RedisConfig>(configuration.GetSection("Redis"));
-            _ = services.StartupConfig<BackendAPIConfig>(configuration.GetSection("BackendAPI"));
-            _ = services.StartupConfig<FrontendAPIConfig>(configuration.GetSection("FrontendAPI"));
             _ = services.StartupConfig<DatabaseConfig>(configuration.GetSection("Database"));
             _ = services.StartupConfig<AmazonConfig>(configuration.GetSection("Amazon"));
             _ = services.StartupConfig<AzureConfig>(configuration.GetSection("Azure"));
@@ -170,13 +168,6 @@ namespace ForeverNote.Core.Infrastructure
             var mvcCoreBuilder = services.AddMvcCore(options =>
             {
                 _ = options.Filters.AddService<FluentValidationFilter>();
-                var frontConfig = new FrontendAPIConfig();
-                configuration.GetSection("FrontendAPI").Bind(frontConfig);
-                if (frontConfig.JsonContentType)
-                {
-                    options.UseJsonBodyModelBinderProviderInsteadOf<DictionaryModelBinderProvider>();
-                    options.UseJsonBodyModelBinderProviderInsteadOf<ComplexObjectModelBinderProvider>();
-                }
             });
 
             return mvcCoreBuilder;

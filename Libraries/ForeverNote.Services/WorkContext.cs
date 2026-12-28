@@ -26,7 +26,6 @@ namespace ForeverNote.Services
 
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IForeverNoteAuthenticationService _authenticationService;
-        private readonly IApiAuthenticationService _apiAuthenticationService;
         ////private readonly ICurrencyService _currencyService;
         private readonly IUserService _userService;
         ////private readonly IGroupService _groupService;
@@ -56,7 +55,6 @@ namespace ForeverNote.Services
         public WorkContext(
             IHttpContextAccessor httpContextAccessor,
             IForeverNoteAuthenticationService authenticationService,
-            IApiAuthenticationService apiAuthenticationService,
             ////ICurrencyService currencyService,
             IUserService userService,
             ////IGroupService groupService,
@@ -72,7 +70,6 @@ namespace ForeverNote.Services
         {
             _httpContextAccessor = httpContextAccessor;
             _authenticationService = authenticationService;
-            _apiAuthenticationService = apiAuthenticationService;
             ////_currencyService = currencyService;
             _userService = userService;
             ////_groupService = groupService;
@@ -223,21 +220,6 @@ namespace ForeverNote.Services
                 return user;
             }
 
-            //try to get api user
-            user = await _apiAuthenticationService.GetAuthenticatedUser();
-            //if user comes from api, doesn't need to create cookies
-            if (user != null)
-            {
-                //set if use impersonated session
-                var impersonatedUser = await SetImpersonatedUser(user);
-                if (impersonatedUser != null)
-                    user = impersonatedUser;
-
-                //cache the found user
-                _cachedUser = user;
-                return user;
-            }
-            
             //////get guest user
             ////var guid = await _authenticationService.GetUserGuid();
             ////if (!string.IsNullOrEmpty(guid))

@@ -15,24 +15,27 @@ namespace ForeverNote.MVC.Controllers
         private readonly INotebookService _notebookService;
         private readonly INoteService _noteService;
         private readonly ITrashService _trashService;
+        private readonly NoteCardsFactory _noteCardsFactory;
 
         public TrashController(
             NotebookWrapper notebookWrapper,
             INotebookService notebookService,
             INoteService noteService,
-            ITrashService trashService
+            ITrashService trashService,
+            NoteCardsFactory noteCardsFactory
         )
         {
             _notebookWrapper = notebookWrapper;
             _notebookService = notebookService;
             _noteService = noteService;
             _trashService = trashService;
+            _noteCardsFactory = noteCardsFactory;
         }
 
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
-            return View(await _trashService.GetNotes());
+            return View(await _noteCardsFactory.Get(NoteListKind.Trash));
         }
 
         [HttpGet("{noteId}")]

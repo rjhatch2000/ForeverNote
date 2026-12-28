@@ -31,6 +31,16 @@ public static class AppExtensions
         return response.Headers.Location!.ToString().Split('/').Last();
     }
 
+    /// <summary>Notes with numbers in their titles, which were changed one after the other: the last one is the first in a list</summary>
+    /// <returns>Their ids, in the order of their titles</returns>
+    public static async Task<List<string>> AddNotes(this App app, int count, string title, string notebookId = "", string tags = "")
+    {
+        var ids = new List<string>();
+        for (var i = 1; i <= count; i++)
+            ids.Add(await app.AddNote($"{title} {i:00}", notebookId: notebookId, tags: tags));
+        return ids;
+    }
+
     /// <summary>A note with a formatted text, like the editor stores it</summary>
     public static async Task<string> AddHtmlNote(this App app, string title, string html, string notebookId = "")
     {

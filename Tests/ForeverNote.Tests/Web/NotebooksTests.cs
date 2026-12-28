@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ForeverNote.Tests.Infrastructure;
 using System.Net;
 using static ForeverNote.Tests.Infrastructure.AppExtensions;
@@ -24,6 +25,37 @@ public class NotebooksTests(App app)
         Assert.Equal(name, await app.GetNotebook<string>(id, "name"));
         Assert.Equal(parent, await app.GetNotebook<string>(id, "parent_notebook_id"));
         Assert.Contains(name, await app.Client.GetPage("/notebooks"));
+    }
+
+    [Fact]
+    public async Task Its_page_has_the_description_and_the_way_up()
+    {
+        var parent = NewName("Parent");
+        var parentId = await app.AddNotebook(parent);
+        var id = await app.AddNotebook(NewName(), parentId, "What <it> is for");
+
+        var page = await app.Client.GetPage($"/notebooks/notebook/{id}");
+        Assert.Contains("What &lt;it&gt; is for", page);
+        Assert.Contains($"<a href=\"/notebooks/notebook/{parentId}\">{parent}</a>", page);
+        Assert.Contains("What &lt;it&gt; is for", await app.Client.GetPage("/notebooks"));
+    }
+
+    [Fact]
+    public async Task The_menu_remembers_what_is_open()
+    {
+        var id = await app.AddNotebook(NewName());
+        _ = await app.AddNotebook(NewName("Child"), id);
+
+        foreach (var isExpanded in new[] { true, false })
+        {
+            using var response = await app.Client.Post("/Notebooks/SetExpanded", new() { ["notebookId"] = id, ["isExpanded"] = isExpanded ? "true" : "false" });
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            var item = Regex.Match(await app.Client.GetPage("/tags"), $"<li[^>]*data-menu-item=\"notebook-{id}\"[^>]*>").Value;
+            Assert.NotEqual("", item);
+            Assert.Equal(isExpanded, item.Contains("menu-open"));
+        }
+        using var missing = await app.Client.Post("/Notebooks/SetExpanded", new() { ["notebookId"] = "nope", ["isExpanded"] = "true" });
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]

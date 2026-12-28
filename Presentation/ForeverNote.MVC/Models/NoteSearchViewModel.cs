@@ -1,3 +1,4 @@
+using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
 using Microsoft.AspNetCore.Html;
 using System.Text.RegularExpressions;
@@ -11,13 +12,27 @@ namespace ForeverNote.MVC.Models
 
         public string Search { get; set; }
         public IList<string> Terms { get; set; }
+        /// <summary>The ones with all of the terms in their name or description</summary>
+        public IList<Notebook> Notebooks { get; set; } = [];
         public IList<Note> Notes { get; set; }
+        /// <summary>The number of notes in all of the results</summary>
+        public int Total { get; set; }
+        /// <summary>Null when these are the last ones</summary>
+        public MoreNotesViewModel More { get; set; }
         /// <summary>The ones with a search term in their title, by note id</summary>
         public ILookup<string, string> Recordings { get; set; }
         /// <summary>The names of the files with a search term in it, by note id</summary>
         public ILookup<string, string> Files { get; set; }
         /// <summary>By notebook id</summary>
         public IDictionary<string, string> NotebookPaths { get; set; }
+
+        /// <summary>
+        /// The titles of the images with a search term in it
+        /// </summary>
+        public IEnumerable<string> GetImages(Note note)
+        {
+            return note.NotePictures.Select(x => x.TitleAttribute).Where(x => x != null && Terms.Any(term => x.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        }
 
         /// <summary>
         /// The text with the search terms marked

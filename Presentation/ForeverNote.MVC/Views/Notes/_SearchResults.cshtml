@@ -1,0 +1,32 @@
+@model NoteSearchViewModel
+
+@foreach (var note in Model.Notes)
+{
+    <a href="/notes/note/@note.Id" data-listed-note-id="@note.Id" class="list-group-item list-group-item-action">
+        <div class="d-md-flex justify-content-between">
+            <strong class="d-block text-break">@(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : Model.Highlight(note.Title))</strong>
+            @if (Model.NotebookPaths.TryGetValue(note.NotebookId ?? "", out var notebookPath))
+            {
+                <small class="d-block text-muted text-md-right text-break ml-md-3"><i class="fas fa-book mr-1"></i>@notebookPath</small>
+            }
+        </div>
+        <div class="text-muted text-break">@Model.Highlight(Model.GetSnippet(note))</div>
+        @foreach (var image in Model.GetImages(note))
+        {
+            <div class="small text-break"><i class="fas fa-image fa-fw text-muted mr-1"></i>@Model.Highlight(image)</div>
+        }
+        @foreach (var recording in Model.Recordings[note.Id])
+        {
+            <div class="small text-break"><i class="fas fa-microphone fa-fw text-muted mr-1"></i>@Model.Highlight(recording)</div>
+        }
+        @foreach (var file in Model.Files[note.Id])
+        {
+            <div class="small text-break"><i class="fas fa-paperclip fa-fw text-muted mr-1"></i>@Model.Highlight(file)</div>
+        }
+        @foreach (var tag in note.NoteTags)
+        {
+            <span class="badge badge-info text-wrap text-break">@Model.Highlight(tag)</span>
+        }
+    </a>
+}
+@await Html.PartialAsync("_MoreNotes", Model.More)

@@ -1,5 +1,4 @@
-@using ForeverNote.Core.Domain.Notes
-@model IList<Note>
+@model NoteCardsViewModel
 
 @{
     ViewData["Title"] = "Notes";
@@ -23,19 +22,11 @@
 </section>
 
 <section class="content">
-    @if (Model.Count == 0)
+    @if (Model.Total == 0)
     {
         <p class="text-muted ml-2">There are no notes yet.</p>
     }
     <div class="row">
-        @await Html.PartialAsync(
-            "_NoteCards",
-            new NoteCardsViewModel
-            {
-                NotebookUrlPrefix = "/notes/note",
-                Notes = Model,
-                NoteWidth = "col-md-3"
-            }
-        )
+        @await Html.PartialAsync("_NoteCards", Model)
     </div>
 </section>

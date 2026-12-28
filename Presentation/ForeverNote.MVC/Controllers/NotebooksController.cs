@@ -21,7 +21,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly INotebookService _notebookService;
         private readonly INotebookPictureService _notebookPictureService;
         private readonly INoteService _noteService;
-        private readonly NoteSortSetting _noteSortSetting;
+        private readonly NoteCardsFactory _noteCardsFactory;
         private readonly NoteAppSettings _noteAppSettings;
 
         public NotebooksController(
@@ -31,7 +31,7 @@ namespace ForeverNote.MVC.Controllers
             INotebookService notebookService,
             INotebookPictureService notebookPictureService,
             INoteService noteService,
-            NoteSortSetting noteSortSetting,
+            NoteCardsFactory noteCardsFactory,
             NoteAppSettings noteAppSettings
         )
         {
@@ -41,7 +41,7 @@ namespace ForeverNote.MVC.Controllers
             _notebookService = notebookService;
             _notebookPictureService = notebookPictureService;
             _noteService = noteService;
-            _noteSortSetting = noteSortSetting;
+            _noteCardsFactory = noteCardsFactory;
             _noteAppSettings = noteAppSettings;
         }
 
@@ -56,7 +56,7 @@ namespace ForeverNote.MVC.Controllers
             var model = new NotebookViewModel
             {
                 Notebook = await _notebookService.GetNotebookById(id),
-                Notes = await _noteService.GetNotesByNotebook(notebookId: id, isRecursive: _noteAppSettings.ShowNotesOfNotebooksInside, orderBy: await _noteSortSetting.Get())
+                Cards = await _noteCardsFactory.Get(NoteListKind.Notebook, id)
             };
             if (model.Notebook == null)
                 return RedirectToAction(nameof(Index));
@@ -77,8 +77,6 @@ namespace ForeverNote.MVC.Controllers
                 AvailableNotebooks = model.Edit.AvailableNotebooks.Where(x => x.Value != "").ToList(),
             };
 
-            //var notebook = await _notebookService.GetNotebookById(id);
-            //var notes = await _noteService.GetNotesByNotebook(notebookId:id);
             return View(model);
         }
 
@@ -270,7 +268,7 @@ namespace ForeverNote.MVC.Controllers
             var model = new NoteViewModel
             {
                 Notebook = null,
-                Notes = await _noteService.GetPinnedNotes(await _noteSortSetting.Get()),
+                Cards = await _noteCardsFactory.Get(NoteListKind.Pinned, activeNoteId: noteId),
                 // Not from the cache: the editor has to start with what is stored
                 Note = await _noteService.GetNoteById(noteId, fromDB: true),
             };
@@ -292,7 +290,7 @@ namespace ForeverNote.MVC.Controllers
             var model = new NoteViewModel
             {
                 Notebook = await _notebookService.GetNotebookById(notebookId),
-                Notes = await _noteService.GetNotesByNotebook(notebookId: notebookId, isRecursive: _noteAppSettings.ShowNotesOfNotebooksInside, orderBy: await _noteSortSetting.Get()),
+                Cards = await _noteCardsFactory.Get(NoteListKind.Notebook, notebookId, activeNoteId: noteId),
                 // Not from the cache: the editor has to start with what is stored
                 Note = await _noteService.GetNoteById(noteId, fromDB: true),
             };
@@ -311,8 +309,7 @@ namespace ForeverNote.MVC.Controllers
         [Route("Pinned")]
         public async Task<IActionResult> Pinned()
         {
-            var notes = await _noteService.GetPinnedNotes(await _noteSortSetting.Get());
-            return View(notes);
+            return View(await _noteCardsFactory.Get(NoteListKind.Pinned));
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

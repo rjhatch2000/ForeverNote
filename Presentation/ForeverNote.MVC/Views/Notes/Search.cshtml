@@ -11,7 +11,7 @@
                 <h2>Search</h2>
                 @if (Model.Terms.Count > 0)
                 {
-                    <h6 class="text-muted">@Model.Notes.Count @(Model.Notes.Count == 1 ? "note" : "notes") found for @Model.Search</h6>
+                    <h6 class="text-muted">@Model.Total @(Model.Total == 1 ? "note" : "notes")@(Model.Notebooks.Count > 0 ? $" and {Model.Notebooks.Count} {(Model.Notebooks.Count == 1 ? "notebook" : "notebooks")}" : "") found for @Model.Search</h6>
                 }
             </div>
             <div class="col-md-6 text-right">
@@ -26,35 +26,28 @@
     {
         <p class="text-muted ml-2">Type one or more words in the search box at the top. Put "words in quotes" to find them together.</p>
     }
-    else if (Model.Notes.Count > 0)
+    @if (Model.Notebooks.Count > 0)
     {
-        <div class="card">
+        <div id="found-notebooks" class="card">
             <div class="list-group list-group-flush">
-                @foreach (var note in Model.Notes)
+                @foreach (var notebook in Model.Notebooks)
                 {
-                    <a href="/notes/note/@note.Id" class="list-group-item list-group-item-action">
-                        <div class="d-md-flex justify-content-between">
-                            <strong class="d-block text-break">@(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : Model.Highlight(note.Title))</strong>
-                            @if (Model.NotebookPaths.TryGetValue(note.NotebookId ?? "", out var notebookPath))
-                            {
-                                <small class="d-block text-muted text-md-right text-break ml-md-3"><i class="fas fa-book mr-1"></i>@notebookPath</small>
-                            }
-                        </div>
-                        <div class="text-muted text-break">@Model.Highlight(Model.GetSnippet(note))</div>
-                        @foreach (var recording in Model.Recordings[note.Id])
+                    <a href="/notebooks/notebook/@notebook.Id" class="list-group-item list-group-item-action text-break">
+                        <strong><i class="fas fa-book fa-fw text-muted mr-1"></i>@Model.Highlight(Model.NotebookPaths[notebook.Id])</strong>
+                        @if (!string.IsNullOrWhiteSpace(notebook.Description))
                         {
-                            <div class="small text-break"><i class="fas fa-microphone fa-fw text-muted mr-1"></i>@Model.Highlight(recording)</div>
-                        }
-                        @foreach (var file in Model.Files[note.Id])
-                        {
-                            <div class="small text-break"><i class="fas fa-paperclip fa-fw text-muted mr-1"></i>@Model.Highlight(file)</div>
-                        }
-                        @foreach (var tag in note.NoteTags)
-                        {
-                            <span class="badge badge-info text-wrap text-break">@Model.Highlight(tag)</span>
+                            <div class="text-muted" style="white-space: pre-line">@Model.Highlight(notebook.Description)</div>
                         }
                     </a>
                 }
+            </div>
+        </div>
+    }
+    @if (Model.Notes.Count > 0)
+    {
+        <div class="card">
+            <div class="list-group list-group-flush">
+                @await Html.PartialAsync("_SearchResults", Model)
             </div>
         </div>
     }

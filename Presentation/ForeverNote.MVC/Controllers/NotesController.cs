@@ -22,6 +22,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteFileService _noteFileService;
         private readonly NoteEditTracker _noteEditTracker;
         private readonly NoteSortSetting _noteSortSetting;
+        private readonly NoteCardsFactory _noteCardsFactory;
 
         public NotesController(
             NotebookWrapper notebookWrapper,
@@ -32,7 +33,8 @@ namespace ForeverNote.MVC.Controllers
             INoteRecordingService noteRecordingService,
             INoteFileService noteFileService,
             NoteEditTracker noteEditTracker,
-            NoteSortSetting noteSortSetting
+            NoteSortSetting noteSortSetting,
+            NoteCardsFactory noteCardsFactory
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -44,11 +46,30 @@ namespace ForeverNote.MVC.Controllers
             _noteFileService = noteFileService;
             _noteEditTracker = noteEditTracker;
             _noteSortSetting = noteSortSetting;
+            _noteCardsFactory = noteCardsFactory;
         }
 
         public async Task<IActionResult> Index()
         {
-            return View(await _noteService.GetAllNotes(await _noteSortSetting.Get()));
+            return View(await _noteCardsFactory.Get(NoteListKind.All));
+        }
+
+        /// <summary>
+        /// The next notes of a list, for note-list.js
+        /// </summary>
+        /// <param name="value">See <see cref="NoteListKind"/></param>
+        /// <param name="activeNoteId">The note that is open next to the list, if there is one</param>
+        /// <param name="loadedIds">The ids of the notes that the page has already, separated by commas</param>
+        [HttpPost]
+        public async Task<IActionResult> More(NoteListKind kind, string? value, string? activeNoteId, string? loadedIds)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest();
+
+            var ids = (loadedIds ?? "").Split(',');
+            return kind == NoteListKind.Search
+                ? PartialView("_SearchResults", await GetSearchResults(value, ids))
+                : PartialView("_NoteCards", await _noteCardsFactory.Get(kind, value, activeNoteId, ids));
         }
 
         /// <summary>
@@ -67,25 +88,42 @@ namespace ForeverNote.MVC.Controllers
         [Route("Recent")]
         public async Task<IActionResult> Recent()
         {
-            return View(await _noteService.GetRecentNotes());
+            return View(await _noteCardsFactory.Get(NoteListKind.Recent));
         }
 
         [HttpGet]
         [Route("Search")]
         public async Task<IActionResult> Search(string q)
         {
+            var model = await GetSearchResults(q);
+            if (model.Terms.Count > 0)
+            {
+                model.Notebooks = (await _notebookWrapper.GetNotebooks())
+                    .Where(x => model.Terms.All(term => Contains(x.Name, term) || Contains(x.Description, term)))
+                    .OrderBy(x => model.NotebookPaths[x.Id], StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+            }
+            return View(model);
+
+            static bool Contains(string text, string term) => text?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+        }
+
+        private async Task<NoteSearchViewModel> GetSearchResults(string q, IEnumerable<string> loadedIds = null)
+        {
             var terms = NoteSearchTerms.Parse(q);
-            var notes = await _noteService.SearchNotes(terms);
-            var noteIds = notes.Select(x => x.Id).ToList();
-            return View(new NoteSearchViewModel
+            var page = await _noteService.GetPage(new NoteList(NoteListKind.Search, q), loadedIds);
+            var noteIds = page.Notes.Select(x => x.Id).ToList();
+            return new NoteSearchViewModel
             {
                 Search = q,
                 Terms = terms,
-                Notes = notes,
+                Notes = page.Notes,
+                Total = page.Total,
+                More = page.HasMore ? new MoreNotesViewModel(NoteListKind.Search, q) : null,
                 Recordings = (await _noteRecordingService.Search(noteIds, terms)).ToLookup(x => x.NoteId, x => x.Title),
                 Files = (await _noteFileService.Search(noteIds, terms)).ToLookup(x => x.NoteId, x => x.Name),
                 NotebookPaths = await _notebookWrapper.GetPathNames(),
-            });
+            };
         }
 
         /// <summary>
@@ -195,7 +233,6 @@ namespace ForeverNote.MVC.Controllers
             {
                 Notebook = null,
                 AvailableNotebooks = await _notebookWrapper.GetNoteNotebookSelectList(note.NotebookId),
-                Notes = null,
                 Note = note,
                 NotebookPath = await _notebookWrapper.GetPath(note.NotebookId),
                 LastViewedOn = lastViewedOn,

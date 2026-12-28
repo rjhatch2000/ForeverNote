@@ -11,12 +11,12 @@ namespace ForeverNote.MVC.Controllers
     public class TagsController : Controller
     {
         private readonly INoteService _noteService;
-        private readonly NoteSortSetting _noteSortSetting;
+        private readonly NoteCardsFactory _noteCardsFactory;
 
-        public TagsController(INoteService noteService, NoteSortSetting noteSortSetting)
+        public TagsController(INoteService noteService, NoteCardsFactory noteCardsFactory)
         {
             _noteService = noteService;
-            _noteSortSetting = noteSortSetting;
+            _noteCardsFactory = noteCardsFactory;
         }
 
         [HttpGet("")]
@@ -29,14 +29,14 @@ namespace ForeverNote.MVC.Controllers
         [HttpGet("notes")]
         public async Task<IActionResult> Notes(string tag)
         {
-            var notes = await _noteService.GetNotesByTag(tag, await _noteSortSetting.Get());
-            if (notes.Count == 0)
+            var cards = await _noteCardsFactory.Get(NoteListKind.Tag, tag);
+            if (cards.Notes.Count == 0)
                 return RedirectToAction(nameof(Index));
 
             return View(new TagViewModel
             {
-                Tag = notes.SelectMany(x => x.NoteTags).First(x => x.Equals(tag, StringComparison.OrdinalIgnoreCase)),
-                Notes = notes,
+                Tag = cards.Notes.SelectMany(x => x.NoteTags).First(x => x.Equals(tag, StringComparison.OrdinalIgnoreCase)),
+                Cards = cards,
             });
         }
     }

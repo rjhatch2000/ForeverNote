@@ -107,6 +107,45 @@ public class NotesTests(App app)
     }
 
     [Fact]
+    public async Task Search_finds_the_titles_of_images()
+    {
+        var word = NewName("p").Replace(" ", "");
+        var id = await app.AddNote(NewName(), "about tea");
+        _ = await app.Client.PostFile($"/notes/images/{id}", "file", CreateImage(20, 20), "photo.png");
+        _ = await app.Client.PostFile($"/notes/images/{id}", "file", CreateImage(20, 20), "other.png");
+        var pictureId = await app.Database.Get<string>("select id from pictures where object_id = $1 and title_attribute like 'photo%'", id);
+        Assert.Contains("0 notes found", await app.Client.GetPage($"/search?q={word}"));
+
+        _ = await app.Client.Post($"/notes/images/{id}/{pictureId}/update", new() { ["title"] = $"Bridge <{word}>", ["description"] = "" });
+
+        var page = await app.Client.GetPage($"/search?q=TEA+{word.ToUpperInvariant()}");
+        Assert.Contains("1 note found", page);
+        Assert.Contains($"Bridge &lt;<mark class=\"p-0\">{word}</mark>&gt;", page);
+        Assert.DoesNotContain("other", page);
+        _ = await app.Client.Post($"/notes/images/{id}/{pictureId}/remove", []);
+        Assert.Contains("0 notes found", await app.Client.GetPage($"/search?q={word}"));
+    }
+
+    [Fact]
+    public async Task Search_finds_notebooks()
+    {
+        var word = NewName("d").Replace(" ", "");
+        var parent = NewName("Garden");
+        var name = NewName("Plants");
+        var id = await app.AddNotebook(name, await app.AddNotebook(parent), $"Seeds & <b>{word}</b>");
+        _ = await app.AddNote(NewName(), word);
+
+        var page = await app.Client.GetPage($"/search?q={word}");
+        Assert.Contains("1 note and 1 notebook found", page);
+        Assert.Contains($"href=\"/notebooks/notebook/{id}\" class=\"list-group-item", page);
+        Assert.Contains($"Seeds &amp; &lt;b&gt;<mark class=\"p-0\">{word}</mark>&lt;/b&gt;", page);
+        // Every word, in the name or the description
+        Assert.Contains("0 notes and 1 notebook found", await app.Client.GetPage($"/search?q=plants+{word}"));
+        Assert.Contains("0 notes found", await app.Client.GetPage($"/search?q=coffee+{word}"));
+        Assert.DoesNotContain("found-notebooks", await app.Client.GetPage("/search?q="));
+    }
+
+    [Fact]
     public async Task Pages_that_do_not_exist_go_back_to_the_list()
     {
         foreach (var (url, target) in new[]

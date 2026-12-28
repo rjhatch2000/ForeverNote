@@ -106,22 +106,17 @@ namespace ForeverNote.Services.Notes
         Task<IList<Note>> GetRecentNotes(int count = 20);
 
         /// <summary>
-        /// Gets the notes that contain all of the terms in their title, text or tags, except the ones in the trash.
-        /// Notes with all of the terms in the title come first, then the ones that were changed last.
+        /// Gets the first notes of a list, or the next ones
         /// </summary>
-        /// <param name="terms">See <see cref="NoteSearchTerms.Parse"/></param>
-        Task<IList<Note>> SearchNotes(IList<string> terms);
+        /// <param name="loadedIds">The notes that the page has already. Counting them isn't enough: the list can change in the meantime.</param>
+        /// <param name="includedId">Gives as many notes as it takes to have this one too</param>
+        Task<NotePage> GetPage(NoteList list, IEnumerable<string> loadedIds = null, string includedId = null);
 
         /// <summary>
         /// Gets the tags in use, by name, with the number of notes that have them. Notes in the trash don't count.
         /// </summary>
         /// <param name="ignoreNoteId">Leave out this note</param>
         Task<IList<NoteTag>> GetTagsInUse(string ignoreNoteId = null);
-
-        /// <summary>
-        /// Gets the notes with a tag (in upper or lower case), except the ones in the trash
-        /// </summary>
-        Task<IList<Note>> GetNotesByTag(string tag, eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending);
 
         /// <summary>
         /// Replaces the tags of the note, without saving it. A tag that other notes have too keeps their spelling.

@@ -274,18 +274,6 @@ namespace ForeverNote.Web.Common.Infrastructure
                     ? CookieSecurePolicy.Always
                     : CookieSecurePolicy.SameAsRequest;
             });
-
-            //register external authentication plugins now
-            var typeSearcher = new TypeSearcher();
-            var externalAuthConfigurations = typeSearcher.ClassesOfType<IAuthenticationBuilder>();
-            var externalAuthInstances = externalAuthConfigurations
-                ////.Where(PluginExtensions.OnlyInstalledPlugins)
-                .Select(x => (IAuthenticationBuilder)Activator.CreateInstance(x))
-                .OrderBy(x => x!.Priority);
-
-            //add new Authentication
-            foreach (var instance in externalAuthInstances)
-                instance.AddAuthentication(authenticationBuilder, configuration);
         }
 
         /// <summary>

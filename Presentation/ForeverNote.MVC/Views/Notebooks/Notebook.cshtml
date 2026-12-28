@@ -41,17 +41,7 @@
 
 <section class="content">
     <div class="row">
-        <div class="col-md-12">
-        @await Html.PartialAsync(
-            "_NoteCards",
-            new NoteCardsViewModel {
-                NotebookUrlPrefix = $"/Notebooks/notebook/{Model.Notebook.Id}",
-                NotebookId = Model.Notebook.Id,
-                Notes = Model.Notes,
-                NoteWidth = "col-md-3"
-            }
-        )
-        </div>
+        @await Html.PartialAsync("_NoteCards", Model.Cards)
     </div>
 </section>
 

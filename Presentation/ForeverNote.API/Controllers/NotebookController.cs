@@ -17,9 +17,8 @@ namespace ForeverNote.API.Controllers
     [Route("api/[controller]/[action]")]
     ////[ApiExplorerSettings(IgnoreApi = false, GroupName = "v1")]
     ////[AuthorizeApiAdmin]
-    ////[ServiceFilter(typeof(ModelValidationAttribute))]
 
-    public class NotebookController : ControllerBase ////BaseODataController
+    public class NotebookController : ControllerBase
     {
         private readonly INotebookFactory _notebookFactory;
         private readonly INotebookService _notebookService;

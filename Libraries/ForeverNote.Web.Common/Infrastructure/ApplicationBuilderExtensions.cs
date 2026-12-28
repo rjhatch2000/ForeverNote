@@ -8,7 +8,6 @@ using ForeverNote.Core.Infrastructure.Endpoints;
 using ForeverNote.Core.Infrastructure.TypeSearch;
 using ForeverNote.Services.Logging;
 using ForeverNote.Web.Common.Middleware;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
@@ -108,7 +107,7 @@ namespace ForeverNote.Web.Common.Infrastructure
                 if (context.HttpContext.Response.StatusCode == 404)
                 {
                     string authHeader = context.HttpContext.Request.Headers[HeaderNames.Authorization];
-                    var apiRequest = authHeader != null && authHeader.Split(' ')[0] == JwtBearerDefaults.AuthenticationScheme;
+                    var apiRequest = authHeader != null && authHeader.Split(' ')[0] == "Bearer";
 
                     var contentTypeProvider = new FileExtensionContentTypeProvider();
                     var staticResource = contentTypeProvider.TryGetContentType(context.HttpContext.Request.Path, out _);
@@ -149,7 +148,7 @@ namespace ForeverNote.Web.Common.Infrastructure
                     return Task.CompletedTask;
 
                 string authHeader = context.HttpContext.Request.Headers[HeaderNames.Authorization];
-                var apiRequest = authHeader != null && authHeader.Split(' ')[0] == JwtBearerDefaults.AuthenticationScheme;
+                var apiRequest = authHeader != null && authHeader.Split(' ')[0] == "Bearer";
 
                 if (apiRequest) return Task.CompletedTask;
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger>();

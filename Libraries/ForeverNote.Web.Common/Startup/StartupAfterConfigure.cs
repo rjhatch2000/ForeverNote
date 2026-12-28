@@ -118,7 +118,6 @@ namespace ForeverNote.Web.Common.Startup
 
             // Users
             ////services.AddScoped<IUserActionEventService, UserActionEve>();
-            _ = services.AddScoped<IUserApiService, UserApiService>();
             _ = services.AddScoped<IUserHistoryPasswordService, UserHistoryPasswordService>();
             _ = services.AddScoped<IUserManagerService, UserManagerService>();
             _ = services.AddScoped<IUserService, UserService>();
@@ -133,11 +132,8 @@ namespace ForeverNote.Web.Common.Startup
         private void RegisterAuthentication(IServiceCollection serviceCollection, IConfiguration configuration)
         {
             _ = serviceCollection.AddScoped<IForeverNoteAuthenticationService, CookieAuthenticationService>();
-            _ = serviceCollection.AddScoped<IApiAuthenticationService, ApiAuthenticationService>();
-            ////serviceCollection.AddScoped<IJwtBearerAuthenticationService, JwtBearerAuthenticationService>();
             ////serviceCollection.AddScoped<ITwoFactorAuthenticationService, TwoFactorAuthenticationService>();
             ////serviceCollection.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
-            ////serviceCollection.AddScoped<IJwtBearerCustomerAuthenticationService, JwtBearerCustomerAuthenticationService>();
             ////serviceCollection.AddScoped<IRefreshTokenService, RefreshTokenService>();
         }
 
