@@ -11,7 +11,7 @@
                 <h2>Search</h2>
                 @if (Model.Terms.Count > 0)
                 {
-                    <h6 class="text-muted">@Model.Total @(Model.Total == 1 ? "note" : "notes")@(Model.Notebooks.Count > 0 ? $" and {Model.Notebooks.Count} {(Model.Notebooks.Count == 1 ? "notebook" : "notebooks")}" : "") found for @Model.Search</h6>
+                    <h6 class="text-muted">@Model.Found found for @Model.Search</h6>
                 }
             </div>
             <div class="col-md-6 text-right">
@@ -38,6 +38,27 @@
                         {
                             <div class="text-muted" style="white-space: pre-line">@Model.Highlight(notebook.Description)</div>
                         }
+                    </a>
+                }
+            </div>
+        </div>
+    }
+    @if (Model.Projects.Count + Model.Tasks.Count > 0)
+    {
+        <div id="found-tasks" class="card">
+            <div class="list-group list-group-flush">
+                @foreach (var project in Model.Projects)
+                {
+                    <a href="/projects/@project.Id" class="list-group-item list-group-item-action text-break">
+                        <strong><i class="fas fa-tasks fa-fw text-muted mr-1"></i>@Model.Highlight(project.Name)</strong>
+                        <div class="text-muted" style="white-space: pre-line">@Model.Highlight(project.Description)</div>
+                    </a>
+                }
+                @foreach (var task in Model.Tasks)
+                {
+                    <a href="/projects/tasks/@task.Id" class="list-group-item list-group-item-action text-break">
+                        <i class="far @(task.CompletedOnUtc == null ? "fa-square" : "fa-check-square") fa-fw text-muted mr-1" title="@(task.CompletedOnUtc == null ? "Task" : "Done")"></i>@Model.Highlight(task.Title)
+                        <div class="text-muted" style="white-space: pre-line">@Model.Highlight(task.Description)</div>
                     </a>
                 }
             </div>

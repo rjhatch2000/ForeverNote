@@ -1,0 +1,89 @@
+@using ForeverNote.Core.Domain.Projects
+@model ProjectViewModel
+
+@{
+    var project = Model.Summary.Project;
+    ViewData["Title"] = project.Name;
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Projects");
+    var open = Model.Tasks.Where(x => x.CompletedOnUtc == null).ToList();
+    var done = Model.Tasks.Where(x => x.CompletedOnUtc != null).OrderByDescending(x => x.CompletedOnUtc).ToList();
+}
+
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <h2>
+                    @project.Name
+                    @if (project.Status != ProjectStatus.Active)
+                    {
+                        <small class="badge badge-secondary">@TaskText.Get(project.Status)</small>
+                    }
+                </h2>
+                <h6><a href="/projects">Projects</a></h6>
+            </div>
+            <div class="col-md-6 text-right">
+                <a href="/projects/@project.Id/edit" class="btn btn-default align-middle">Edit Project</a>
+                <form class="d-inline-block align-middle" method="post" asp-action="Delete" onsubmit="return confirm('Move this project and its tasks to the trash?')">
+                    <input type="hidden" name="id" value="@project.Id" />
+                    <button type="submit" class="btn btn-danger">Delete Project</button>
+                </form>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(project.Description))
+        {
+            <p class="text-muted text-break mt-2 mb-0" style="white-space: pre-line">@project.Description</p>
+        }
+        @if (Model.NotebookName != null)
+        {
+            <p class="mt-2 mb-0 text-break"><a href="/notebooks/notebook/@project.NotebookId"><i class="fas fa-book mr-1"></i>@Model.NotebookName</a></p>
+        }
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="mb-3">
+            @await Html.PartialAsync("_ProjectProgress", Model.Summary)
+        </div>
+        @await Html.PartialAsync("_AddTasks", new AddTasksViewModel(project.Id))
+        @if (open.Count > 0)
+        {
+            <div id="open-tasks" class="card">
+                <div class="list-group list-group-flush">
+                    @foreach (var task in open)
+                    {
+                        @await Html.PartialAsync("_TaskRow", new TaskRowViewModel(task))
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">Nothing to do here.</p>
+        }
+        @if (done.Count > 0)
+        {
+            <details id="done-tasks">
+                <summary class="mb-2">Done (@done.Count)</summary>
+                <div class="card">
+                    <div class="list-group list-group-flush">
+                        @foreach (var task in done)
+                        {
+                            @await Html.PartialAsync("_TaskRow", new TaskRowViewModel(task))
+                        }
+                    </div>
+                </div>
+            </details>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/projects.js" asp-append-version="true"></script>
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+}

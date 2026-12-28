@@ -1,0 +1,68 @@
+@using ForeverNote.Core.Domain.Projects
+@model ProjectsViewModel
+
+@{
+    ViewData["Title"] = "Projects";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Projects");
+}
+
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3">
+                <h2>Projects</h2>
+            </div>
+            <div class="col-md-9 text-right">
+                <a href="/projects/new" class="btn btn-primary">Add Project</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (Model.Projects.Count == 0)
+        {
+            <p class="text-muted">There are no projects yet. A project has tasks: things to do that belong together, such as painting the bedroom.</p>
+        }
+        @if (Model.LooseTaskCount > 0)
+        {
+            <p><a href="/tasks">@Model.LooseTaskCount @(Model.LooseTaskCount == 1 ? "task" : "tasks") without a project</a></p>
+        }
+        @foreach (var group in Model.Projects.GroupBy(x => x.Project.Status))
+        {
+            if (group.Key != ProjectStatus.Active)
+            {
+                <h4 class="mt-3">@TaskText.Get(group.Key)</h4>
+            }
+            <div class="row">
+                @foreach (var item in group)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <div class="card project-card" data-project-id="@item.Project.Id">
+                            <div class="card-body">
+                                <h5 class="mb-1"><a href="/projects/@item.Project.Id" class="text-break">@item.Project.Name</a></h5>
+                                @await Html.PartialAsync("_ProjectProgress", item)
+                                @if (group.Key != ProjectStatus.Finished && item.Open + item.Done > 0)
+                                {
+                                    <div class="mt-2 text-break">
+                                        @if (item.Next != null)
+                                        {
+                                            <span class="text-muted">Next:</span> <a href="/projects/tasks/@item.Next.Id">@item.Next.Title</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">@(item.Open > 0 ? "Everything is waiting" : "No next task")</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

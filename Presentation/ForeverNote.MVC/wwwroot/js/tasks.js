@@ -1,4 +1,4 @@
-// Checks items of checklists off. They stay on the page until it is loaded again, so a mistake is easy to undo.
+// Checks tasks and items of checklists off. They stay on the page until it is loaded again, so a mistake is easy to undo.
 (function () {
     function showDue(item, due) {
         var button = item.querySelector('.task-due');
@@ -26,7 +26,7 @@
         if (list)
             list.classList.remove('d-none');
         showDue(item, due);
-        if (state !== lastState) {
+        if (state !== lastState && item.closest('#dated-tasks, #due-tasks')) {
             var title = document.createElement('div');
             title.className = 'list-group-item py-2 font-weight-bold task-title due-' + state;
             title.textContent = titles[state];
@@ -37,7 +37,8 @@
 
     // Returns whether it is done
     async function change(item, action, values) {
-        var editor = window.noteEditor && noteEditor.noteId === item.dataset.noteId && noteEditor;
+        var isTask = !!item.dataset.taskId; // Of a project, not in a note
+        var editor = !isTask && window.noteEditor && noteEditor.noteId === item.dataset.noteId && noteEditor;
         // Otherwise the editor and this change don't know of each other
         if (editor && !await editor.save()) {
             alert('The item could not be changed, because the changes in its note are not saved.');
@@ -46,19 +47,29 @@
 
         var error;
         try {
-            var response = await postForm('/tasks/' + action, Object.assign({
+            var response = await postForm((isTask ? '/projects/tasks/' : '/tasks/') + action, Object.assign(isTask ? { id: item.dataset.taskId } : {
                 noteId: item.dataset.noteId, index: item.dataset.index, text: item.dataset.text
             }, values));
             if (response.redirected)
                 error = 'You are signed out. Sign in again, then try again.';
             else if (response.status === 404)
-                error = 'The note was deleted.';
+                error = isTask ? 'The task was deleted.' : 'The note was deleted.';
             else if (response.status === 409)
                 error = 'The note was changed, and this item is not in it anymore. Reload the page to see what is.';
             else if (!response.ok)
                 error = 'Something went wrong on the server.';
-            else
-                showMenuCount('Tasks', (await response.json()).taskCount);
+            else {
+                var result = await response.json();
+                showMenuCount('Tasks', result.taskCount);
+                // The page of a project shows how far it is
+                var progress = document.querySelector('.project-progress');
+                if (progress && result.progress) {
+                    progress.textContent = result.progress;
+                    var bar = document.querySelector('.progress-bar');
+                    if (bar)
+                        bar.style.width = result.percent + '%';
+                }
+            }
         } catch {
             error = 'The server could not be reached.';
         }
@@ -100,7 +111,7 @@
             return;
         event.preventDefault(); // It is in the label of the box
         var item = button.closest('.task-item');
-        var chosen = await dueDates.pick(button.getBoundingClientRect(), item.dataset.due, item.dataset.repeat);
+        var chosen = await dueDates.pick(button.getBoundingClientRect(), item.dataset.due, item.dataset.repeat, !!item.dataset.taskId);
         if (!chosen) {
             button.focus({ preventScroll: true });
             return;

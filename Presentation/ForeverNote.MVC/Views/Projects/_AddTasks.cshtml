@@ -1,0 +1,43 @@
+@using ForeverNote.Core.Domain.Projects
+@model AddTasksViewModel
+
+<form id="add-tasks" class="card" action="/projects/tasks/add" method="post" asp-antiforgery="true" autocomplete="off">
+    <div class="card-body pb-2">
+        <textarea name="titles" class="form-control mb-2" rows="2" placeholder="New task, or several: one on each line" aria-label="New tasks" required></textarea>
+        <div class="d-flex flex-wrap align-items-center">
+            @if (Model.ProjectId != null)
+            {
+                <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                <input type="hidden" name="isInProject" value="true" />
+            }
+            else
+            {
+                <select name="projectId" class="custom-select mr-2 mb-2" aria-label="Project">
+                    <option value="">No project</option>
+                    @foreach (var project in Model.Projects.Where(x => x.Status == ProjectStatus.Active))
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                </select>
+            }
+            <select name="priority" class="custom-select mr-2 mb-2" aria-label="Priority">
+                @foreach (var priority in Enum.GetValues<TaskPriority>())
+                {
+                    <option value="@priority">@(priority == 0 ? "Priority" : TaskText.Get(priority))</option>
+                }
+            </select>
+            <select name="effort" class="custom-select mr-2 mb-2" aria-label="Effort">
+                @foreach (var effort in Enum.GetValues<TaskEffort>())
+                {
+                    <option value="@effort">@(effort == 0 ? "Effort" : TaskText.Get(effort))</option>
+                }
+            </select>
+            <div class="custom-control custom-checkbox mr-3 mb-2">
+                <input type="checkbox" id="add-tasks-todo" name="isToDo" value="true" class="custom-control-input" />
+                <label for="add-tasks-todo" class="custom-control-label font-weight-normal">To do</label>
+            </div>
+            <button type="submit" class="btn btn-success mb-2">Add</button>
+            <small id="add-tasks-hint" class="text-muted ml-2 mb-2">Shift+Enter starts another one</small>
+        </div>
+    </div>
+</form>

@@ -23,6 +23,29 @@ public static class AppExtensions
         return (await app.Database.Get<string>("select id from notebooks where name = $1", name))!;
     }
 
+    /// <param name="fields">Like the fields of the form</param>
+    public static async Task<string> AddProject(this App app, string name, Dictionary<string, string>? fields = null)
+    {
+        using var response = await app.Client.Post("/projects/save", new(fields ?? []) { ["name"] = name }, referrer: "/projects/new");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return response.Headers.Location!.ToString().Split('/', '#')[2];
+    }
+
+    /// <returns>The id of the task</returns>
+    public static async Task<string> AddTask(this App app, string title, string projectId = "", string priority = "", string effort = "")
+    {
+        using var response = await app.Client.Post("/projects/tasks/add",
+            new() { ["titles"] = title, ["projectId"] = projectId, ["priority"] = priority, ["effort"] = effort }, referrer: "/tasks");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return (await app.Database.Get<string>("select id from project_tasks where title = $1", title))!;
+    }
+
+    public static async Task SetTask(this App app, string id, string action, string field, string value)
+    {
+        using var response = await app.Client.Post($"/projects/tasks/{action}", new() { ["id"] = id, [field] = value }, referrer: "/tasks");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     public static async Task<string> AddNote(this App app, string title, string body = "", string notebookId = "", string tags = "")
     {
         var response = await app.Client.Post("/Notes/CreateNoteFromModal",

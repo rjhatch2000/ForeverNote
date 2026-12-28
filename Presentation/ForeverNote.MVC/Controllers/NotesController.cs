@@ -3,6 +3,7 @@ using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,6 +24,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly NoteEditTracker _noteEditTracker;
         private readonly NoteSortSetting _noteSortSetting;
         private readonly NoteCardsFactory _noteCardsFactory;
+        private readonly ProjectService _projectService;
 
         public NotesController(
             NotebookWrapper notebookWrapper,
@@ -34,7 +36,8 @@ namespace ForeverNote.MVC.Controllers
             INoteFileService noteFileService,
             NoteEditTracker noteEditTracker,
             NoteSortSetting noteSortSetting,
-            NoteCardsFactory noteCardsFactory
+            NoteCardsFactory noteCardsFactory,
+            ProjectService projectService
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -47,6 +50,7 @@ namespace ForeverNote.MVC.Controllers
             _noteEditTracker = noteEditTracker;
             _noteSortSetting = noteSortSetting;
             _noteCardsFactory = noteCardsFactory;
+            _projectService = projectService;
         }
 
         public async Task<IActionResult> Index()
@@ -102,6 +106,8 @@ namespace ForeverNote.MVC.Controllers
                     .Where(x => model.Terms.All(term => Contains(x.Name, term) || Contains(x.Description, term)))
                     .OrderBy(x => model.NotebookPaths[x.Id], StringComparer.CurrentCultureIgnoreCase)
                     .ToList();
+                model.Projects = await _projectService.SearchProjects(model.Terms);
+                model.Tasks = await _projectService.SearchTasks(model.Terms);
             }
             return View(model);
 

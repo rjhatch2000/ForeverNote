@@ -1,0 +1,19 @@
+@model ForeverNote.Services.Projects.ProjectSummary
+
+<div class="small text-muted">
+    @if (Model.Project.Priority != 0)
+    {
+        <span class="badge @TaskText.GetColor(Model.Project.Priority)" title="Priority">@TaskText.Get(Model.Project.Priority)</span>
+    }
+    @if (Model.Project.IsReward)
+    {
+        <i class="fas fa-gift" title="Reward"></i>
+    }
+    <span class="project-progress">@Model.Progress</span>
+</div>
+@if (!Model.Project.IsOngoing)
+{
+    <div class="progress progress-xs mt-1">
+        <div class="progress-bar bg-success" style="width: @Model.Percent%"></div>
+    </div>
+}

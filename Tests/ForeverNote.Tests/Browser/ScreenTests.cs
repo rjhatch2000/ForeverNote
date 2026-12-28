@@ -21,12 +21,18 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         _ = await app.AddRecording(noteId, new string('r', 100));
         _ = await app.AddFile(noteId, new string('f', 100) + ".mp4", [1]);
         _ = await app.AddAlert(noteId, new(2090, 1, 1), new string('a', 100), "2w");
+        var projectId = await app.AddProject(NewName(new string('p', 60)), new() { ["description"] = new string('d', 200), ["notebookId"] = notebookId, ["priority"] = "Urgent" });
+        var taskId = await app.AddTask(NewName(new string('k', 100)), projectId, "Urgent", "XXL");
+        _ = await app.AddTask(NewName(new string('l', 100)));
+        await app.SetTask(taskId, "setdue", "dueOn", "2020-01-01");
+        var deletedId = await app.AddProject(NewName(new string('q', 60)));
+        _ = await app.Client.Post("/projects/delete", new() { ["id"] = deletedId });
         await using var page = await browser.Open(app, "/", device.In(orientation));
 
         foreach (var url in new[]
         {
             "/", "/notes", $"/notes/note/{noteId}", "/recent", "/search?q=xxx", "/notebooks", $"/notebooks/notebook/{notebookId}", $"/notebooks/notebook/{notebookId}/{noteId}",
-            "/pinned", "/tags", "/tasks", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
+            "/pinned", "/tags", "/tasks", "/projects", "/projects/new", $"/projects/{projectId}", $"/projects/{projectId}/edit", $"/projects/tasks/{taskId}", "/search?q=ppp", "/search?q=kkk", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
         })
         {
             var response = await page.Page.GotoAsync(url);

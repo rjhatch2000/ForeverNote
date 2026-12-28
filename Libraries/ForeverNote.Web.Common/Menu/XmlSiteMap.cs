@@ -5,6 +5,7 @@ using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Services.Media;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Routing;
 using System;
@@ -28,6 +29,7 @@ namespace ForeverNote.Web.Common.Menu
         private readonly INoteService _noteService;
         private readonly ITrashService _trashService;
         private readonly NoteAppSettings _noteAppSettings;
+        private readonly ProjectService _projectService;
 
         #endregion
 
@@ -41,7 +43,8 @@ namespace ForeverNote.Web.Common.Menu
             INotebookService notebookService,
             INoteService noteService,
             ITrashService trashService,
-            NoteAppSettings noteAppSettings
+            NoteAppSettings noteAppSettings,
+            ProjectService projectService
         )
         {
             RootNode = new SiteMapNode();
@@ -50,6 +53,7 @@ namespace ForeverNote.Web.Common.Menu
             _noteService = noteService;
             _trashService = trashService;
             _noteAppSettings = noteAppSettings;
+            _projectService = projectService;
         }
 
         #endregion
@@ -179,11 +183,14 @@ namespace ForeverNote.Web.Common.Menu
             var notesNode = RootNode.ChildNodes.First(x => x.SystemName == "Notes");
             notesNode.Title = string.Format(notesNode.Title, await _noteService.GetNoteCountAsync());
 
+            var projectsNode = RootNode.ChildNodes.First(x => x.SystemName == "Projects");
+            projectsNode.Title = string.Format(projectsNode.Title, await _projectService.GetActiveProjectCount());
+
             var tasksNode = RootNode.ChildNodes.First(x => x.SystemName == "Tasks");
             tasksNode.Title = string.Format(tasksNode.Title, await _noteService.GetOpenTaskCountAsync());
 
             var trashNode = RootNode.ChildNodes.First(x => x.SystemName == "Trash");
-            trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount());
+            trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount() + await _projectService.GetDeletedCount());
 
             // Get the notebooks...
             var notebooksNode = RootNode.ChildNodes.First(x => x.SystemName == "Notebooks");

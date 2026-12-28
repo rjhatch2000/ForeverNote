@@ -1,6 +1,7 @@
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using ForeverNote.Services.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,6 +21,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly ScratchpadSetting _scratchpadSetting;
         private readonly NotebookWrapper _notebookWrapper;
         private readonly ITrashService _trashService;
+        private readonly ProjectService _projectService;
 
         public HomeController(
             INoteService noteService,
@@ -28,7 +30,8 @@ namespace ForeverNote.MVC.Controllers
             NoteTaskList noteTaskList,
             ScratchpadSetting scratchpadSetting,
             NotebookWrapper notebookWrapper,
-            ITrashService trashService
+            ITrashService trashService,
+            ProjectService projectService
         )
         {
             _noteService = noteService;
@@ -38,6 +41,7 @@ namespace ForeverNote.MVC.Controllers
             _scratchpadSetting = scratchpadSetting;
             _notebookWrapper = notebookWrapper;
             _trashService = trashService;
+            _projectService = projectService;
         }
 
         public async Task<IActionResult> Index()
@@ -51,10 +55,15 @@ namespace ForeverNote.MVC.Controllers
             // It can be tomorrow already where the browser is. tasks.js leaves out what isn't due there.
             var lastDay = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
 
+            var projects = (await _projectService.GetProjects()).ToDictionary(x => x.Id);
+
             return View(new HomeViewModel
             {
                 Scratchpad = scratchpad,
-                DueTasks = await _noteTaskList.Get(x => x.DueOn <= lastDay),
+                DueTasks = new TasksViewModel(
+                    await _noteTaskList.Get(x => x.DueOn <= lastDay),
+                    (await _projectService.GetOpenTasks(lastDay)).Select(x => new TaskRowViewModel(x, projects.GetValueOrDefault(x.ProjectId ?? ""))).ToList(),
+                    []),
                 PinnedNotes = shownPinnedNotes,
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,
                 RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),

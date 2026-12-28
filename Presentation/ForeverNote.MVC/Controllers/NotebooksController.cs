@@ -6,6 +6,7 @@ using ForeverNote.MVC.Models;
 using ForeverNote.Services.Authentication;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
@@ -23,6 +24,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly NoteCardsFactory _noteCardsFactory;
         private readonly NoteAppSettings _noteAppSettings;
+        private readonly ProjectService _projectService;
 
         public NotebooksController(
             NotebookWrapper notebookWrapper,
@@ -32,7 +34,8 @@ namespace ForeverNote.MVC.Controllers
             INotebookPictureService notebookPictureService,
             INoteService noteService,
             NoteCardsFactory noteCardsFactory,
-            NoteAppSettings noteAppSettings
+            NoteAppSettings noteAppSettings,
+            ProjectService projectService
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -43,6 +46,7 @@ namespace ForeverNote.MVC.Controllers
             _noteService = noteService;
             _noteCardsFactory = noteCardsFactory;
             _noteAppSettings = noteAppSettings;
+            _projectService = projectService;
         }
 
         public async Task<IActionResult> Index()
@@ -63,6 +67,7 @@ namespace ForeverNote.MVC.Controllers
 
             // From the top level down to the parent of this notebook
             model.ParentNotebooks = (await _notebookService.GetNotebookBreadCrumb(model.Notebook)).SkipLast(1).ToList();
+            model.Projects = (await _projectService.GetProjects()).Where(x => x.NotebookId == id).ToList();
             model.Edit = await GetEditModel(model.Notebook);
             var subNotebooks = await _notebookService.GetAllNotebooksByParentNotebookId(id, includeAllLevels: true);
             model.Delete = new DeleteNotebookViewModel

@@ -4,11 +4,6 @@
 
 @{
     ViewData["Title"] = "Home";
-
-    var dueTasks = Model.DueTasks
-        .SelectMany(note => note.Tasks.Select(task => (Note: note, Task: task)))
-        .OrderBy(x => x.Task.DueOn)
-        .ToList();
 }
 
 <link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
@@ -52,15 +47,12 @@
 
         <div class="row">
             <div class="col-lg-7">
-                @if (dueTasks.Count > 0)
+                @if (Model.DueTasks.Notes.Count > 0 || Model.DueTasks.Tasks.Count > 0)
                 {
                     @* tasks.js shows it when something is late or for today, and leaves out the rest *@
                     <div id="due-tasks" class="card d-none" data-due-only="true">
                         <div class="list-group list-group-flush">
-                            @foreach (var (item, task) in dueTasks)
-                            {
-                                @await Html.PartialAsync("~/Views/Tasks/_Task.cshtml", task, new ViewDataDictionary(ViewData) { ["Note"] = item, ["ShowNote"] = true })
-                            }
+                            @await Html.PartialAsync("~/Views/Tasks/_DatedTasks.cshtml", Model.DueTasks)
                         </div>
                         <div class="card-footer py-2"><a href="/tasks">All tasks</a></div>
                     </div>

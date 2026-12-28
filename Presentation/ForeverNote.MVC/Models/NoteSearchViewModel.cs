@@ -1,5 +1,6 @@
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Projects;
 using Microsoft.AspNetCore.Html;
 using System.Text.RegularExpressions;
 
@@ -14,6 +15,10 @@ namespace ForeverNote.MVC.Models
         public IList<string> Terms { get; set; }
         /// <summary>The ones with all of the terms in their name or description</summary>
         public IList<Notebook> Notebooks { get; set; } = [];
+        /// <summary>The ones with all of the terms in their name or description</summary>
+        public IList<Project> Projects { get; set; } = [];
+        /// <summary>The ones with all of the terms in their title or description, also when they are done</summary>
+        public IList<ProjectTask> Tasks { get; set; } = [];
         public IList<Note> Notes { get; set; }
         /// <summary>The number of notes in all of the results</summary>
         public int Total { get; set; }
@@ -25,6 +30,21 @@ namespace ForeverNote.MVC.Models
         public ILookup<string, string> Files { get; set; }
         /// <summary>By notebook id</summary>
         public IDictionary<string, string> NotebookPaths { get; set; }
+
+        /// <summary>
+        /// Like "2 notes, 1 notebook and 1 task"
+        /// </summary>
+        public string Found
+        {
+            get
+            {
+                var parts = new[] { (Count: Total, Name: "note"), (Count: Notebooks.Count, Name: "notebook"), (Count: Projects.Count, Name: "project"), (Count: Tasks.Count, Name: "task") }
+                    .Where((x, i) => i == 0 || x.Count > 0)
+                    .Select(x => $"{x.Count} {x.Name}{(x.Count == 1 ? "" : "s")}")
+                    .ToList();
+                return parts.Count == 1 ? parts[0] : string.Join(", ", parts.SkipLast(1)) + " and " + parts[^1];
+            }
+        }
 
         /// <summary>
         /// The titles of the images with a search term in it

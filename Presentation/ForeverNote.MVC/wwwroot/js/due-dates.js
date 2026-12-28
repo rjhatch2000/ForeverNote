@@ -92,8 +92,8 @@ var dueDates = (function () {
 
     var close;
 
-    // Asks for a date next to the rectangle. Resolves to { due, repeat }, both '' to remove them, or undefined to change nothing.
-    function pick(rectangle, current, currentRepeat) {
+    // Asks for a date next to the rectangle, and for how often unless it is once. Resolves to { due, repeat }, both '' to remove them, or undefined to change nothing.
+    function pick(rectangle, current, currentRepeat, isOnce) {
         if (close)
             close();
         return new Promise(function (resolve) {
@@ -116,6 +116,7 @@ var dueDates = (function () {
                 select.add(new Option(formatRepeat(repeat), repeat));
             });
             select.value = shownRepeat;
+            select.hidden = !!isOnce;
             select.addEventListener('change', function () {
                 if (select.value && !input.value)
                     input.value = addDays(0);

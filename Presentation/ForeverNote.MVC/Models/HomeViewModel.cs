@@ -7,8 +7,8 @@ namespace ForeverNote.MVC.Models
     {
         /// <summary>Null when there is none</summary>
         public Note Scratchpad { get; set; }
-        /// <summary>Unchecked items that are late or due today, wherever the browser is</summary>
-        public IList<NoteTasksViewModel> DueTasks { get; set; }
+        /// <summary>Tasks and unchecked items that are late or due today, wherever the browser is</summary>
+        public TasksViewModel DueTasks { get; set; }
         /// <summary>Without the scratchpad</summary>
         public IList<Note> PinnedNotes { get; set; }
         public bool HasMorePinnedNotes { get; set; }

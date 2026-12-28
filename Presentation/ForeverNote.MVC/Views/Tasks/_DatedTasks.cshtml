@@ -1,0 +1,22 @@
+@model TasksViewModel
+
+@{
+    // In one list, the first ones first. tasks.js divides them into late, today and later.
+    var dated = Model.Notes
+        .SelectMany(note => note.Tasks.Where(x => x.DueOn != null).Select(task => (task.DueOn, Note: note, Item: task, Row: (TaskRowViewModel)null)))
+        .Concat(Model.Tasks.Where(x => x.Task.DueOn != null).Select(row => (row.Task.DueOn, (NoteTasksViewModel)null, (ForeverNote.Services.Notes.NoteTask)null, row)))
+        .OrderBy(x => x.DueOn)
+        .ToList();
+}
+
+@foreach (var (_, note, item, row) in dated)
+{
+    if (row != null)
+    {
+        @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row)
+    }
+    else
+    {
+        @await Html.PartialAsync("~/Views/Tasks/_Task.cshtml", item, new ViewDataDictionary(ViewData) { ["Note"] = note, ["ShowNote"] = true })
+    }
+}

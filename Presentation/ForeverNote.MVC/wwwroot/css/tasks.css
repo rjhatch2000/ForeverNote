@@ -1,6 +1,12 @@
 .task-item { cursor: pointer; }
 .task-item input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; margin-top: .2rem; }
 .task-text { white-space: pre-line; }
+/* Its title is a link, so only the box checks it */
+.project-task { cursor: auto; }
+.project-task input { cursor: pointer; }
+.project-task a.task-text { color: inherit !important; margin-right: .25rem; }
+#add-tasks .custom-select { width: auto; max-width: 100%; }
+#done-tasks summary { cursor: pointer; }
 .task-item input:checked ~ div .task-text { text-decoration: line-through; opacity: .6; }
 .task-due span:not(:empty) { margin-left: .4rem; }
 .task-repeat { font-size: .7rem; }

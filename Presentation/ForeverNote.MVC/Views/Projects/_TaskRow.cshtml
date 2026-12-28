@@ -1,0 +1,39 @@
+@model TaskRowViewModel
+
+@{
+    var task = Model.Task;
+    var due = task.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+}
+
+<div class="list-group-item d-flex py-2 task-item project-task" data-task-id="@task.Id" data-due="@due">
+    @* No autocomplete: a reloaded page has to show what is stored *@
+    <input type="checkbox" id="task-@task.Id" class="mr-3" autocomplete="off" checked="@(task.CompletedOnUtc != null)" aria-label="@task.Title is done" />
+    <div class="mr-auto">
+        <a href="/projects/tasks/@task.Id" class="task-text text-break">@task.Title</a>
+        @if (task.Priority != 0)
+        {
+            <span class="badge @TaskText.GetColor(task.Priority)" title="Priority">@TaskText.Get(task.Priority)</span>
+        }
+        @if (task.Effort != 0)
+        {
+            <span class="badge badge-light border" title="Effort">@TaskText.Get(task.Effort)</span>
+        }
+        @if (task.IsToDo)
+        {
+            <span class="badge badge-info">To do</span>
+        }
+        @if (task.IsWaitingOn)
+        {
+            <span class="badge badge-dark">Waiting</span>
+        }
+        @if (task.IsReward)
+        {
+            <i class="fas fa-gift text-muted small" title="Reward"></i>
+        }
+        @if (Model.Project != null)
+        {
+            <small class="d-block text-break"><a href="/projects/@Model.Project.Id">@Model.Project.Name</a></small>
+        }
+    </div>
+    <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span></button>
+</div>

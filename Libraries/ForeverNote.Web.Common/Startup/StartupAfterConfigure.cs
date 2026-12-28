@@ -21,6 +21,7 @@ using ForeverNote.Services.Media;
 using ForeverNote.Services.Migrations;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using ForeverNote.Services.Security;
 using ForeverNote.Services.Tasks;
 using ForeverNote.Services.Users;
@@ -93,6 +94,7 @@ namespace ForeverNote.Web.Common.Startup
             // Alerts
             _ = services.AddScoped<EmailSender>();
             _ = services.AddScoped<NoteAlertService>();
+            _ = services.AddScoped<ProjectService>();
 
             // Notebooks
             _ = services.AddScoped<INotebookService, NotebookService>();

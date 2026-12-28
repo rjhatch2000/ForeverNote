@@ -6,6 +6,7 @@ using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Projects;
 using ForeverNote.Core.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -72,6 +73,7 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<NoteFile>().HasIndex(x => x.NoteId);
             _ = modelBuilder.Entity<NoteAlert>().HasIndex(x => x.NoteId);
             _ = modelBuilder.Entity<NoteAlert>().HasIndex(x => x.NextOnUtc);
+            _ = modelBuilder.Entity<ProjectTask>().HasIndex(x => x.ProjectId);
             _ = modelBuilder.Entity<NoteTag>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<User>().HasIndex(x => x.Email);
             _ = modelBuilder.Entity<User>().HasIndex(x => x.UserGuid);

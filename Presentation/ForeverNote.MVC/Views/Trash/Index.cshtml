@@ -1,7 +1,8 @@
-@model NoteCardsViewModel
+@model TrashViewModel
 
 @{
     ViewData["Title"] = "Trash";
+    var isEmpty = Model.Cards.Total + Model.Projects.Count + Model.Tasks.Count == 0;
     ForeverNoteHtml.SetActiveMenuItemSystemName("Trash");
 }
 
@@ -12,9 +13,9 @@
                 <h2>Trash</h2>
             </div>
             <div class="col-md-9 text-right">
-                @if (Model.Total > 0)
+                @if (!isEmpty)
                 {
-                    <form method="post" asp-action="Empty" onsubmit="return confirm('Permanently delete all notes in the trash? This cannot be undone.')">
+                    <form method="post" asp-action="Empty" onsubmit="return confirm('Permanently delete everything in the trash? This cannot be undone.')">
                         <button type="submit" class="btn btn-danger">Empty Trash</button>
                     </form>
                 }
@@ -24,11 +25,26 @@
 </section>
 
 <section class="content">
-    @if (Model.Total == 0)
+    @if (isEmpty)
     {
         <p class="text-muted ml-2">The trash is empty.</p>
     }
+    @if (Model.Projects.Count + Model.Tasks.Count > 0)
+    {
+        <div id="deleted-tasks" class="card">
+            <div class="list-group list-group-flush">
+                @foreach (var project in Model.Projects)
+                {
+                    @await Html.PartialAsync("_DeletedItem", (project.Id, Kind: "Project", project.Name))
+                }
+                @foreach (var task in Model.Tasks)
+                {
+                    @await Html.PartialAsync("_DeletedItem", (task.Id, Kind: "Task", task.Title))
+                }
+            </div>
+        </div>
+    }
     <div class="row">
-        @await Html.PartialAsync("_NoteCards", Model)
+        @await Html.PartialAsync("_NoteCards", Model.Cards)
     </div>
 </section>

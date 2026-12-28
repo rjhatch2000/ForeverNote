@@ -1,13 +1,8 @@
-@model IList<NoteTasksViewModel>
+@model TasksViewModel
 
 @{
     ViewData["Title"] = "Tasks";
     ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
-
-    var dated = Model
-        .SelectMany(note => note.Tasks.Where(x => x.DueOn != null).Select(task => (Note: note, Task: task)))
-        .OrderBy(x => x.Task.DueOn)
-        .ToList();
 }
 
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
@@ -29,23 +24,42 @@
 
 <section class="content">
     <div class="container-fluid">
-        @if (Model.Count == 0)
+        @await Html.PartialAsync("~/Views/Projects/_AddTasks.cshtml", new AddTasksViewModel(null, Model.Projects))
+        @if (Model.Notes.Count == 0 && Model.Tasks.Count == 0)
         {
-            <p id="no-tasks" class="text-muted">Nothing to do. The unchecked items of the checklists in your notes are shown here.</p>
+            <p id="no-tasks" class="text-muted">Nothing to do. The tasks of your projects and the unchecked items of the checklists in your notes are shown here.</p>
         }
-        @if (dated.Count > 0)
+        @if (Model.Notes.Any(x => x.Tasks.Any(task => task.DueOn != null)) || Model.Tasks.Any(x => x.Task.DueOn != null))
         {
-            @* tasks.js divides them into late, today and later *@
             <div id="dated-tasks" class="card">
                 <div class="list-group list-group-flush">
-                    @foreach (var (item, task) in dated)
+                    @await Html.PartialAsync("_DatedTasks", Model)
+                </div>
+            </div>
+        }
+        @* In the order of the projects, and first the ones without *@
+        @foreach (var group in Model.Tasks.Where(x => x.Task.DueOn == null).GroupBy(x => x.Project).OrderBy(x => x.Key == null ? -1 : Model.Projects.IndexOf(x.Key)))
+        {
+            <div class="card task-project">
+                <div class="card-header">
+                    @if (group.Key == null)
                     {
-                        @await Html.PartialAsync("_Task", task, new ViewDataDictionary(ViewData) { ["Note"] = item, ["ShowNote"] = true })
+                        <strong>No project</strong>
+                    }
+                    else
+                    {
+                        <a href="/projects/@group.Key.Id" class="font-weight-bold text-break"><i class="fas fa-tasks mr-1"></i>@group.Key.Name</a>
+                    }
+                </div>
+                <div class="list-group list-group-flush">
+                    @foreach (var row in group)
+                    {
+                        @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", new TaskRowViewModel(row.Task))
                     }
                 </div>
             </div>
         }
-        @foreach (var item in Model.Where(x => x.Tasks.Any(task => task.DueOn == null)))
+        @foreach (var item in Model.Notes.Where(x => x.Tasks.Any(task => task.DueOn == null)))
         {
             <div class="card task-note">
                 <div class="card-header d-flex align-items-center">
@@ -67,6 +81,7 @@
 </section>
 
 @section Scripts {
+    <script src="~/js/projects.js" asp-append-version="true"></script>
     <script src="~/js/due-dates.js" asp-append-version="true"></script>
     <script src="~/js/tasks.js" asp-append-version="true"></script>
 }

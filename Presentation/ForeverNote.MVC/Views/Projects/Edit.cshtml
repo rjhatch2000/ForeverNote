@@ -1,0 +1,72 @@
+@using ForeverNote.Core.Domain.Projects
+@model EditProjectViewModel
+
+@{
+    var project = Model.Project;
+    ViewData["Title"] = Model.IsNew ? "New Project" : project.Name;
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Projects");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>@(Model.IsNew ? "New Project" : "Edit Project")</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-8">
+                <form id="project-form" class="card" method="post" asp-action="Save" autocomplete="off">
+                    <input type="hidden" name="id" value="@(Model.IsNew ? "" : project.Id)" />
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="project-name">Name</label>
+                            <input type="text" id="project-name" name="name" class="form-control" value="@project.Name" required autofocus="@Model.IsNew" />
+                        </div>
+                        <div class="form-group">
+                            <label for="project-description">Description</label>
+                            <textarea id="project-description" name="description" class="form-control" rows="3">@project.Description</textarea>
+                        </div>
+                        <div class="form-row">
+                        <div class="form-group col-sm-6">
+                            <label for="project-status">Status</label>
+                            <select id="project-status" name="status" class="custom-select">
+                                @foreach (var choice in Enum.GetValues<ProjectStatus>())
+                                {
+                                    <option value="@choice" selected="@(choice == project.Status)">@TaskText.Get(choice)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-sm-6">
+                            <label for="project-priority">Priority</label>
+                            <select id="project-priority" name="priority" class="custom-select">
+                                @foreach (var choice in Enum.GetValues<TaskPriority>())
+                                {
+                                    <option value="@choice" selected="@(choice == project.Priority)">@TaskText.Get(choice)</option>
+                                }
+                            </select>
+                        </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="project-notebook">Notebook with its notes</label>
+                            <select id="project-notebook" name="notebookId" asp-items="Model.Notebooks" class="custom-select"></select>
+                        </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" id="project-ongoing" name="isOngoing" value="true" class="custom-control-input" checked="@project.IsOngoing" />
+                        <label for="project-ongoing" class="custom-control-label font-weight-normal">Ongoing: it doesn't have an end</label>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" id="project-reward" name="isReward" value="true" class="custom-control-input" checked="@project.IsReward" />
+                        <label for="project-reward" class="custom-control-label font-weight-normal">Reward: its tasks are treats</label>
+                    </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-success">Save</button>
+                        <a href="/projects/@(Model.IsNew ? "" : project.Id)" class="btn btn-default">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

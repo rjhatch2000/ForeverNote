@@ -1,13 +1,15 @@
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.MVC.Factories;
+using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ForeverNote.MVC.Controllers
 {
     /// <summary>
-    /// The unchecked items of all checklists. Not to be confused with ScheduleTasksController.
+    /// The tasks of all projects, and the unchecked items of all checklists. Not to be confused with ScheduleTasksController.
     /// </summary>
     [Authorize]
     [Route("tasks")]
@@ -16,22 +18,30 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly NoteEditTracker _noteEditTracker;
         private readonly NoteTaskList _noteTaskList;
+        private readonly ProjectService _projectService;
 
         public TasksController(
             INoteService noteService,
             NoteEditTracker noteEditTracker,
-            NoteTaskList noteTaskList
+            NoteTaskList noteTaskList,
+            ProjectService projectService
         )
         {
             _noteService = noteService;
             _noteEditTracker = noteEditTracker;
             _noteTaskList = noteTaskList;
+            _projectService = projectService;
         }
 
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
-            return View(await _noteTaskList.Get());
+            var projects = await _projectService.GetProjects();
+            var projectsById = projects.ToDictionary(x => x.Id);
+            return View(new TasksViewModel(
+                await _noteTaskList.Get(),
+                (await _projectService.GetOpenTasks()).Select(x => new TaskRowViewModel(x, projectsById.GetValueOrDefault(x.ProjectId ?? ""))).ToList(),
+                projects));
         }
 
         [HttpPost("SetDone")]

@@ -1,7 +1,9 @@
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.MVC.Factories;
+using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,13 +18,15 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly ITrashService _trashService;
         private readonly NoteCardsFactory _noteCardsFactory;
+        private readonly ProjectService _projectService;
 
         public TrashController(
             NotebookWrapper notebookWrapper,
             INotebookService notebookService,
             INoteService noteService,
             ITrashService trashService,
-            NoteCardsFactory noteCardsFactory
+            NoteCardsFactory noteCardsFactory,
+            ProjectService projectService
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -30,12 +34,13 @@ namespace ForeverNote.MVC.Controllers
             _noteService = noteService;
             _trashService = trashService;
             _noteCardsFactory = noteCardsFactory;
+            _projectService = projectService;
         }
 
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
-            return View(await _noteCardsFactory.Get(NoteListKind.Trash));
+            return View(new TrashViewModel(await _noteCardsFactory.Get(NoteListKind.Trash), await _projectService.GetDeletedProjects(), await _projectService.GetDeletedTasks()));
         }
 
         [HttpGet("{noteId}")]
@@ -78,7 +83,36 @@ namespace ForeverNote.MVC.Controllers
         {
             foreach (var note in await _trashService.GetNotes())
                 await _noteService.DeleteNote(note);
+            await _projectService.EmptyTrash();
 
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost("RestoreProject")]
+        public async Task<IActionResult> RestoreProject(string id)
+        {
+            var project = await _projectService.RestoreProject(id);
+            return project == null ? RedirectToAction(nameof(Index)) : Redirect($"/projects/{project.Id}");
+        }
+
+        [HttpPost("RestoreTask")]
+        public async Task<IActionResult> RestoreTask(string id)
+        {
+            var task = await _projectService.RestoreTask(id);
+            return task == null ? RedirectToAction(nameof(Index)) : Redirect($"/projects/tasks/{task.Id}");
+        }
+
+        [HttpPost("DeleteProjectForever")]
+        public async Task<IActionResult> DeleteProjectForever(string id)
+        {
+            await _projectService.DeleteProjectForever(id);
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost("DeleteTaskForever")]
+        public async Task<IActionResult> DeleteTaskForever(string id)
+        {
+            await _projectService.DeleteTaskForever(id);
             return RedirectToAction(nameof(Index));
         }
 

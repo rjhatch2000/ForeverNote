@@ -1,0 +1,67 @@
+using System;
+
+namespace ForeverNote.Core.Domain.Projects
+{
+    /// <summary>
+    /// How soon. The numbers are stored; <see cref="Rank"/> gives the order.
+    /// </summary>
+    public enum TaskPriority
+    {
+        None = 0,
+        Urgent = 1,
+        Now = 2,
+        Next = 3,
+        Soon = 4,
+        Backlog = 5,
+        Deferred = 6,
+    }
+
+    /// <summary>
+    /// How much work, in the sizes of shirts
+    /// </summary>
+    public enum TaskEffort
+    {
+        None = 0,
+        XXS = 1,
+        XS = 2,
+        S = 3,
+        M = 4,
+        L = 5,
+        XL = 6,
+        XXL = 7,
+    }
+
+    /// <summary>
+    /// Something to do. Not to be confused with an item of a checklist, which is only text in a note, or a ScheduleTask.
+    /// </summary>
+    public class ProjectTask : BaseEntity
+    {
+        /// <summary>Empty when it isn't in a project</summary>
+        public string ProjectId { get; set; }
+
+        public string Title { get; set; }
+
+        public string Description { get; set; }
+
+        public TaskEffort Effort { get; set; }
+
+        public TaskPriority Priority { get; set; }
+
+        /// <summary>Picked to be done in the near future</summary>
+        public bool IsToDo { get; set; }
+
+        /// <summary>Someone or something else has to come first</summary>
+        public bool IsWaitingOn { get; set; }
+
+        /// <summary>A treat</summary>
+        public bool IsReward { get; set; }
+
+        public DateOnly? DueOn { get; set; }
+
+        /// <summary>Null when it isn't done</summary>
+        public DateTime? CompletedOnUtc { get; set; }
+
+        /// <summary>In the trash by itself. When only its project is, this is false.</summary>
+        public bool IsDeleted { get; set; }
+    }
+}

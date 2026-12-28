@@ -1,0 +1,100 @@
+@using ForeverNote.Core.Domain.Projects
+@model EditTaskViewModel
+
+@{
+    var task = Model.Task;
+    ViewData["Title"] = task.Title;
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <h2>Task</h2>
+            </div>
+            <div class="col-md-6 text-right">
+                <form method="post" asp-action="DeleteTask">
+                    <input type="hidden" name="id" value="@task.Id" />
+                    <button type="submit" class="btn btn-danger">Delete Task</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-8">
+                <form id="task-form" class="card" method="post" asp-action="SaveTask" autocomplete="off">
+                    <input type="hidden" name="id" value="@task.Id" />
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="task-title">Title</label>
+                            <input type="text" id="task-title" name="title" class="form-control" value="@task.Title" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="task-description">Description</label>
+                            <textarea id="task-description" name="description" class="form-control" rows="4">@task.Description</textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-sm-6">
+                                <label for="task-project">Project</label>
+                                <select id="task-project" name="projectId" class="custom-select">
+                                    <option value="">No project</option>
+                                    @foreach (var project in Model.Projects)
+                                    {
+                                        <option value="@project.Id" selected="@(project.Id == task.ProjectId)">@project.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="form-group col-sm-6">
+                                <label for="task-due">Due date</label>
+                                <input type="date" id="task-due" name="dueOn" class="form-control" value="@task.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" min="1900-01-01" max="2999-12-31" />
+                            </div>
+                        <div class="form-group col-sm-6">
+                            <label for="task-priority">Priority</label>
+                            <select id="task-priority" name="priority" class="custom-select">
+                                @foreach (var choice in Enum.GetValues<TaskPriority>())
+                                {
+                                    <option value="@choice" selected="@(choice == task.Priority)">@TaskText.Get(choice)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-sm-6">
+                            <label for="task-effort">Effort</label>
+                            <select id="task-effort" name="effort" class="custom-select">
+                                @foreach (var choice in Enum.GetValues<TaskEffort>())
+                                {
+                                    <option value="@choice" selected="@(choice == task.Effort)">@TaskText.Get(choice)</option>
+                                }
+                            </select>
+                        </div>
+                        </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" id="task-todo" name="isToDo" value="true" class="custom-control-input" checked="@task.IsToDo" />
+                        <label for="task-todo" class="custom-control-label font-weight-normal">To do: picked to be done soon</label>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" id="task-waiting" name="isWaitingOn" value="true" class="custom-control-input" checked="@task.IsWaitingOn" />
+                        <label for="task-waiting" class="custom-control-label font-weight-normal">Waiting on someone or something</label>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" id="task-reward" name="isReward" value="true" class="custom-control-input" checked="@task.IsReward" />
+                        <label for="task-reward" class="custom-control-label font-weight-normal">Reward: a treat</label>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-2">
+                        <input type="checkbox" id="task-done" name="isDone" value="true" class="custom-control-input" checked="@(task.CompletedOnUtc != null)" />
+                        <label for="task-done" class="custom-control-label font-weight-normal">Done</label>
+                    </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-success">Save</button>
+                        <a href="@(string.IsNullOrEmpty(task.ProjectId) ? "/tasks" : $"/projects/{task.ProjectId}")" class="btn btn-default">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

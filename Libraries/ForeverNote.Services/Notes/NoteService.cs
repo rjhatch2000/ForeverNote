@@ -10,6 +10,7 @@ using ForeverNote.Services.Tasks;
 using Microsoft.EntityFrameworkCore;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Notebooks;
+using ForeverNote.Services.Projects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,6 +79,7 @@ namespace ForeverNote.Services.Notes
         private readonly IRepository<NoteFile> _fileRepository;
         private readonly ContentStore _contentStore;
         private readonly IRepository<NoteAlert> _alertRepository;
+        private readonly ProjectService _projectService;
 
         ////private readonly IRepository<NoteTag> _noteTagRepository;
         ////private readonly IRepository<User> _userRepository;
@@ -102,7 +104,8 @@ namespace ForeverNote.Services.Notes
             IRepository<NoteRecording> recordingRepository,
             IRepository<NoteFile> fileRepository,
             ContentStore contentStore,
-            IRepository<NoteAlert> alertRepository
+            IRepository<NoteAlert> alertRepository,
+            ProjectService projectService
             ////IRepository<User> userRepository,
             ////IRepository<UserTagNote> userTagNoteRepository,
             ////IRepository<NoteTag> noteTagRepository,
@@ -119,6 +122,7 @@ namespace ForeverNote.Services.Notes
             _fileRepository = fileRepository;
             _contentStore = contentStore;
             _alertRepository = alertRepository;
+            _projectService = projectService;
             ////_userRepository = userRepository;
             ////_userTagNoteRepository = userTagNoteRepository;
             ////_noteTagRepository = noteTagRepository;
@@ -337,7 +341,7 @@ namespace ForeverNote.Services.Notes
         public virtual async Task<int> GetOpenTaskCountAsync()
         {
             var bodies = NotesWithChecklist.Select(x => x.Body).ToList();
-            return await Task.FromResult(bodies.Sum(x => NoteBody.GetTasks(x).Count(task => !task.IsDone)));
+            return bodies.Sum(x => NoteBody.GetTasks(x).Count(task => !task.IsDone)) + await _projectService.GetOpenTaskCount();
         }
 
         public virtual async Task<IList<Note>> GetAllNotes(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)
