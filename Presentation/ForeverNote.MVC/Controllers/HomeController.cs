@@ -23,6 +23,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly NotebookWrapper _notebookWrapper;
         private readonly ITrashService _trashService;
         private readonly ProjectService _projectService;
+        private readonly HatService _hatService;
 
         public HomeController(
             INoteService noteService,
@@ -32,7 +33,8 @@ namespace ForeverNote.MVC.Controllers
             ScratchpadSetting scratchpadSetting,
             NotebookWrapper notebookWrapper,
             ITrashService trashService,
-            ProjectService projectService
+            ProjectService projectService,
+            HatService hatService
         )
         {
             _noteService = noteService;
@@ -43,6 +45,7 @@ namespace ForeverNote.MVC.Controllers
             _notebookWrapper = notebookWrapper;
             _trashService = trashService;
             _projectService = projectService;
+            _hatService = hatService;
         }
 
         public async Task<IActionResult> Index()
@@ -68,6 +71,7 @@ namespace ForeverNote.MVC.Controllers
                     (await _projectService.GetOpenTasks(lastDay)).Where(x => !x.IsWaitingOn).Select(GetRow).ToList(),
                     []),
                 DailyTasks = new DailyTasksViewModel((await _projectService.GetDailyTasks()).Select(GetRow).ToList(), BrowserDay.GetToday(Request), []),
+                HasTasksForTime = (await _hatService.GetTasks(BrowserDay.GetToday(Request))).Any(x => x.Effort != TaskEffort.None),
                 WaitingTasks = (await _projectService.GetWaitingTasks()).Select(GetRow).ToList(),
                 PinnedNotes = shownPinnedNotes,
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,

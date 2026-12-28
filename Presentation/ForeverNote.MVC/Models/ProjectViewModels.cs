@@ -56,6 +56,11 @@ namespace ForeverNote.MVC.Models
     /// <param name="Projects">To choose from, for new tasks</param>
     public record TasksViewModel(IList<NoteTasksViewModel> Notes, IList<TaskRowViewModel> Tasks, IList<Project> Projects);
 
+    /// <param name="Tasks">The ones that fit in this time, the best ones first</param>
+    /// <param name="MoreCount">How many more fit</param>
+    /// <param name="UnknownCount">Tasks that can be done now, but have no effort</param>
+    public record TaskTimeViewModel(int Minutes, IList<TaskRowViewModel> Tasks, int MoreCount, int UnknownCount);
+
     public record TrashViewModel(NoteCardsViewModel Cards, IList<Project> Projects, IList<ProjectTask> Tasks);
 
     /// <summary>
@@ -66,6 +71,12 @@ namespace ForeverNote.MVC.Models
         public static string Get(TaskEffort effort) => effort == TaskEffort.None ? "Unknown" : effort.ToString();
 
         public static string Get(TaskPriority priority) => priority.ToString();
+
+        /// <summary>Like "XS (15 min)"</summary>
+        public static string GetWithTime(TaskEffort effort) => TaskTime.GetMinutes(effort) is { } minutes ? $"{Get(effort)} ({GetTime(minutes)})" : Get(effort);
+
+        /// <summary>Like "15 min" or "2 hours"</summary>
+        public static string GetTime(int minutes) => minutes < 60 || minutes % 60 != 0 ? $"{minutes} min" : minutes == 60 ? "1 hour" : $"{minutes / 60} hours";
 
         public static string Get(ProjectStatus status) => status == ProjectStatus.OnHold ? "On hold" : status.ToString();
 

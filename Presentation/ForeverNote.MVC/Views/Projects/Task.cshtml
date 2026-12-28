@@ -93,7 +93,7 @@
                             <select id="task-effort" name="effort" class="custom-select">
                                 @foreach (var choice in Enum.GetValues<TaskEffort>())
                                 {
-                                    <option value="@choice" selected="@(choice == task.Effort)">@TaskText.Get(choice)</option>
+                                    <option value="@choice" selected="@(choice == task.Effort)">@TaskText.GetWithTime(choice)</option>
                                 }
                             </select>
                         </div>

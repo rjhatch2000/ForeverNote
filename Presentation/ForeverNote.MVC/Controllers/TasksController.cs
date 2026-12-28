@@ -22,12 +22,13 @@ namespace ForeverNote.MVC.Controllers
         private readonly ProjectService _projectService;
         private readonly TaskChangeService _taskChangeService;
         private readonly LinkedTasks _linkedTasks;
+        private readonly HatService _hatService;
 
         public TasksController(
             INoteService noteService,
             NoteEditTracker noteEditTracker,
             NoteTaskList noteTaskList,
-            ProjectService projectService, TaskChangeService taskChangeService, LinkedTasks linkedTasks
+            ProjectService projectService, TaskChangeService taskChangeService, LinkedTasks linkedTasks, HatService hatService
         )
         {
             _noteService = noteService;
@@ -36,6 +37,7 @@ namespace ForeverNote.MVC.Controllers
             _projectService = projectService;
             _taskChangeService = taskChangeService;
             _linkedTasks = linkedTasks;
+            _hatService = hatService;
         }
 
         [HttpGet("")]
@@ -59,6 +61,24 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Waiting()
         {
             return View(GetRows(await _projectService.GetWaitingTasks(), await _projectService.GetProjects()));
+        }
+
+        // Someone with little time has no use for a long list
+        private const int TIME_ROWS = 10;
+
+        /// <summary>
+        /// What can be done in the time that someone has
+        /// </summary>
+        /// <param name="isAll">Not only the best ones</param>
+        [HttpGet("time")]
+        public async Task<IActionResult> Time(int minutes = 15, bool isAll = false)
+        {
+            var today = BrowserDay.GetToday(Request);
+            var projects = await _projectService.GetProjects();
+            var tasks = await _hatService.GetTasks(today);
+            var fitting = TaskTime.Fit(tasks, projects, minutes, today).ToList();
+            var shown = isAll ? fitting : fitting.Take(TIME_ROWS).ToList();
+            return View(new TaskTimeViewModel(minutes, GetRows(shown, projects), fitting.Count - shown.Count, tasks.Count(x => x.Effort == TaskEffort.None)));
         }
 
         private const int GRID_ROWS = 100;

@@ -102,6 +102,71 @@ public class TaskGridPageTests(App app, Infrastructure.Browser browser)
     }
 
     [Fact]
+    public async Task A_cell_that_waits_to_be_saved_keeps_its_value()
+    {
+        var (projectId, ids) = await AddTasks("one");
+        await using var page = await browser.Open(app, $"/tasks/grid?project={projectId}", Desktop);
+        using var answers = new SemaphoreSlim(0);
+        await page.Page.RouteAsync("**/tasks/grid/change", async route =>
+        {
+            await answers.WaitAsync();
+            await route.ContinueAsync();
+        });
+        var (priority, repeat) = (Cell(page, ids[0], "Priority"), Cell(page, ids[0], "Repeat"));
+        _ = await priority.Locator("select").SelectOptionAsync("Now");
+        _ = await repeat.Locator("select").SelectOptionAsync("w");
+
+        // The answer to the first change doesn't know of the second one
+        _ = answers.Release();
+        await Expect(page.Locate("#task-grid .is-saving")).ToHaveCountAsync(1);
+        await Expect(repeat.Locator("select")).ToHaveValueAsync("w");
+        await repeat.Locator("input").FillAsync("3", new() { Timeout = 2000 });
+        await page.Page.Keyboard.PressAsync("Tab");
+        _ = answers.Release(2);
+        await WaitFor(async () => await GetTask<string>(ids[0], "concat_ws('|', priority, repeat)") == "2|3w");
+        await Expect(page.Locate("#task-grid .is-saving")).ToHaveCountAsync(0);
+        await Expect(repeat.Locator("input")).ToHaveValueAsync("3");
+    }
+
+    [Fact]
+    public async Task Change_the_project_with_the_mouse_and_the_keyboard()
+    {
+        var (projectId, ids) = await AddTasks("one", "two");
+        var other = NewName("zz");
+        var otherId = await app.AddProject(other);
+        await using var page = await browser.Open(app, $"/tasks/grid?project={projectId}", Desktop);
+        ILocator Select(int i) => Cell(page, ids[i], "Project").Locator("select");
+
+        await Expect(Select(0).Locator("option")).ToHaveCountAsync(1);
+        await Select(0).ClickAsync();
+        await page.Page.Keyboard.PressAsync("Escape");
+        await Expect(Select(0)).ToHaveValueAsync(projectId);
+        _ = await Select(0).SelectOptionAsync(otherId);
+        await WaitFor(async () => await GetTask<string>(ids[0], "project_id") == otherId);
+
+        await Select(1).FocusAsync();
+        await page.Page.Keyboard.TypeAsync(other);
+        await page.Page.Keyboard.PressAsync("Tab");
+        await WaitFor(async () => await GetTask<string>(ids[1], "project_id") == otherId);
+        await Expect(page.Locate("#task-grid .is-saving")).ToHaveCountAsync(0);
+
+        // One that isn't in the row yet
+        _ = await app.Client.Post("/tasks/grid/change", new() { ["ids"] = ids[1], ["field"] = "Project", ["value"] = "" });
+        _ = await page.Page.ReloadAsync();
+        await Expect(page.Locate("#task-grid tbody tr")).ToHaveCountAsync(0);
+        _ = await page.Page.GotoAsync($"/tasks/grid?project={otherId}");
+        await Expect(Select(0).Locator("option")).ToHaveTextAsync(other);
+        await page.Locate("#grid-select-shown").ClickAsync();
+        _ = await page.Locate("#grid-change-field").SelectOptionAsync("Project");
+        _ = await page.Locate("#grid-change .grid-new-value[data-field=Project] select").SelectOptionAsync(projectId);
+        await page.Locate("#grid-change [type=submit]").ClickAsync();
+        await Expect(Select(0)).ToHaveValueAsync(projectId);
+        await page.Locate("#grid-undo").ClickAsync();
+        await Expect(Select(0)).ToHaveValueAsync(otherId);
+        Assert.Empty(page.Dialogs);
+    }
+
+    [Fact]
     public async Task Change_the_selected_tasks_and_undo_it()
     {
         var (projectId, ids) = await AddTasks("one", "two", "three", "four");

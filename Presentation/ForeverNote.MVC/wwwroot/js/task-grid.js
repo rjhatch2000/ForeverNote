@@ -30,44 +30,64 @@
             cell.querySelector('.grid-count').hidden = !unit.value || unit.value === 'on';
     }
 
-    // What is stored now
-    function remember(row) {
-        row.querySelectorAll('[data-field]').forEach(function (cell) {
-            cell.savedValue = get(cell);
-            cell.savedCell = cell.cloneNode(true);
+    function getState(cell) {
+        return Array.from(getControls(cell), function (control) {
+            var option = control.selectedOptions && control.selectedOptions[0];
+            return { value: control.value, checked: control.checked, disabled: control.disabled, title: control.title, text: option && option.textContent };
         });
     }
 
-    function take(cell, from) {
-        var fromControls = getControls(from);
+    function setState(cell, state) {
         getControls(cell).forEach(function (control, i) {
-            if (control.tagName === 'SELECT')
-                control.innerHTML = fromControls[i].innerHTML; // Its choices can be other ones
-            control.value = fromControls[i].value;
-            control.checked = fromControls[i].checked;
-            control.disabled = fromControls[i].disabled;
-            control.title = fromControls[i].title;
+            if (control.tagName === 'SELECT') {
+                // The one for daily tasks has the days, like "Mon, Wed"
+                var daily = control.querySelector('option[value=on]');
+                if (daily)
+                    daily.textContent = 'Every day';
+                var option = Array.from(control.options).find(function (option) { return option.value === state[i].value; });
+                if (option)
+                    option.textContent = state[i].text;
+                else
+                    control.add(new Option(state[i].text, state[i].value));
+            }
+            control.value = state[i].value;
+            control.checked = state[i].checked;
+            control.disabled = state[i].disabled;
+            control.title = state[i].title;
         });
         showCount(cell);
     }
 
-    // The clone of a select has the choice that the page was made with
-    function restore(cell) {
-        take(cell, cell.savedCell);
-        var value = cell.savedValue;
-        var unit = cell.querySelector('.grid-unit');
-        if (unit) {
-            unit.value = value === 'on' ? value : value.replace(/^\d+/, '');
-            cell.querySelector('.grid-count').value = parseInt(value, 10) || 1;
-            showCount(cell);
-        } else {
-            var control = cell.querySelector('input, select');
-            if (control.type === 'checkbox')
-                control.checked = value === 'true';
-            else
-                control.value = value;
-        }
+    // What is stored now. While a cell waits to be saved, savedState and savedValue are already the new ones.
+    function rememberCell(cell, from) {
+        cell.savedValue = get(from);
+        cell.savedState = cell.storedState = getState(from);
     }
+
+    function remember(row) {
+        row.querySelectorAll('[data-field]').forEach(function (cell) { rememberCell(cell, cell); });
+    }
+
+    function restore(cell) { setState(cell, cell.savedState); }
+
+    // A row has only its own project until the others are needed
+    function addProjects(event) {
+        var select = event.target.closest('.grid-project');
+        if (!select || select.dataset.isFull)
+            return;
+        select.dataset.isFull = 'true';
+        var own = select.selectedOptions[0];
+        var options = Array.from(document.querySelector('#grid-change [data-field=Project] select').options, function (option) {
+            return option.value === own.value ? own : new Option(option.text, option.value);
+        });
+        // It can be newer than this page
+        if (!options.includes(own))
+            options.push(own);
+        select.replaceChildren.apply(select, options);
+        select.value = own.value;
+    }
+    body.addEventListener('pointerdown', addProjects); // Before the list opens
+    body.addEventListener('focusin', addProjects);
 
     // Takes the stored values over, but not where something else was typed in the meantime
     function update(newRow) {
@@ -77,11 +97,13 @@
         row.classList.toggle('is-done', newRow.classList.contains('is-done'));
         newRow.querySelectorAll('[data-field]').forEach(function (newCell) {
             var cell = row.querySelector('[data-field="' + newCell.dataset.field + '"]');
+            // Its own answer comes later, and this one doesn't know of it
+            if (cell.classList.contains('is-saving'))
+                return;
             var isChanged = get(cell) !== cell.savedValue;
-            cell.savedValue = get(newCell);
-            cell.savedCell = newCell.cloneNode(true);
+            rememberCell(cell, newCell);
             if (!isChanged)
-                take(cell, newCell);
+                restore(cell);
         });
     }
 
@@ -126,7 +148,7 @@
         var value = get(cell);
         // While this one waits, the same as what is stored
         cell.savedValue = value;
-        var before = cell.savedCell;
+        cell.savedState = getState(cell);
         var number = cell.saveNumber = (cell.saveNumber || 0) + 1;
         cell.classList.add('is-saving');
         return queue(async function () {
@@ -136,11 +158,14 @@
                     throw new Error('The task was deleted.');
                 // An answer to an older value would bring that back
                 if (cell.saveNumber === number)
-                    update(rows.rows[0]);
+                    cell.classList.remove('is-saving');
+                else
+                    cell.storedState = getState(rows.rows[0].querySelector('[data-field="' + field + '"]'));
+                update(rows.rows[0]);
             } catch (e) {
                 if (cell.saveNumber === number) {
-                    take(cell, before);
-                    cell.savedValue = get(cell);
+                    setState(cell, cell.storedState);
+                    rememberCell(cell, cell);
                 }
                 alert('The task could not be changed. ' + e.message);
             }

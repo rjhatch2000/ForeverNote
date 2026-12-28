@@ -62,6 +62,12 @@
                 {
                     @await Html.PartialAsync("~/Views/Tasks/_DailyTasks.cshtml", Model.DailyTasks, new ViewDataDictionary(ViewData) { ["IsHome"] = true })
                 }
+                @if (Model.HasTasksForTime)
+                {
+                    <div id="home-time" class="card">
+                        <div class="card-body py-2">@await Html.PartialAsync("~/Views/Tasks/_TimeChoices.cshtml", 0)</div>
+                    </div>
+                }
                 <form id="quick-note" class="card" asp-controller="Notes" asp-action="CreateNoteFromModal" method="post">
                     <div class="card-body">
                         <input type="text" name="Title" class="form-control mb-2" placeholder="Title of a new note" aria-label="Title" autocomplete="off" required />

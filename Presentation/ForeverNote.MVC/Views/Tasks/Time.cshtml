@@ -1,0 +1,59 @@
+@using ForeverNote.Core.Domain.Projects
+@model TaskTimeViewModel
+
+@{
+    ViewData["Title"] = "I Have Time";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+}
+
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>I Have Time</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @await Html.PartialAsync("_TaskTabs", "I Have Time")
+        <div class="d-flex flex-wrap align-items-center mb-3">
+            @await Html.PartialAsync("_TimeChoices", Model.Minutes)
+            @if (Model.Tasks.Count > 1)
+            {
+                <button type="button" id="time-pick" class="btn btn-success btn-sm my-1"><i class="fas fa-random mr-1"></i>Pick One for Me</button>
+            }
+        </div>
+        @if (Model.Tasks.Count > 0)
+        {
+            <div id="time-tasks" class="card">
+                <div class="list-group list-group-flush">
+                    @foreach (var row in Model.Tasks)
+                    {
+                        @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row)
+                    }
+                </div>
+                @if (Model.MoreCount > 0)
+                {
+                    <div class="card-footer py-2"><a id="time-more" href="/tasks/time?minutes=@Model.Minutes&isAll=true">Show @Model.MoreCount.ToString("N0") more</a></div>
+                }
+            </div>
+        }
+        else
+        {
+            <p id="no-time-tasks">No task fits in @TaskText.GetTime(Model.Minutes).</p>
+        }
+        @if (Model.UnknownCount > 0)
+        {
+            <p id="time-unknown">@Model.UnknownCount.ToString("N0") @(Model.UnknownCount == 1 ? "task has" : "tasks have") no effort yet, so @(Model.UnknownCount == 1 ? "it isn't" : "they aren't") here. <a href="/tasks/grid?effort=None">Set it in the grid</a></p>
+        }
+        <small class="text-muted">Goes by the effort of a task: @string.Join(", ", Enum.GetValues<TaskEffort>().Where(x => x != 0).Select(TaskText.GetWithTime)).</small>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+    <script src="~/js/task-time.js" asp-append-version="true"></script>
+}

@@ -33,6 +33,15 @@ namespace ForeverNote.Services.Projects
             return priority == TaskPriority.None ? 9 : (int)priority * 2;
         }
 
+        /// <summary>
+        /// A task without a priority has the one of its project
+        /// </summary>
+        /// <param name="project">Null when it has none</param>
+        public static TaskPriority GetPriority(ProjectTask task, Project project)
+        {
+            return task.Priority == TaskPriority.None ? project?.Priority ?? TaskPriority.None : task.Priority;
+        }
+
         #region Projects
 
         /// <summary>

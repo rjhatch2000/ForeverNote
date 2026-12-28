@@ -49,6 +49,12 @@ namespace ForeverNote.Services.Projects
         public Task DeleteHat(string id) => _hatRepository.DeleteManyAsync(x => x.Id == id);
 
         /// <summary>
+        /// All tasks that can be done now
+        /// </summary>
+        /// <param name="today">Where the browser is, for the daily tasks</param>
+        public Task<IList<ProjectTask>> GetTasks(DateOnly today) => GetTasks(new Hat(), today);
+
+        /// <summary>
         /// The tasks in a hat: what can be done now
         /// </summary>
         /// <param name="today">Where the browser is, for the daily tasks</param>
@@ -78,8 +84,7 @@ namespace ForeverNote.Services.Projects
         private static bool IsIn(Hat hat, ProjectTask task, Dictionary<string, Project> projects)
         {
             var project = projects.GetValueOrDefault(task.ProjectId ?? "");
-            // A task without a priority has the one of its project
-            var priority = task.Priority == TaskPriority.None ? project?.Priority ?? TaskPriority.None : task.Priority;
+            var priority = ProjectService.GetPriority(task, project);
             var isReward = task.IsReward || project?.IsReward == true;
             return (hat.ProjectIds.Count == 0 || hat.ProjectIds.Contains(project?.Id ?? "")) &&
                 (hat.Priorities.Count == 0 || hat.Priorities.Contains((int)priority)) &&

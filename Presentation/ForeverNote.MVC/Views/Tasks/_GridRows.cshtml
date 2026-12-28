@@ -3,6 +3,10 @@
 @using ForeverNote.Services.Projects
 @model TaskGridRowsViewModel
 
+@{
+    var projects = Model.Projects.ToDictionary(x => x.Id);
+}
+
 <tbody data-message="@Model.Message" data-undo-id="@Model.UndoId" data-task-count="@Model.OpenTaskCount">
     @foreach (var task in Model.Tasks)
     {
@@ -15,11 +19,15 @@
             <td class="grid-title" data-field="Title"><input type="text" class="form-control form-control-sm" value="@task.Title" autocomplete="off" aria-label="Title" /></td>
             <td class="grid-open"><a href="/projects/tasks/@task.Id" title="Open this task" aria-label="Open this task"><i class="fas fa-external-link-alt"></i></a></td>
             <td data-field="Project">
+                @* task-grid.js adds the other projects when they are needed: all of them in every row makes the page slow *@
                 <select class="custom-select custom-select-sm grid-project" autocomplete="off" aria-label="Project">
-                    <option value="">No project</option>
-                    @foreach (var project in Model.Projects)
+                    @if (projects.TryGetValue(task.ProjectId ?? "", out var project))
                     {
-                        <option value="@project.Id" selected="@(project.Id == task.ProjectId)">@project.Name</option>
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                    else
+                    {
+                        <option value="">No project</option>
                     }
                 </select>
             </td>

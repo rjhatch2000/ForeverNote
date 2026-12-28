@@ -1,0 +1,10 @@
+@* The model is the time that was chosen, or 0 *@
+@model int
+
+<div class="d-flex flex-wrap align-items-center">
+    <span class="mr-2 my-1">I have</span>
+    @foreach (var minutes in new[] { 5, 15, 30, 60, 120, 240 })
+    {
+        <a href="/tasks/time?minutes=@minutes" class="btn btn-sm mr-2 my-1 @(minutes == Model ? "btn-primary" : "btn-default")" aria-current="@(minutes == Model ? "page" : null)">@TaskText.GetTime(minutes)</a>
+    }
+</div>
