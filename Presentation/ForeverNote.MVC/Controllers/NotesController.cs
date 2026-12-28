@@ -19,6 +19,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly INoteExportService _noteExportService;
         private readonly INoteImportService _noteImportService;
+        private readonly ExportedSettings _exportedSettings;
         private readonly INoteRecordingService _noteRecordingService;
         private readonly INoteFileService _noteFileService;
         private readonly NoteEditTracker _noteEditTracker;
@@ -32,6 +33,7 @@ namespace ForeverNote.MVC.Controllers
             INotebookService notebookService,
             INoteService noteService,
             INoteExportService noteExportService,
+            ExportedSettings exportedSettings,
             INoteImportService noteImportService,
             INoteRecordingService noteRecordingService,
             INoteFileService noteFileService,
@@ -46,6 +48,7 @@ namespace ForeverNote.MVC.Controllers
             _notebookService = notebookService;
             _noteService = noteService;
             _noteExportService = noteExportService;
+            _exportedSettings = exportedSettings;
             _noteImportService = noteImportService;
             _noteRecordingService = noteRecordingService;
             _noteFileService = noteFileService;
@@ -136,7 +139,7 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <summary>
-        /// Downloads all notes as files that can be read without the app
+        /// Downloads all notes and tasks as files that can be read without the app
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> Export()
@@ -147,7 +150,7 @@ namespace ForeverNote.MVC.Controllers
                 bufferSize: 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
             try
             {
-                await _noteExportService.Export(file, HttpContext.RequestAborted);
+                await _noteExportService.Export(file, await _exportedSettings.Get(), HttpContext.RequestAborted);
                 file.Position = 0;
             }
             catch
@@ -172,9 +175,9 @@ namespace ForeverNote.MVC.Controllers
         [HttpPost]
         [RequestSizeLimit((MAX_IMPORT_MEGABYTES + 1) * 1024L * 1024)]
         [RequestFormLimits(MultipartBodyLengthLimit = (MAX_IMPORT_MEGABYTES + 1) * 1024L * 1024)]
-        public async Task<IActionResult> Import(IFormFile file)
+        public async Task<IActionResult> Import(IFormFile file, bool withSettings)
         {
-            var model = new NoteImportViewModel { MaxMegabytes = MAX_IMPORT_MEGABYTES };
+            var model = new NoteImportViewModel { MaxMegabytes = MAX_IMPORT_MEGABYTES, WithSettings = withSettings };
             if (file == null || file.Length == 0)
             {
                 model.Error = "Choose the ZIP file of an export.";
@@ -185,6 +188,8 @@ namespace ForeverNote.MVC.Controllers
             {
                 await using var content = file.OpenReadStream();
                 model.Result = await _noteImportService.Import(content, HttpContext.RequestAborted);
+                if (withSettings && model.Result.Settings != null)
+                    await _exportedSettings.Set(model.Result.Settings, model.Result.ExportedOnUtc);
             }
             catch (NoteImportException exception)
             {

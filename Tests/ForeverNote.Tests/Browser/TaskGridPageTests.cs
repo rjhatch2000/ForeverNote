@@ -239,7 +239,8 @@ public class TaskGridPageTests(App app, Infrastructure.Browser browser)
 
         // The next ones load at the end, and are selected
         await page.Page.EvaluateAsync("scrollTo(0, document.body.scrollHeight)");
-        await Expect(rows.Nth(150)).ToHaveClassAsync("is-selected");
+        // Drawing so many fields takes half a second, and much longer when other tests keep the computer busy
+        await Expect(rows.Nth(150)).ToHaveClassAsync("is-selected", new() { Timeout = 30000 });
         await Expect(rows.Nth(150).Locator(".grid-title input")).ToHaveValueAsync("Task 151");
         await Expect(rows.Nth(150).Locator(".grid-count")).ToHaveValueAsync("5");
         // The bar stays in sight

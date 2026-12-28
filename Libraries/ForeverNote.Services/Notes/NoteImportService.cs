@@ -3,6 +3,8 @@ using ForeverNote.Core.Data;
 using ForeverNote.Core.Data.Postgres;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Projects;
+using ForeverNote.Services.Alerts;
 using ForeverNote.Services.Tasks;
 using ForeverNote.Services.Notebooks;
 using System;
@@ -17,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Notes
 {
-    public class NoteImportService : INoteImportService
+    public partial class NoteImportService : INoteImportService
     {
         // A small ZIP file can hold a file that doesn't fit in memory
         private const long MAX_DATA_BYTES = 256L * 1024 * 1024;
@@ -41,6 +43,12 @@ namespace ForeverNote.Services.Notes
         private readonly INoteRecordingService _noteRecordingService;
         private readonly INoteFileService _noteFileService;
         private readonly ContentStore _contentStore;
+        private readonly IRepository<Project> _projectRepository;
+        private readonly IRepository<ProjectTask> _taskRepository;
+        private readonly IRepository<TaskCompletion> _completionRepository;
+        private readonly IRepository<Hat> _hatRepository;
+        private readonly IRepository<BingoCard> _bingoRepository;
+        private readonly IRepository<NoteAlert> _alertRepository;
 
         public NoteImportService(
             ForeverNoteDbContext context,
@@ -52,7 +60,13 @@ namespace ForeverNote.Services.Notes
             INoteImageService noteImageService,
             INoteRecordingService noteRecordingService,
             INoteFileService noteFileService,
-            ContentStore contentStore
+            ContentStore contentStore,
+            IRepository<Project> projectRepository,
+            IRepository<ProjectTask> taskRepository,
+            IRepository<TaskCompletion> completionRepository,
+            IRepository<Hat> hatRepository,
+            IRepository<BingoCard> bingoRepository,
+            IRepository<NoteAlert> alertRepository
         )
         {
             _context = context;
@@ -65,6 +79,12 @@ namespace ForeverNote.Services.Notes
             _noteRecordingService = noteRecordingService;
             _noteFileService = noteFileService;
             _contentStore = contentStore;
+            _projectRepository = projectRepository;
+            _taskRepository = taskRepository;
+            _completionRepository = completionRepository;
+            _hatRepository = hatRepository;
+            _bingoRepository = bingoRepository;
+            _alertRepository = alertRepository;
         }
 
         public async Task<NoteImportResult> Import(Stream input, CancellationToken cancellationToken = default)
@@ -81,7 +101,12 @@ namespace ForeverNote.Services.Notes
                 // The repositories use the same context, so this is for everything below
                 await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
                 var notebookIds = await ImportNotebooks(data, files, result, cancellationToken);
-                await ImportNotes(data, files, notebookIds, result, cancellationToken);
+                var noteIds = await ImportNotes(data, files, notebookIds, result, cancellationToken);
+                await ImportTasks(data, notebookIds, noteIds, result, cancellationToken);
+                result.ExportedOnUtc = GetTime(data.ExportedOnUtc);
+                result.Settings = data.Settings;
+                if (result.Settings != null)
+                    result.Settings.ScratchpadNoteId = noteIds.GetValueOrDefault(result.Settings.ScratchpadNoteId ?? "");
                 // When this fails it isn't sure what is in the database
                 isUndone = false;
                 await transaction.CommitAsync(cancellationToken);
@@ -154,6 +179,9 @@ namespace ForeverNote.Services.Notes
 
             data.Notebooks = data.Notebooks?.Where(x => x != null).ToList() ?? new();
             data.Notes = data.Notes?.Where(x => x != null).ToList() ?? new();
+            data.Projects = data.Projects?.Where(x => x != null).ToList() ?? new();
+            data.Tasks = data.Tasks?.Where(x => x != null).ToList() ?? new();
+            data.Hats = data.Hats?.Where(x => x != null).ToList() ?? new();
             return data;
         }
 
@@ -268,13 +296,15 @@ namespace ForeverNote.Services.Notes
             }
         }
 
-        private async Task ImportNotes(
+        /// <returns>The ids that the notes have in the app, by the ids in the export</returns>
+        private async Task<Dictionary<string, string>> ImportNotes(
             NoteExportData data, Dictionary<string, ZipArchiveEntry> files, Dictionary<string, string> notebookIds,
             NoteImportResult result, CancellationToken cancellationToken)
         {
             var existing = _noteRepository.Table.Select(x => new { x.Id, x.IsDeleted, x.Title, x.Body }).ToList();
             var isInTrash = existing.ToDictionary(x => x.Id, x => x.IsDeleted);
-            var texts = existing.Where(x => !x.IsDeleted).Select(x => (x.Title ?? "", x.Body ?? "")).ToHashSet();
+            var texts = existing.Where(x => !x.IsDeleted).DistinctBy(x => (x.Title ?? "", x.Body ?? "")).ToDictionary(x => (x.Title ?? "", x.Body ?? ""), x => x.Id);
+            var ids = new Dictionary<string, string>();
 
             foreach (var item in data.Notes)
             {
@@ -290,6 +320,7 @@ namespace ForeverNote.Services.Notes
                         result.NotesInTrash++;
                     else
                         result.NotesSkipped++;
+                    ids.TryAdd(item.Id, item.Id);
                     continue;
                 }
 
@@ -306,9 +337,10 @@ namespace ForeverNote.Services.Notes
                     LastViewedOn = GetTime(item.LastViewedOnUtc),
                 };
                 // The same note, but not from this export. Images, recordings and files can't be compared, so with those it is added.
-                if (images.Count == 0 && recordings.Count == 0 && noteFiles.Count == 0 && texts.Contains((note.Title ?? "", note.Body ?? "")))
+                if (images.Count == 0 && recordings.Count == 0 && noteFiles.Count == 0 && texts.TryGetValue((note.Title ?? "", note.Body ?? ""), out var sameId))
                 {
                     result.NotesSkipped++;
+                    ids.TryAdd(item.Id ?? "", sameId);
                     continue;
                 }
 
@@ -347,10 +379,13 @@ namespace ForeverNote.Services.Notes
                     result.FilesAdded++;
                 }
                 await _noteService.InsertNoteAsync(note);
+                await ImportAlerts(note, item.Alerts, result);
+                ids.TryAdd(item.Id ?? "", note.Id);
                 // The export could have it twice
                 isInTrash[note.Id] = false;
                 result.NotesAdded++;
             }
+            return ids;
         }
 
         // The id is part of web addresses, so it can't be just anything

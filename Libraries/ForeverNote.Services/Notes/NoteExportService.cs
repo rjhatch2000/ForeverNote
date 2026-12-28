@@ -1,6 +1,10 @@
+using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Projects;
+using ForeverNote.Services.Alerts;
 using ForeverNote.Services.Notebooks;
+using ForeverNote.Services.Projects;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -16,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Notes
 {
-    public class NoteExportService : INoteExportService
+    public partial class NoteExportService : INoteExportService
     {
         // Short, because Windows has trouble with long paths
         private const int MAX_NAME_LENGTH = 50;
@@ -34,6 +38,11 @@ namespace ForeverNote.Services.Notes
         private readonly INoteImageService _noteImageService;
         private readonly INoteRecordingService _noteRecordingService;
         private readonly INoteFileService _noteFileService;
+        private readonly NoteAlertService _noteAlertService;
+        private readonly ProjectService _projectService;
+        private readonly HatService _hatService;
+        private readonly BingoService _bingoService;
+        private readonly IRepository<TaskCompletion> _completionRepository;
 
         public NoteExportService(
             INotebookService notebookService,
@@ -41,7 +50,12 @@ namespace ForeverNote.Services.Notes
             INoteService noteService,
             INoteImageService noteImageService,
             INoteRecordingService noteRecordingService,
-            INoteFileService noteFileService
+            INoteFileService noteFileService,
+            NoteAlertService noteAlertService,
+            ProjectService projectService,
+            HatService hatService,
+            BingoService bingoService,
+            IRepository<TaskCompletion> completionRepository
         )
         {
             _notebookService = notebookService;
@@ -50,9 +64,14 @@ namespace ForeverNote.Services.Notes
             _noteImageService = noteImageService;
             _noteRecordingService = noteRecordingService;
             _noteFileService = noteFileService;
+            _noteAlertService = noteAlertService;
+            _projectService = projectService;
+            _hatService = hatService;
+            _bingoService = bingoService;
+            _completionRepository = completionRepository;
         }
 
-        public async Task Export(Stream output, CancellationToken cancellationToken = default)
+        public async Task Export(Stream output, NoteExportData.SettingsData settings, CancellationToken cancellationToken = default)
         {
             var notebooks = (await _notebookService.GetAllNotebooks()).ToList();
             var notebooksById = notebooks.ToDictionary(x => x.Id);
@@ -61,11 +80,15 @@ namespace ForeverNote.Services.Notes
             var notesByNotebook = notes.ToLookup(x => notebooksById.ContainsKey(x.NotebookId ?? "") ? x.NotebookId : "");
             var exported = new HashSet<string>();
             var index = new StringBuilder();
+            var notePaths = new Dictionary<string, string>();
+            var projects = await _projectService.GetProjects();
+            var tasks = await _projectService.GetTasks();
             var data = new NoteExportData
             {
                 Format = NoteExportData.FORMAT,
                 Version = NoteExportData.VERSION,
                 ExportedOnUtc = DateTime.UtcNow,
+                Settings = settings,
                 Notebooks = notebooks.Select(x => new NoteExportData.NotebookData
                 {
                     Id = x.Id,
@@ -83,6 +106,7 @@ namespace ForeverNote.Services.Notes
 
             index.Append("<ul>\n");
             var rootNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { INDEX, NoteExportData.FILE_NAME };
+            var projectsFolder = projects.Count + tasks.Count > 0 ? GetFileName("Projects", "", rootNames) + "/" : null;
             foreach (var notebook in notebooks.Where(x => !notebooksById.ContainsKey(x.ParentNotebookId ?? "")))
                 await ExportNotebook(notebook, "", rootNames, Array.Empty<string>());
             // Notebooks that are inside each other. The app doesn't allow that, but nothing may be left out.
@@ -90,8 +114,9 @@ namespace ForeverNote.Services.Notes
                 await ExportNotebook(notebook, "", rootNames, Array.Empty<string>());
             await ExportNotes("", "", rootNames, Array.Empty<string>());
             index.Append("</ul>\n");
+            await ExportTasks(zip, data, index, projects, tasks, notebooksById, notes, notePaths, projectsFolder, cancellationToken);
 
-            var summary = $"{Count(notes.Count, "note")} in {Count(notebooks.Count, "notebook")}, exported on {Format(DateTime.UtcNow)}";
+            var summary = $"{Count(notes.Count, "note")} in {Count(notebooks.Count, "notebook")}, {Count(projects.Count, "project")} and {Count(tasks.Count, "task")}, exported on {Format(DateTime.UtcNow)}";
             await AddPage(zip, INDEX, "ForeverNote", $"<p class=\"info\">{summary}</p>\n{index}", DateTime.UtcNow, cancellationToken);
 
             await using (var stream = await zip.CreateEntry(NoteExportData.FILE_NAME).OpenAsync(cancellationToken))
@@ -135,6 +160,7 @@ namespace ForeverNote.Services.Notes
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var fileName = GetFileName(note.Title, ".html", names);
+                    notePaths[note.Id] = path + fileName;
                     data.Notes.Add(await ExportNote(zip, note, path, fileName, names, titles, cancellationToken));
                     index.Append($"<li><a href=\"{GetUrl(path + fileName)}\">{Encode(GetTitle(note))}</a></li>\n");
                 }
@@ -162,6 +188,21 @@ namespace ForeverNote.Services.Notes
                 html.Append($"Notebook: {Encode(string.Join(" / ", notebooks))}<br>\n");
             if (note.NoteTags.Count > 0)
                 html.Append($"Tags: {Encode(string.Join(", ", note.NoteTags))}<br>\n");
+            foreach (var alert in await _noteAlertService.GetAlerts(note.Id))
+            {
+                data.Alerts.Add(new NoteExportData.AlertData
+                {
+                    Message = alert.Message,
+                    Delivery = alert.Delivery.ToString(),
+                    StartOnUtc = alert.StartOnUtc,
+                    TimeZoneId = alert.TimeZoneId,
+                    Repeat = alert.Repeat,
+                    NextOnUtc = alert.NextOnUtc,
+                    RangOnUtc = alert.RangOnUtc,
+                });
+                var details = new[] { NoteAlertTime.Describe(alert.Repeat), alert.Message }.Where(x => !string.IsNullOrEmpty(x));
+                html.Append($"Alert: {Format(alert.NextOnUtc ?? alert.RangOnUtc ?? alert.StartOnUtc)}{(alert.NextOnUtc == null ? " (passed)" : "")}{string.Concat(details.Select(x => ", " + Encode(x)))}<br>\n");
+            }
             html.Append($"Created: {Format(note.CreatedOnUtc)}<br>\nLast changed: {Format(note.UpdatedOnUtc)}</p>\n");
             html.Append($"<div class=\"note-body\">{NoteBody.ToHtml(note)}</div>\n");
 

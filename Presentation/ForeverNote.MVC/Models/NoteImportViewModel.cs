@@ -10,6 +10,9 @@ namespace ForeverNote.MVC.Models
         /// <summary>What was imported, null before that</summary>
         public NoteImportResult Result { get; set; }
 
+        /// <summary>Whether the settings of the file were asked for</summary>
+        public bool WithSettings { get; set; }
+
         /// <summary>Why nothing was imported</summary>
         public string Error { get; set; }
     }

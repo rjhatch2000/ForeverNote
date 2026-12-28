@@ -67,5 +67,15 @@ namespace ForeverNote.MVC.Factories
             }
             await _genericAttributeService.SaveAttribute(user, ATTRIBUTE, note.Id);
         }
+
+        /// <summary>
+        /// Another note, for example the one of an import
+        /// </summary>
+        public async Task Set(string noteId)
+        {
+            var user = await _authenticationService.GetAuthenticatedUser();
+            if (user != null)
+                await _genericAttributeService.SaveAttribute(user, ATTRIBUTE, noteId);
+        }
     }
 }

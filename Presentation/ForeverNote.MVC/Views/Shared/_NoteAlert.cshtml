@@ -19,7 +19,7 @@
         <div class="flex-fill">
             @if (Model.NextOnUtc == null)
             {
-                <span class="text-muted">Went off</span>
+                <span class="text-muted">@(Model.RangOnUtc != null ? "Went off" : "Passed")</span>
             }
             <strong class="@(Model.NextOnUtc == null ? "text-muted" : "")">@await Html.PartialAsync("_Time", time)</strong>
             @if (!string.IsNullOrEmpty(Model.Message))

@@ -69,6 +69,7 @@ builder.Services.AddScoped<LinkedTasks>();
 builder.Services.AddScoped<ScratchpadSetting>();
 builder.Services.AddScoped<ReviewSetting>();
 builder.Services.AddScoped<RewardSetting>();
+builder.Services.AddScoped<ExportedSettings>();
 ////builder.Services.AddScoped<NoteWrapper>();
 ////builder.Services.AddScoped<TrashWrapper>();
 ////builder.Services.AddSingleton<AppState>();

@@ -11,7 +11,7 @@ namespace ForeverNote.Services.Notes
     public interface INoteImportService
     {
         /// <summary>
-        /// Adds the notebooks, notes, images, recordings and files of an export that aren't in the app yet. What is in the app never
+        /// Adds the notebooks, notes, images, recordings, files, alerts, projects, tasks and hats of an export that aren't in the app yet. What is in the app never
         /// changes. When something goes wrong, nothing is added.
         /// </summary>
         /// <param name="input">The ZIP file, a stream that can seek</param>
@@ -35,6 +35,19 @@ namespace ForeverNote.Services.Notes
         public int FilesAdded { get; set; }
         /// <summary>Files that aren't in the ZIP file, or that are too large</summary>
         public int FilesMissing { get; set; }
+        public int AlertsAdded { get; set; }
+        /// <summary>How many of the added alerts should have gone off since the export, and don't anymore</summary>
+        public int AlertsPassed { get; set; }
+        public int ProjectsAdded { get; set; }
+        public int TasksAdded { get; set; }
+        /// <summary>Tasks that already were in the app, apart from the ones in the trash</summary>
+        public int TasksSkipped { get; set; }
+        public int TasksInTrash { get; set; }
+        public int HatsAdded { get; set; }
+        public bool IsBingoAdded { get; set; }
+        /// <summary>Null when the file has none. They aren't changed by the import; the note in it has the id that it has here.</summary>
+        public NoteExportData.SettingsData Settings { get; set; }
+        public DateTime ExportedOnUtc { get; set; }
     }
 
     public class NoteImportException : Exception

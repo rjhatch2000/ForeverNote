@@ -22,18 +22,34 @@
         }
         @if (Model.Result is { } result)
         {
+            var added = new[]
+            {
+                (result.NotesAdded, "note"), (result.NotebooksAdded, "notebook"), (result.ImagesAdded, "image"), (result.RecordingsAdded, "recording"), (result.FilesAdded, "file"),
+                (result.AlertsAdded, "alert"), (result.ProjectsAdded, "project"), (result.TasksAdded, "task"), (result.HatsAdded, "hat"), (result.IsBingoAdded ? 1 : 0, "bingo card"),
+            }.Where(x => x.Item1 > 0).Select(x => Count(x.Item1, x.Item2)).ToList();
             <div id="import-result" class="card" role="status">
                 <div class="card-body">
-                    <h5>@(result.NotesAdded + result.NotebooksAdded == 0 ? "There was nothing new in this file" : "Import finished")</h5>
+                    <h5>@(added.Count == 0 ? "There was nothing new in this file" : "Import finished")</h5>
                     <ul class="mb-2">
-                        <li>Added: @Count(result.NotesAdded, "note"), @Count(result.NotebooksAdded, "notebook"), @Count(result.ImagesAdded, "image"), @Count(result.RecordingsAdded, "recording"), @Count(result.FilesAdded, "file")</li>
-                        @if (result.NotesSkipped > 0)
+                        @if (added.Count > 0)
                         {
-                            <li>Skipped, because you already have them: @Count(result.NotesSkipped, "note")</li>
+                            <li>Added: @string.Join(", ", added)</li>
                         }
-                        @if (result.NotesInTrash > 0)
+                        @if (result.AlertsPassed > 0)
                         {
-                            <li>Skipped, because they are in the <a href="/trash">trash</a>: @Count(result.NotesInTrash, "note")</li>
+                            <li>Won't go off, because their time has passed: @Count(result.AlertsPassed, "alert")</li>
+                        }
+                        @if (Model.WithSettings)
+                        {
+                            <li>@(result.Settings == null ? "There are no settings in this file. Yours didn't change." : "The settings of the file are used now.")</li>
+                        }
+                        @if (result.NotesSkipped + result.TasksSkipped > 0)
+                        {
+                            <li>Skipped, because you already have them: @Count(result.NotesSkipped, "note"), @Count(result.TasksSkipped, "task")</li>
+                        }
+                        @if (result.NotesInTrash + result.TasksInTrash > 0)
+                        {
+                            <li>Skipped, because they are in the <a href="/trash">trash</a>: @Count(result.NotesInTrash, "note"), @Count(result.TasksInTrash, "task")</li>
                         }
                         @if (result.ImagesMissing > 0)
                         {
@@ -56,12 +72,17 @@
         <form id="import-form" class="card" asp-action="Import" method="post" enctype="multipart/form-data" autocomplete="off">
             <div class="card-body">
                 <p>
-                    Choose a ZIP file that was made with Export All. Notes with their images, recordings and files, and notebooks, that aren't here yet are added.
-                    Notes that you already have stay as they are now, also when the file has another version of them.
+                    Choose a ZIP file that was made with Export All. Notes with their images, recordings, files and alerts, notebooks, projects, tasks and hats that aren't here yet are added.
+                    Notes and tasks that you already have stay as they are now, also when the file has another version of them.
                 </p>
                 <div class="form-group">
                     <label for="import-file">Export file</label>
                     <input type="file" id="import-file" name="file" class="form-control-file" accept=".zip" data-max-megabytes="@Model.MaxMegabytes" required />
+                </div>
+                <div class="custom-control custom-checkbox mb-3">
+                    <input type="checkbox" id="import-settings" name="withSettings" value="true" class="custom-control-input" />
+                    <label for="import-settings" class="custom-control-label font-weight-normal">Also use the settings in the file instead of mine</label>
+                    <small class="d-block text-muted">The ones at the top of the Settings page, the order of the notes, your Scratchpad and your rewards. Folders, passwords and the email account are never in an export.</small>
                 </div>
                 <button type="submit" class="btn btn-success">Import</button>
             </div>
