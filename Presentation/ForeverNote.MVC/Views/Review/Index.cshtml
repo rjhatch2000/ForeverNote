@@ -1,0 +1,155 @@
+@using ForeverNote.MVC.Factories
+@model ReviewViewModel
+@inject NotebookWrapper NotebookWrapper
+
+@{
+    ViewData["Title"] = "Weekly Review";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+    var rowData = new ViewDataDictionary(ViewData) { ["IsReviewList"] = true };
+    var doneCount = Model.Done.Sum(x => x.Count);
+    var hasDated = Model.Dated.Notes.Count > 0 || Model.Dated.Tasks.Count > 0;
+
+    // The title of a step, with a check when there is nothing to do
+    async Task Header(string title, string hint, bool isClear)
+    {
+        <div class="card-header">
+            <strong>@title</strong>
+            @if (isClear)
+            {
+                <i class="fas fa-check text-success ml-1" title="Nothing to do here"></i>
+            }
+            <small class="d-block text-muted">@hint</small>
+        </div>
+        await Task.CompletedTask;
+    }
+}
+
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Weekly Review</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Review")
+
+        <div id="review-done" class="card">
+            <div class="card-header">
+                <strong>You did @doneCount.ToString("N0") @(doneCount == 1 ? "task" : "tasks")</strong>
+                <small class="d-block text-muted">
+                    @if (Model.LastReview != null)
+                    {
+                        <text>Since your last review, @await Html.PartialAsync("_Time", Model.LastReview.Value)</text>
+                    }
+                    else
+                    {
+                        <text>In the last week</text>
+                    }
+                </small>
+            </div>
+            @if (doneCount > 0)
+            {
+                <details class="card-body py-2">
+                    <summary>Show them</summary>
+                    <ul class="mt-2 mb-0 pl-4">
+                        @foreach (var (task, count) in Model.Done)
+                        {
+                            <li class="text-break"><a href="/projects/tasks/@task.Id">@task.Title</a>@(count > 1 ? $", {count} times" : "")</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </div>
+
+        <div id="review-inbox" class="card">
+            @{ await Header("1. Empty the Inbox", "Move notes to a notebook, or make tasks of them.", Model.InboxNoteCount == 0); }
+            @if (Model.InboxNoteCount > 0)
+            {
+                <div class="card-body py-2"><a href="/notebooks/notebook/@Model.Inbox.Id">@Model.InboxNoteCount.ToString("N0") @(Model.InboxNoteCount == 1 ? "note" : "notes") in @(await NotebookWrapper.GetInboxName())</a></div>
+            }
+        </div>
+
+        <div id="review-dates" class="card">
+            @{ await Header("2. Check the dates", "What is late, and what comes in the next 7 days. Is every date still right?", !hasDated); }
+            <div id="dated-tasks" class="list-group list-group-flush">
+                @await Html.PartialAsync("~/Views/Tasks/_DatedTasks.cshtml", Model.Dated)
+            </div>
+        </div>
+
+        <div id="review-waiting" class="card">
+            @{ await Header("3. Ask about what you wait on", "Does someone need a reminder, or can you go on?", Model.Waiting.Count == 0); }
+            <div class="list-group list-group-flush">
+                @foreach (var row in Model.Waiting)
+                {
+                    @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, new ViewDataDictionary(ViewData) { ["IsWaitingList"] = true })
+                }
+            </div>
+        </div>
+
+        <div id="review-projects" class="card">
+            @{ await Header("4. Give every project a next step", "These have nothing that you can do now.", Model.StuckProjects.Count == 0); }
+            <div class="list-group list-group-flush">
+                @foreach (var (project, reason) in Model.StuckProjects)
+                {
+                    <div class="list-group-item py-2 text-break"><a href="/projects/@project.Id">@project.Name</a> <small class="text-muted ml-1">@reason</small></div>
+                }
+            </div>
+            @if (Model.ProjectsOnHold.Count > 0)
+            {
+                <div class="card-footer py-2 text-break">
+                    On hold:
+                    @for (var i = 0; i < Model.ProjectsOnHold.Count; i++)
+                    {
+                        <a href="/projects/@Model.ProjectsOnHold[i].Id">@Model.ProjectsOnHold[i].Name</a>@(i < Model.ProjectsOnHold.Count - 1 ? ", " : "")
+                    }
+                </div>
+            }
+        </div>
+
+        <div id="review-old" class="card">
+            @{ await Header("5. Clean up old tasks", "Nobody touched these for 30 days. The ones that you keep or put off come back in 30 days.", Model.Old.Count == 0); }
+            <div class="list-group list-group-flush">
+                @foreach (var row in Model.Old)
+                {
+                    @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, rowData)
+                }
+            </div>
+            @if (Model.MoreOldCount > 0)
+            {
+                <div class="card-footer py-2"><a href="/tasks/review?isAll=true#review-old">Show @Model.MoreOldCount.ToString("N0") more</a></div>
+            }
+        </div>
+
+        <div id="review-unsorted" class="card">
+            @{ await Header("6. Sort the rest", "With a priority and an effort, the lists show the right task at the right time.", Model.NoPriorityCount + Model.NoEffortCount == 0); }
+            @if (Model.NoPriorityCount + Model.NoEffortCount > 0)
+            {
+                <div class="card-body py-2">
+                    @if (Model.NoPriorityCount > 0)
+                    {
+                        <a href="/tasks/grid?priority=None" class="d-block">@Model.NoPriorityCount.ToString("N0") without a priority</a>
+                    }
+                    @if (Model.NoEffortCount > 0)
+                    {
+                        <a href="/tasks/grid?effort=None" class="d-block">@Model.NoEffortCount.ToString("N0") without an effort</a>
+                    }
+                </div>
+            }
+        </div>
+
+        <form method="post" asp-action="Finish" class="pb-3">
+            <button type="submit" id="review-finish" class="btn btn-success">Finish Review</button>
+            <small class="text-muted ml-2">Not everything has to be empty.</small>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+    <script src="~/js/task-review.js" asp-append-version="true"></script>
+}

@@ -9,7 +9,9 @@ namespace ForeverNote.MVC.Factories
         /// </summary>
         public static DateOnly GetToday(HttpRequest request)
         {
-            return TaskRepeat.GetDay(DateTime.UtcNow, TaskRepeat.FindTimeZone(request.Cookies["timeZone"]));
+            return TaskRepeat.GetDay(DateTime.UtcNow, GetTimeZone(request));
         }
+
+        public static TimeZoneInfo GetTimeZone(HttpRequest request) => TaskRepeat.FindTimeZone(request.Cookies["timeZone"]);
     }
 }

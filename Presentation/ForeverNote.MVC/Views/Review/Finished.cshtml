@@ -1,0 +1,25 @@
+@{
+    ViewData["Title"] = "Weekly Review";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Weekly Review</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Review")
+        <div id="review-finished" class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h4>Your review is finished</h4>
+                <p class="text-muted">Home reminds you of the next one in a week.</p>
+                <a href="/" class="btn btn-primary">Home</a>
+                <a href="/tasks/time" class="btn btn-default">Do a Task</a>
+            </div>
+        </div>
+    </div>
+</section>

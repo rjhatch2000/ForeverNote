@@ -23,6 +23,8 @@ namespace ForeverNote.Services.Projects
         Reward,
         Done,
         Deleted,
+        /// <summary>Changes nothing, but the task was looked at, so it isn't old anymore</summary>
+        Reviewed,
     }
 
     /// <param name="Tasks">The ones that were changed</param>
@@ -187,6 +189,7 @@ namespace ForeverNote.Services.Projects
                 TaskField.Waiting => Set(x => ProjectService.SetWaiting(x, isOn, x.WaitingFor)),
                 TaskField.Reward => Set(x => x.IsReward = isOn),
                 TaskField.Done => x => _projectService.SetDone(x, isOn, timeZone),
+                TaskField.Reviewed => Set(x => { }),
                 TaskField.Deleted => isOn ? Set(x => x.IsDeleted = true) : null,
                 _ => null,
             };

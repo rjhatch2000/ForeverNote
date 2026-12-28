@@ -24,6 +24,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly ITrashService _trashService;
         private readonly ProjectService _projectService;
         private readonly HatService _hatService;
+        private readonly ReviewSetting _reviewSetting;
 
         public HomeController(
             INoteService noteService,
@@ -34,7 +35,8 @@ namespace ForeverNote.MVC.Controllers
             NotebookWrapper notebookWrapper,
             ITrashService trashService,
             ProjectService projectService,
-            HatService hatService
+            HatService hatService,
+            ReviewSetting reviewSetting
         )
         {
             _noteService = noteService;
@@ -46,6 +48,7 @@ namespace ForeverNote.MVC.Controllers
             _trashService = trashService;
             _projectService = projectService;
             _hatService = hatService;
+            _reviewSetting = reviewSetting;
         }
 
         public async Task<IActionResult> Index()
@@ -61,6 +64,8 @@ namespace ForeverNote.MVC.Controllers
 
             var projects = (await _projectService.GetProjects()).ToDictionary(x => x.Id);
 
+            var tasksForNow = await _hatService.GetTasks(BrowserDay.GetToday(Request));
+
             TaskRowViewModel GetRow(ProjectTask task) => new(task, projects.GetValueOrDefault(task.ProjectId ?? ""));
 
             return View(new HomeViewModel
@@ -71,7 +76,8 @@ namespace ForeverNote.MVC.Controllers
                     (await _projectService.GetOpenTasks(lastDay)).Where(x => !x.IsWaitingOn).Select(GetRow).ToList(),
                     []),
                 DailyTasks = new DailyTasksViewModel((await _projectService.GetDailyTasks()).Select(GetRow).ToList(), BrowserDay.GetToday(Request), []),
-                HasTasksForTime = (await _hatService.GetTasks(BrowserDay.GetToday(Request))).Any(x => x.Effort != TaskEffort.None),
+                HasTasksForTime = tasksForNow.Any(x => x.Effort != TaskEffort.None),
+                IsReviewDue = TaskReview.IsDue(await _reviewSetting.GetLast(), tasksForNow, BrowserDay.GetTimeZone(Request)),
                 WaitingTasks = (await _projectService.GetWaitingTasks()).Select(GetRow).ToList(),
                 PinnedNotes = shownPinnedNotes,
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,

@@ -328,6 +328,23 @@ namespace ForeverNote.Services.Projects
         }
 
         /// <summary>
+        /// The tasks that were done since then, and how many times. The last ones first.
+        /// </summary>
+        public async Task<IList<(ProjectTask Task, int Count)>> GetDoneTasks(DateTime since)
+        {
+            // Of a repeating task, the last time is in both
+            var times = (await _completionRepository.Table.Where(x => x.DoneOnUtc >= since).Select(x => new { x.TaskId, x.DoneOnUtc }).ToListAsync())
+                .Select(x => (x.TaskId, x.DoneOnUtc))
+                .ToHashSet();
+            var ids = times.Select(x => x.TaskId).Distinct().ToList();
+            var tasks = await Tasks.Where(x => x.CompletedOnUtc >= since || ids.Contains(x.Id)).ToListAsync();
+            times.UnionWith(tasks.Where(x => x.CompletedOnUtc >= since).Select(x => (x.Id, x.CompletedOnUtc.Value)));
+
+            var timesById = times.ToLookup(x => x.TaskId, x => x.DoneOnUtc);
+            return tasks.OrderByDescending(x => timesById[x.Id].Max()).Select(x => (x, timesById[x.Id].Count())).ToList();
+        }
+
+        /// <summary>
         /// Opens the repeating tasks again that have rested long enough
         /// </summary>
         /// <returns>Those tasks</returns>

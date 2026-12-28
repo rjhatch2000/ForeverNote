@@ -2,7 +2,7 @@
 @model string
 
 <ul id="task-tabs" class="nav nav-pills mb-3">
-    @foreach (var (name, url) in new[] { ("Open", "/tasks"), ("Daily", "/tasks/daily"), ("Waiting On", "/tasks/waiting"), ("I Have Time", "/tasks/time"), ("Grid", "/tasks/grid") })
+    @foreach (var (name, url) in new[] { ("Open", "/tasks"), ("Daily", "/tasks/daily"), ("Waiting On", "/tasks/waiting"), ("I Have Time", "/tasks/time"), ("Grid", "/tasks/grid"), ("Review", "/tasks/review") })
     {
         <li class="nav-item"><a href="@url" class="nav-link @(name == Model ? "active" : "")">@name</a></li>
     }

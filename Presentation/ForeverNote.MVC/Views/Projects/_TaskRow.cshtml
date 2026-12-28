@@ -24,6 +24,21 @@
         {
             <small class="d-block text-break"><a href="/projects/@Model.Project.Id">@Model.Project.Name</a></small>
         }
+        @if (ViewData["IsReviewList"] is true)
+        {
+            <div class="task-review mt-1">
+                <div class="task-review-choices">
+                    <button type="button" class="btn btn-default btn-sm" data-field="Reviewed" data-value="true" data-answer="Kept">Keep</button>
+                    @if (task.Priority != ForeverNote.Core.Domain.Projects.TaskPriority.Deferred)
+                    {
+                        <button type="button" class="btn btn-default btn-sm" data-field="Priority" data-value="Deferred" data-answer="Put off" title="Gives it the priority Deferred">Put Off</button>
+                    }
+                    <button type="button" class="btn btn-default btn-sm" data-field="Deleted" data-value="true" data-answer="Moved to the trash">Delete</button>
+                    <small class="text-muted ml-1">Last changed @await Html.PartialAsync("_Time", task.UpdatedOnUtc)</small>
+                </div>
+                <div class="task-review-answer" role="status" hidden><span></span> <button type="button" class="btn btn-default btn-sm ml-1">Undo</button></div>
+            </div>
+        }
     </div>
     @if (task.IsWaitingOn && ViewData["IsWaitingList"] is true)
     {

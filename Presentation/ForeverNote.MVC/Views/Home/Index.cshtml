@@ -45,6 +45,16 @@
             </div>
         }
 
+        @if (Model.IsReviewDue)
+        {
+            <div id="review-hint" class="card">
+                <div class="card-body py-2 d-flex align-items-center">
+                    <span class="mr-auto"><i class="fas fa-clipboard-check mr-2 text-muted"></i>It is time for your weekly review.</span>
+                    <a href="/tasks/review" class="btn btn-primary btn-sm text-nowrap ml-2">Start</a>
+                </div>
+            </div>
+        }
+
         <div class="row">
             <div class="col-lg-7">
                 @if (Model.DueTasks.Notes.Count > 0 || Model.DueTasks.Tasks.Count > 0)
