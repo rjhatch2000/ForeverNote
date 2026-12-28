@@ -13,7 +13,16 @@ namespace ForeverNote.MVC.Models
 
     public record EditProjectViewModel(Project Project, bool IsNew, IList<SelectListItem> Notebooks);
 
-    public record EditTaskViewModel(ProjectTask Task, IList<Project> Projects, TaskNotesViewModel Notes);
+    public record EditTaskViewModel(ProjectTask Task, IList<Project> Projects, TaskNotesViewModel Notes, IList<TaskCompletion> Completions);
+
+    /// <param name="Hat">The one that is open</param>
+    /// <param name="Task">The one that was drawn, or null</param>
+    /// <param name="Resting">The first one that comes back is the first</param>
+    /// <param name="Done">The one that was just done, or null</param>
+    public record HatViewModel(
+        Hat Hat, IList<Hat> Hats, string Choices, int TaskCount, ProjectTask? Task, Project? Project, IList<Note> Notes, IList<ProjectTask> Resting, ProjectTask? Done);
+
+    public record EditHatViewModel(Hat Hat, bool IsNew, IList<Project> Projects);
 
     /// <param name="NotebookPaths">By notebook id</param>
     public record TaskNotesViewModel(IList<Note> Notes, IDictionary<string, string> NotebookPaths);
@@ -44,6 +53,31 @@ namespace ForeverNote.MVC.Models
         public static string Get(TaskPriority priority) => priority.ToString();
 
         public static string Get(ProjectStatus status) => status == ProjectStatus.OnHold ? "On hold" : status.ToString();
+
+        /// <summary>Which tasks are in a hat, like "Priority Now, Next; effort XS"</summary>
+        public static string Get(Hat hat, IList<Project> projects)
+        {
+            var parts = new List<string>();
+            if (hat.Priorities.Count > 0)
+                parts.Add("priority " + string.Join(", ", hat.Priorities.Select(x => Get((TaskPriority)x))));
+            if (hat.Efforts.Count > 0)
+                parts.Add("effort " + string.Join(", ", hat.Efforts.Select(x => Get((TaskEffort)x))));
+            if (hat.IsToDo != null)
+                parts.Add(hat.IsToDo.Value ? "to do" : "not marked to do");
+            if (hat.IsReward != null)
+                parts.Add(hat.IsReward.Value ? "rewards" : "no rewards");
+            if (hat.IsRepeating != null)
+                parts.Add(hat.IsRepeating.Value ? "repeating" : "not repeating");
+            if (hat.ProjectIds.Count > 0)
+            {
+                var names = projects.Where(x => hat.ProjectIds.Contains(x.Id)).Select(x => x.Name).ToList();
+                if (hat.ProjectIds.Contains(""))
+                    names.Add("no project");
+                parts.Add(names.Count == 0 ? "projects that are gone" : string.Join(", ", names));
+            }
+            var text = string.Join("; ", parts);
+            return text == "" ? "All tasks" : char.ToUpper(text[0]) + text[1..];
+        }
 
         /// <summary>The class of its badge</summary>
         public static string GetColor(TaskPriority priority) => priority switch

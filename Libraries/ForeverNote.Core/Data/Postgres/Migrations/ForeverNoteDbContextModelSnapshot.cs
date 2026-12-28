@@ -1346,6 +1346,65 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("return_request_actions", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Projects.Hat", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.PrimitiveCollection<int[]>("Efforts")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("efforts");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<bool?>("IsRepeating")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_repeating");
+
+                    b.Property<bool?>("IsReward")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_reward");
+
+                    b.Property<bool?>("IsToDo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_to_do");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.PrimitiveCollection<int[]>("Priorities")
+                        .HasColumnType("integer[]")
+                        .HasColumnName("priorities");
+
+                    b.PrimitiveCollection<string[]>("ProjectIds")
+                        .HasColumnType("text[]")
+                        .HasColumnName("project_ids");
+
+                    b.PrimitiveCollection<string[]>("SkippedTaskIds")
+                        .HasColumnType("text[]")
+                        .HasColumnName("skipped_task_ids");
+
+                    b.Property<string>("TaskId")
+                        .HasColumnType("text")
+                        .HasColumnName("task_id");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("hats", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Projects.Project", b =>
                 {
                     b.Property<string>("Id")
@@ -1459,6 +1518,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("project_id");
 
+                    b.Property<DateTime?>("ReadyOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ready_on_utc");
+
+                    b.Property<string>("Repeat")
+                        .HasColumnType("text")
+                        .HasColumnName("repeat");
+
                     b.Property<string>("Title")
                         .HasColumnType("text")
                         .HasColumnName("title");
@@ -1471,7 +1538,50 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
 
                     b.HasIndex("ProjectId");
 
+                    b.HasIndex("ReadyOnUtc");
+
                     b.ToTable("project_tasks", (string)null);
+                });
+
+            modelBuilder.Entity("ForeverNote.Core.Domain.Projects.TaskCompletion", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<DateTime>("DoneOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("done_on_utc");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<string>("Repeat")
+                        .HasColumnType("text")
+                        .HasColumnName("repeat");
+
+                    b.Property<string>("TaskId")
+                        .HasColumnType("text")
+                        .HasColumnName("task_id");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("task_completions", (string)null);
                 });
 
             modelBuilder.Entity("ForeverNote.Core.Domain.PushNotifications.PushMessage", b =>

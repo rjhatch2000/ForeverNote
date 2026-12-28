@@ -74,6 +74,8 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<NoteAlert>().HasIndex(x => x.NoteId);
             _ = modelBuilder.Entity<NoteAlert>().HasIndex(x => x.NextOnUtc);
             _ = modelBuilder.Entity<ProjectTask>().HasIndex(x => x.ProjectId);
+            _ = modelBuilder.Entity<ProjectTask>().HasIndex(x => x.ReadyOnUtc);
+            _ = modelBuilder.Entity<TaskCompletion>().HasIndex(x => x.TaskId);
             _ = modelBuilder.Entity<NoteTag>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<User>().HasIndex(x => x.Email);
             _ = modelBuilder.Entity<User>().HasIndex(x => x.UserGuid);

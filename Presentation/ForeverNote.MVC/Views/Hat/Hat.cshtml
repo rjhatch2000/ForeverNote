@@ -1,0 +1,118 @@
+@model HatViewModel
+
+@{
+    var hat = Model.Hat;
+    var task = Model.Task;
+    ViewData["Title"] = "Hat";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Hat");
+}
+
+<link rel="stylesheet" href="~/css/hat.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <h2>Hat</h2>
+            </div>
+            <div class="col-md-6 text-right">
+                <a href="/hat/new" class="btn btn-primary">Add Hat</a>
+                <a href="/hat/@hat.Id/edit" class="btn btn-default">Edit Hat</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (Model.Hats.Count > 1)
+        {
+            <ul id="hats" class="nav nav-pills mb-3">
+                @foreach (var other in Model.Hats)
+                {
+                    <li class="nav-item"><a href="/hat/@other.Id" class="nav-link text-break @(other.Id == hat.Id ? "active" : "")">@other.Name</a></li>
+                }
+            </ul>
+        }
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                @if (Model.Done != null)
+                {
+                    <div id="hat-done" class="alert alert-success d-flex align-items-center" role="status">
+                        <span class="mr-auto text-break"><i class="fas fa-check mr-2"></i>Done: @Model.Done.Title</span>
+                        <form method="post" asp-action="Undo" class="ml-2">
+                            <input type="hidden" name="id" value="@hat.Id" />
+                            <input type="hidden" name="taskId" value="@Model.Done.Id" />
+                            <input type="hidden" name="timeZone" />
+                            <button type="submit" class="btn btn-sm btn-light">Undo</button>
+                        </form>
+                    </div>
+                }
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="text-muted mb-3 text-break"><strong>@hat.Name</strong><br /><small id="hat-choices">@Model.Choices</small></div>
+                        <i class="fas fa-hat-wizard hat-picture" aria-hidden="true"></i>
+                        @if (task != null)
+                        {
+                            <div id="hat-task" class="hat-task" data-task-id="@task.Id">
+                                <h3 class="mt-3"><a href="/projects/tasks/@task.Id" class="text-break">@task.Title</a></h3>
+                                @if (Model.Project != null)
+                                {
+                                    <div class="text-break"><a href="/projects/@Model.Project.Id">@Model.Project.Name</a></div>
+                                }
+                                <div class="mt-1">@await Html.PartialAsync("~/Views/Projects/_TaskBadges.cshtml", task)</div>
+                                @if (task.DueOn != null)
+                                {
+                                    <div class="mt-1"><i class="far fa-calendar-alt mr-1"></i><span data-due="@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span></div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(task.Description))
+                                {
+                                    <p class="mt-3 mb-0 text-break" style="white-space: pre-line">@task.Description</p>
+                                }
+                                @foreach (var note in Model.Notes)
+                                {
+                                    <div class="mt-2 text-break"><a href="/notes/note/@note.Id"><i class="fas fa-file-alt mr-1"></i>@(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : note.Title)</a></div>
+                                }
+                            </div>
+                            <div class="mt-4">
+                                <form method="post" asp-action="Done" class="d-inline-block">
+                                    <input type="hidden" name="id" value="@hat.Id" />
+                                    <input type="hidden" name="taskId" value="@task.Id" />
+                                    <input type="hidden" name="timeZone" />
+                                    <button type="submit" class="btn btn-lg btn-success">Done</button>
+                                </form>
+                                <form method="post" asp-action="Draw" class="d-inline-block">
+                                    <input type="hidden" name="id" value="@hat.Id" />
+                                    <input type="hidden" name="isSkip" value="true" />
+                                    <button type="submit" class="btn btn-lg btn-default">Skip</button>
+                                </form>
+                            </div>
+                        }
+                        else if (Model.TaskCount > 0)
+                        {
+                            <form method="post" asp-action="Draw" class="mt-4">
+                                <input type="hidden" name="id" value="@hat.Id" />
+                                <button type="submit" class="btn btn-lg btn-success">Draw a Task</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p id="hat-empty" class="mt-4 mb-0">This hat is empty. <a href="/tasks">Add tasks</a>, or <a href="/hat/@hat.Id/edit">change what is in it</a>.</p>
+                        }
+                    </div>
+                    <div class="card-footer text-muted text-center small">
+                        <span id="hat-count">@Model.TaskCount @(Model.TaskCount == 1 ? "task" : "tasks") in this hat</span>@if (Model.Resting.Count > 0)
+                        {
+                            <span id="hat-resting">, and @Model.Resting.Count that @(Model.Resting.Count == 1 ? "rests" : "rest"). "@Model.Resting[0].Title" is back @await Html.PartialAsync("_Time", Model.Resting[0].ReadyOnUtc.Value).</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script>document.querySelectorAll('span[data-due]').forEach(function (date) { date.textContent = dueDates.format(date.dataset.due); });</script>
+}

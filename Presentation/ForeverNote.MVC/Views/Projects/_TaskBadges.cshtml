@@ -1,0 +1,28 @@
+@using ForeverNote.Core.Domain.Projects
+@using ForeverNote.Services.Projects
+@model ProjectTask
+
+@if (Model.Priority != 0)
+{
+    <span class="badge @TaskText.GetColor(Model.Priority)" title="Priority">@TaskText.Get(Model.Priority)</span>
+}
+@if (Model.Effort != 0)
+{
+    <span class="badge badge-light border" title="Effort">@TaskText.Get(Model.Effort)</span>
+}
+@if (Model.IsToDo)
+{
+    <span class="badge badge-info">To do</span>
+}
+@if (Model.IsWaitingOn)
+{
+    <span class="badge badge-dark">Waiting</span>
+}
+@if (Model.IsReward)
+{
+    <i class="fas fa-gift text-muted small" title="Reward"></i>
+}
+@if (Model.Repeat != null)
+{
+    <span class="badge badge-light border" title="Comes back after @TaskRepeat.Describe(Model.Repeat)"><i class="fas fa-redo-alt mr-1"></i>@TaskRepeat.Describe(Model.Repeat)</span>
+}

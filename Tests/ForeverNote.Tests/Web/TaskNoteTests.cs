@@ -74,6 +74,32 @@ public class TaskNoteTests(OwnApp app) : IClassFixture<OwnApp>
     }
 
     [Fact]
+    public async Task A_page_that_was_open_can_still_save_after_the_task_was_done_elsewhere()
+    {
+        var (noteId, taskId) = await app.AddLinkedLine(NewName("line"));
+        var version = Regex.Match(await app.Client.GetPage($"/notes/note/{noteId}"), "name=\"Version\" value=\"([0-9A-F]+)\"").Groups[1].Value;
+        async Task<HttpStatusCode> SaveOld(string text)
+        {
+            using var response = await app.Client.Post("/Notes/AutoSave", new()
+            {
+                ["Note.Id"] = noteId, ["Note.Title"] = "Linked", ["Note.BodyIsHtml"] = "true", ["Version"] = version, ["EditorId"] = "other", ["SaveNumber"] = "1",
+                ["Note.Body"] = $"<ul class=\"checklist\"><li data-task=\"{taskId}\">line</li><li>{text}</li></ul>",
+                ["Note.NotebookId"] = (await app.GetNote<string>(noteId, "notebook_id"))!,
+            });
+            return response.StatusCode;
+        }
+
+        await app.SetTask(taskId, "setdone", "isDone", "true");
+        Assert.Equal(HttpStatusCode.OK, await SaveOld("more"));
+        Assert.Contains("more", await app.GetNote<string>(noteId, "body"));
+        Assert.True(await IsLineDone(noteId));
+
+        // Another text is still a reason to ask
+        _ = await app.SaveNote(noteId, "Linked", "<p>changed</p>");
+        Assert.Equal(HttpStatusCode.Conflict, await SaveOld("again"));
+    }
+
+    [Fact]
     public async Task Without_its_task_the_line_is_an_ordinary_one()
     {
         var (noteId, taskId) = await app.AddLinkedLine(NewName("line"));

@@ -1,0 +1,9 @@
+.hat-picture { font-size: 5rem; color: #6f42c1; }
+.dark-mode .hat-picture { color: #b794f4; }
+.hat-legend { font-size: 1rem; font-weight: 700; }
+
+/* Out of the hat */
+@media (prefers-reduced-motion: no-preference) {
+    .hat-task { animation: hat-draw .4s ease-out; }
+}
+@keyframes hat-draw { from { transform: translateY(-2.5rem) scale(.6); opacity: 0; } }

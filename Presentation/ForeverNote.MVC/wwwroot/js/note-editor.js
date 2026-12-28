@@ -260,8 +260,6 @@
         var items = source.items.filter(function (item) { return !item.classList.contains('checked') && !hasTask(item.dataset.task); });
         if (items.length === 0)
             alert('This is done, or a task already.');
-        else if (items.some(function (item) { return dueDates.isRepeat(item.dataset.repeat); }))
-            alert('A task cannot repeat yet, so a repeating item has to stay in the checklist.');
         else
             noteTasks.open(items.map(getItemText).join('\n'), items);
     }

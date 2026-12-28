@@ -24,7 +24,10 @@
             throw new Error('Keep one title for every line of the checklist: ' + items.length + '.');
 
         var values = new URLSearchParams(new FormData(form));
-        (items || []).forEach(function (item) { values.append('dueOn', item.dataset.due || ''); });
+        (items || []).forEach(function (item) {
+            values.append('dueOn', item.dataset.due || '');
+            values.append('repeat', item.dataset.repeat || '');
+        });
         var response;
         try {
             response = await postForm('/projects/tasks/fromnote', values);

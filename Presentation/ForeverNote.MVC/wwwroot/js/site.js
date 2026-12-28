@@ -248,6 +248,13 @@ document.addEventListener('click', async function (event) {
 }, true);
 
 // The server only knows UTC; show times in the time zone of the browser.
+// The server doesn't know where the browser is
+function getTimeZone() {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+document.querySelectorAll('input[type=hidden][name=timeZone]').forEach(function (input) { input.value = getTimeZone(); });
+
 function showTime(time) {
     time.textContent = new Date(time.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }

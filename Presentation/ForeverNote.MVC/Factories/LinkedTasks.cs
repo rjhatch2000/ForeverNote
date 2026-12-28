@@ -32,6 +32,15 @@ namespace ForeverNote.MVC.Factories
         }
 
         /// <summary>
+        /// Opens the repeating tasks again that have rested long enough
+        /// </summary>
+        public async Task Wake()
+        {
+            foreach (var task in await _projectService.WakeTasks())
+                _ = await Update(task);
+        }
+
+        /// <summary>
         /// Changes the lines in all notes of a task, after it was saved
         /// </summary>
         /// <param name="openNoteId">The note that is open in the browser, if any</param>
@@ -49,7 +58,8 @@ namespace ForeverNote.MVC.Factories
                     continue;
                 if (await Correct(note))
                 {
-                    await _noteService.UpdateNoteAsync(note);
+                    // Nobody wrote in the note, so it keeps its place in the lists
+                    await _noteService.UpdateNoteAsync(note, updateUpdatedOnField: false);
                     note = await _noteService.GetNoteById(noteId, fromDB: true);
                 }
                 if (noteId == openNoteId)

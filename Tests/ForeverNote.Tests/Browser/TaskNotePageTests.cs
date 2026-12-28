@@ -183,15 +183,34 @@ public class TaskNotePageTests(App app, Infrastructure.Browser browser)
     }
 
     [Fact]
-    public async Task A_repeating_item_stays_in_the_checklist()
+    public async Task A_repeating_item_becomes_a_repeating_task()
     {
         var id = await app.AddHtmlNote(NewName(), "<ul class=\"checklist\"><li data-due=\"2031-02-03\" data-repeat=\"1w\">water</li></ul>");
         await using var page = await browser.Open(app, $"/notes/note/{id}");
         await ClickItem(page, "water");
         await page.ClickToolbar(TASK_BUTTON);
 
-        Assert.Contains("cannot repeat", Assert.Single(page.Dialogs));
-        await Expect(page.Locate("#note-task-modal")).ToBeHiddenAsync();
+        await Make(page);
+
+        var row = page.Locate("#note-tasks .project-task", "water");
+        await Expect(row).ToContainTextAsync("1 week");
+        await page.WaitUntilSaved();
+        Assert.DoesNotContain("data-repeat", await GetBody(id));
+
+        // It is done for now, and has its next date
+        await page.Editor.Locator("li").First.ClickAsync(new() { Position = new() { X = 8, Y = 12 } });
+        await Expect(row.Locator("input")).ToBeCheckedAsync();
+        Assert.Equal("2031-02-10", await app.Database.Get<string>("select due_on::text from project_tasks where id = $1", (await row.GetAttributeAsync("data-task-id"))!));
+
+        // It has to be done again while the note is open, and that is no reason to ask which version to keep
+        await app.Database.Execute("update project_tasks set ready_on_utc = now() where id = $1", (await row.GetAttributeAsync("data-task-id"))!);
+        await ClickItem(page, "water");
+        await page.Page.Keyboard.PressAsync("End");
+        await page.Page.Keyboard.TypeAsync("ing");
+        await WaitFor(async () => (await GetBody(id)).Contains("watering"));
+        await page.WaitUntilSaved();
+        await Expect(page.Locate("#note-conflict")).ToBeHiddenAsync();
+        Assert.DoesNotContain("checked", await GetBody(id));
     }
 
     [Fact]

@@ -77,7 +77,7 @@
 
         var error;
         try {
-            var response = await postForm((isTask ? '/projects/tasks/' : '/tasks/') + action, Object.assign(isTask ? { id: item.dataset.taskId } : {
+            var response = await postForm((isTask ? '/projects/tasks/' : '/tasks/') + action, Object.assign(isTask ? { id: item.dataset.taskId, timeZone: getTimeZone() } : {
                 noteId: item.dataset.noteId, index: item.dataset.index, text: item.dataset.text
             }, values));
             if (response.redirected)

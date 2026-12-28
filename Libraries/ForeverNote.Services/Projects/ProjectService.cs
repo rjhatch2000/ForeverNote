@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace ForeverNote.Services.Projects
@@ -15,11 +16,13 @@ namespace ForeverNote.Services.Projects
     {
         private readonly IRepository<Project> _projectRepository;
         private readonly IRepository<ProjectTask> _taskRepository;
+        private readonly IRepository<TaskCompletion> _completionRepository;
 
-        public ProjectService(IRepository<Project> projectRepository, IRepository<ProjectTask> taskRepository)
+        public ProjectService(IRepository<Project> projectRepository, IRepository<ProjectTask> taskRepository, IRepository<TaskCompletion> completionRepository)
         {
             _projectRepository = projectRepository;
             _taskRepository = taskRepository;
+            _completionRepository = completionRepository;
         }
 
         /// <summary>
@@ -55,16 +58,32 @@ namespace ForeverNote.Services.Projects
             return await _projectRepository.Table.CountAsync(x => !x.IsDeleted && x.Status == ProjectStatus.Active);
         }
 
-        /// <param name="tasks">All of its tasks</param>
-        public static ProjectSummary Summarize(Project project, IEnumerable<ProjectTask> tasks)
+        private static DateTime Lately => DateTime.UtcNow.AddDays(-30);
+
+        /// <summary>
+        /// How many times the repeating tasks were done in the last 30 days, by their id
+        /// </summary>
+        public async Task<IDictionary<string, int>> GetRepeatCounts()
         {
-            var lately = DateTime.UtcNow.AddDays(-30);
+            var lately = Lately;
+            return await _completionRepository.Table
+                .Where(x => x.DoneOnUtc > lately)
+                .GroupBy(x => x.TaskId)
+                .Select(x => new { x.Key, Count = x.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+        }
+
+        /// <param name="tasks">All of its tasks</param>
+        /// <param name="repeatCounts">See <see cref="GetRepeatCounts"/></param>
+        public static ProjectSummary Summarize(Project project, IEnumerable<ProjectTask> tasks, IDictionary<string, int> repeatCounts)
+        {
+            var lately = Lately;
             var list = tasks.ToList();
             return new ProjectSummary(
                 project,
                 list.Count(x => x.CompletedOnUtc == null),
                 list.Count(x => x.CompletedOnUtc != null),
-                list.Count(x => x.CompletedOnUtc > lately),
+                list.Sum(x => repeatCounts.TryGetValue(x.Id, out var count) ? count : x.CompletedOnUtc > lately ? 1 : 0),
                 Sort(list.Where(x => x.CompletedOnUtc == null && !x.IsWaitingOn)).FirstOrDefault());
         }
 
@@ -131,8 +150,8 @@ namespace ForeverNote.Services.Projects
         /// Adds a task for every line that isn't empty
         /// </summary>
         /// <param name="example">What they have in common</param>
-        /// <param name="dueOn">The dates of the lines, if they have one</param>
-        public async Task<IList<ProjectTask>> AddTasks(string lines, ProjectTask example, IList<DateOnly?> dueOn = null)
+        /// <param name="dates">Of the lines, if they have one</param>
+        public async Task<IList<ProjectTask>> AddTasks(string lines, ProjectTask example, IList<(DateOnly? DueOn, string Repeat)> dates = null)
         {
             var now = DateTime.UtcNow;
             var tasks = (lines ?? "").Replace("\0", "")
@@ -145,7 +164,8 @@ namespace ForeverNote.Services.Projects
                     Effort = example.Effort,
                     Priority = example.Priority,
                     IsToDo = example.IsToDo,
-                    DueOn = dueOn?.ElementAtOrDefault(i),
+                    DueOn = dates?.ElementAtOrDefault(i).DueOn,
+                    Repeat = dates?.ElementAtOrDefault(i).Repeat,
                     NoteIds = [.. example.NoteIds],
                     // They stay in this order
                     CreatedOnUtc = now.AddMilliseconds(i),
@@ -178,6 +198,79 @@ namespace ForeverNote.Services.Projects
         {
             task.UpdatedOnUtc = DateTime.UtcNow;
             _ = await _taskRepository.UpdateAsync(task);
+        }
+
+        #endregion
+
+        #region Done
+
+        /// <summary>
+        /// Changes the task without saving it. Doing it again keeps the first time.
+        /// </summary>
+        /// <param name="timeZone">Where the browser is</param>
+        public async Task SetDone(ProjectTask task, bool isDone, TimeZoneInfo timeZone)
+        {
+            if (isDone == (task.CompletedOnUtc != null))
+                return;
+
+            if (isDone)
+            {
+                task.CompletedOnUtc = DateTime.UtcNow;
+                if (task.Repeat != null)
+                {
+                    _ = await _completionRepository.InsertAsync(new TaskCompletion { TaskId = task.Id, DoneOnUtc = task.CompletedOnUtc.Value, DueOn = task.DueOn, Repeat = task.Repeat });
+                    if (task.DueOn != null)
+                        (task.DueOn, task.Repeat) = TaskRepeat.GetNext(task.DueOn.Value, task.Repeat, TaskRepeat.GetDay(task.CompletedOnUtc.Value, timeZone));
+                }
+            }
+            else
+            {
+                var completion = await _completionRepository.Table.FirstOrDefaultAsync(x => x.TaskId == task.Id && x.DoneOnUtc == task.CompletedOnUtc);
+                if (completion != null)
+                {
+                    task.DueOn = completion.DueOn;
+                    task.Repeat = completion.Repeat;
+                    _ = await _completionRepository.DeleteAsync(completion);
+                }
+                task.CompletedOnUtc = null;
+            }
+            SetReady(task, timeZone);
+        }
+
+        /// <summary>
+        /// After its date or its repeat was changed: when it has to be done again
+        /// </summary>
+        public static void SetReady(ProjectTask task, TimeZoneInfo timeZone)
+        {
+            task.ReadyOnUtc = task.CompletedOnUtc == null || task.Repeat == null ? null
+                : task.DueOn != null ? TaskRepeat.GetStart(task.DueOn.Value, timeZone)
+                : TaskRepeat.GetReady(task.CompletedOnUtc.Value, task.Repeat, timeZone);
+        }
+
+        /// <summary>
+        /// Opens the repeating tasks again that have rested long enough
+        /// </summary>
+        /// <returns>Those tasks</returns>
+        public async Task<IList<ProjectTask>> WakeTasks()
+        {
+            var now = DateTime.UtcNow;
+            var tasks = await _taskRepository.Table.Where(x => x.ReadyOnUtc <= now).ToListAsync();
+            if (tasks.Count > 0)
+            {
+                // Only these fields, and only when nobody changed them in the meantime
+                await _taskRepository.UpdateManyAsync(
+                    x => x.ReadyOnUtc <= now,
+                    UpdateBuilder<ProjectTask>.Create().Set(x => x.CompletedOnUtc, null).Set(x => x.ReadyOnUtc, null));
+            }
+            return tasks;
+        }
+
+        /// <summary>
+        /// The times that a repeating task was done, the last ones first
+        /// </summary>
+        public async Task<IList<TaskCompletion>> GetCompletions(string taskId)
+        {
+            return await _completionRepository.Table.Where(x => x.TaskId == taskId).OrderByDescending(x => x.DoneOnUtc).ToListAsync();
         }
 
         #endregion
@@ -283,7 +376,7 @@ namespace ForeverNote.Services.Projects
                 return;
 
             // The tasks that were deleted before it have their own place in the trash
-            await _taskRepository.DeleteManyAsync(x => x.ProjectId == id && !x.IsDeleted);
+            await DeleteTasks(x => x.ProjectId == id && !x.IsDeleted);
             await _projectRepository.DeleteManyAsync(x => x.Id == id);
         }
 
@@ -292,14 +385,21 @@ namespace ForeverNote.Services.Projects
         /// </summary>
         public async Task DeleteTaskForever(string id)
         {
-            await _taskRepository.DeleteManyAsync(x => x.Id == id && x.IsDeleted);
+            await DeleteTasks(x => x.Id == id && x.IsDeleted);
+        }
+
+        private async Task DeleteTasks(Expression<Func<ProjectTask, bool>> filter)
+        {
+            var ids = await _taskRepository.Table.Where(filter).Select(x => x.Id).ToListAsync();
+            await _completionRepository.DeleteManyAsync(x => ids.Contains(x.TaskId));
+            await _taskRepository.DeleteManyAsync(x => ids.Contains(x.Id));
         }
 
         public async Task EmptyTrash()
         {
             foreach (var project in await GetDeletedProjects())
                 await DeleteProjectForever(project.Id);
-            await _taskRepository.DeleteManyAsync(x => x.IsDeleted);
+            await DeleteTasks(x => x.IsDeleted);
         }
 
         #endregion

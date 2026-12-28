@@ -2,6 +2,7 @@ using ForeverNote.Core.Domain.Notes;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace ForeverNote.MVC.Factories
 {
@@ -27,9 +28,15 @@ namespace ForeverNote.MVC.Factories
         {
             var values = JsonSerializer.SerializeToUtf8Bytes(new object[]
             {
-                note.Title ?? "", note.Body ?? "", note.BodyIsHtml, note.NotebookId ?? "", note.ShowOnHomePage, note.NoteTags,
+                note.Title ?? "", WithoutTasksDone(note.Body ?? ""), note.BodyIsHtml, note.NotebookId ?? "", note.ShowOnHomePage, note.NoteTags,
             });
             return Convert.ToHexString(SHA256.HashData(values), 0, 16);
+        }
+
+        // Whether the lines that became tasks are done isn't up to the page: a save corrects them, see LinkedTasks
+        private static string WithoutTasksDone(string body)
+        {
+            return Regex.Replace(body, "<li [^>]*data-task=[^>]*>", x => x.Value.Replace(" class=\"checked\"", ""));
         }
 
         /// <summary>

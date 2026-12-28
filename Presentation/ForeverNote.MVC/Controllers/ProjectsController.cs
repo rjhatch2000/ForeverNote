@@ -37,8 +37,9 @@ namespace ForeverNote.MVC.Controllers
         {
             var tasks = (await _projectService.GetTasks()).ToLookup(x => x.ProjectId ?? "");
             var projects = await _projectService.GetProjects();
+            var repeatCounts = await _projectService.GetRepeatCounts();
             return View(new ProjectsViewModel(
-                projects.Select(x => ProjectService.Summarize(x, tasks[x.Id])).ToList(),
+                projects.Select(x => ProjectService.Summarize(x, tasks[x.Id], repeatCounts)).ToList(),
                 tasks[""].Count(x => x.CompletedOnUtc == null)));
         }
 
@@ -51,7 +52,7 @@ namespace ForeverNote.MVC.Controllers
 
             var tasks = await _projectService.GetTasks(id);
             return View(new ProjectViewModel(
-                ProjectService.Summarize(project, tasks),
+                ProjectService.Summarize(project, tasks, await _projectService.GetRepeatCounts()),
                 (await _notebookWrapper.GetPathNames()).TryGetValue(project.NotebookId ?? "", out var name) ? name : null,
                 tasks));
         }
@@ -117,7 +118,7 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Task(string id)
         {
             var task = await _projectService.GetTask(id);
-            return task == null ? Redirect("/tasks") : View(new EditTaskViewModel(task, await _projectService.GetProjects(), await GetNotes(task)));
+            return task == null ? Redirect("/tasks") : View(new EditTaskViewModel(task, await _projectService.GetProjects(), await GetNotes(task), await _projectService.GetCompletions(id)));
         }
 
         // Without the ones that are in the trash or gone
@@ -178,8 +179,9 @@ namespace ForeverNote.MVC.Controllers
         /// </summary>
         /// <param name="titles">One for each line</param>
         /// <param name="dueOn">The dates of the lines, empty for none</param>
+        /// <param name="repeat">How often they come back, empty for once. Only with a date.</param>
         [HttpPost("tasks/fromnote")]
-        public async Task<IActionResult> AddTasksFromNote(string noteId, string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, string?[]? dueOn)
+        public async Task<IActionResult> AddTasksFromNote(string noteId, string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, string?[]? dueOn, string?[]? repeat)
         {
             if (await _noteService.GetNoteById(noteId, fromDB: true) is not { IsDeleted: false })
                 return NotFound();
@@ -188,7 +190,7 @@ namespace ForeverNote.MVC.Controllers
             var tasks = await _projectService.AddTasks(
                 titles,
                 new ProjectTask { ProjectId = project?.Id ?? "", Effort = effort, Priority = priority, IsToDo = isToDo, NoteIds = [noteId] },
-                dueOn?.Select(NoteBody.ParseDueOn).ToList());
+                dueOn?.Select((x, i) => (NoteBody.ParseDueOn(x), repeat?.ElementAtOrDefault(i) is { } y && TaskRepeat.IsValid(y) ? y : null)).ToList());
 
             return PartialView("_NoteTasks", new NoteTasksOfProjectsViewModel(noteId, tasks.Select(x => x.Id).ToList(), await _noteService.GetOpenTaskCountAsync()));
         }
@@ -206,7 +208,7 @@ namespace ForeverNote.MVC.Controllers
 
         [HttpPost("tasks/save")]
         public async Task<IActionResult> SaveTask(string id, string? title, string? description, string? projectId, TaskEffort effort, TaskPriority priority,
-            bool isToDo, bool isWaitingOn, bool isReward, string? dueOn, bool isDone)
+            bool isToDo, bool isWaitingOn, bool isReward, string? dueOn, int repeatCount, string? repeatUnit, bool isDone, string? timeZone)
         {
             var task = await _projectService.GetTask(id);
             if (task == null)
@@ -223,8 +225,18 @@ namespace ForeverNote.MVC.Controllers
             task.IsToDo = isToDo;
             task.IsWaitingOn = isWaitingOn;
             task.IsReward = isReward;
-            task.DueOn = NoteBody.ParseDueOn(dueOn);
-            SetDone(task, isDone);
+            var date = NoteBody.ParseDueOn(dueOn);
+            var repeat = TaskRepeat.Create(repeatCount, repeatUnit ?? "");
+            // It can also have the day of the month that it is meant for
+            if (date == task.DueOn && repeat != null && task.Repeat?.Split('-')[0] == repeat)
+                repeat = task.Repeat;
+            var isDateChanged = (date, repeat) != (task.DueOn, task.Repeat);
+            (task.DueOn, task.Repeat) = (date, repeat);
+            await _projectService.SetDone(task, isDone, TaskRepeat.FindTimeZone(timeZone));
+            // What was chosen now wins from what it was before it was done
+            if (!isDone && isDateChanged)
+                (task.DueOn, task.Repeat) = (date, repeat);
+            ProjectService.SetReady(task, TaskRepeat.FindTimeZone(timeZone));
             await _projectService.SaveTask(task);
             _ = await _linkedTasks.Update(task);
 
@@ -244,36 +256,42 @@ namespace ForeverNote.MVC.Controllers
 
         private static string GetListPath(ProjectTask task) => string.IsNullOrEmpty(task.ProjectId) ? "/tasks" : $"/projects/{task.ProjectId}";
 
-        // Doing it again keeps the first time
-        private static void SetDone(ProjectTask task, bool isDone) => task.CompletedOnUtc = isDone ? task.CompletedOnUtc ?? DateTime.UtcNow : null;
-
         /// <param name="noteId">The note that is open in the browser, if any</param>
         [HttpPost("tasks/setdone")]
-        public Task<IActionResult> SetDone(string id, bool isDone, string? noteId)
+        public Task<IActionResult> SetDone(string id, bool isDone, string? noteId, string? timeZone)
         {
-            return Change(id, task => SetDone(task, isDone), noteId);
+            return Change(id, task => _projectService.SetDone(task, isDone, TaskRepeat.FindTimeZone(timeZone)), noteId);
         }
 
         /// <param name="dueOn">Like 2026-12-31, or empty to remove the date</param>
         [HttpPost("tasks/setdue")]
-        public async Task<IActionResult> SetDue(string id, string? dueOn)
+        public async Task<IActionResult> SetDue(string id, string? dueOn, string? timeZone)
         {
             var date = NoteBody.ParseDueOn(dueOn);
-            return date == null && !string.IsNullOrEmpty(dueOn) ? BadRequest() : await Change(id, task => task.DueOn = date);
+            if (date == null && !string.IsNullOrEmpty(dueOn))
+                return BadRequest();
+
+            return await Change(id, task =>
+            {
+                // Another date is also another day of the month
+                (task.DueOn, task.Repeat) = (date, task.Repeat?.Split('-')[0]);
+                ProjectService.SetReady(task, TaskRepeat.FindTimeZone(timeZone));
+                return System.Threading.Tasks.Task.CompletedTask;
+            });
         }
 
-        private async Task<IActionResult> Change(string id, Action<ProjectTask> change, string? noteId = null)
+        private async Task<IActionResult> Change(string id, Func<ProjectTask, Task> change, string? noteId = null)
         {
             var task = await _projectService.GetTask(id);
             if (task == null)
                 return NotFound();
 
-            change(task);
+            await change(task);
             await _projectService.SaveTask(task);
             var noteVersion = await _linkedTasks.Update(task, noteId);
 
             var project = await _projectService.GetProject(task.ProjectId);
-            var summary = project == null ? null : ProjectService.Summarize(project, await _projectService.GetTasks(project.Id));
+            var summary = project == null ? null : ProjectService.Summarize(project, await _projectService.GetTasks(project.Id), await _projectService.GetRepeatCounts());
             return Json(new { taskCount = await _noteService.GetOpenTaskCountAsync(), progress = summary?.Progress, percent = summary?.Percent, noteVersion });
         }
     }

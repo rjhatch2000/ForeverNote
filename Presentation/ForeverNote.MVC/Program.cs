@@ -14,7 +14,7 @@ if (!await InstallApp.Run(args))
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options => options.Filters.Add<WakeTasksFilter>());
 
 //BEGIN GN
 //add configuration

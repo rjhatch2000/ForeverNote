@@ -95,6 +95,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<EmailSender>();
             _ = services.AddScoped<NoteAlertService>();
             _ = services.AddScoped<ProjectService>();
+            _ = services.AddScoped<HatService>();
 
             // Notebooks
             _ = services.AddScoped<INotebookService, NotebookService>();

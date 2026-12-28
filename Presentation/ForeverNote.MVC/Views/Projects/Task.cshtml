@@ -1,4 +1,5 @@
 @using ForeverNote.Core.Domain.Projects
+@using ForeverNote.Services.Projects
 @model EditTaskViewModel
 
 @{
@@ -29,6 +30,7 @@
             <div class="col-lg-8">
                 <form id="task-form" class="card" method="post" asp-action="SaveTask" autocomplete="off">
                     <input type="hidden" name="id" value="@task.Id" />
+                    <input type="hidden" name="timeZone" />
                     <div class="card-body">
                         <div class="form-group">
                             <label for="task-title">Title</label>
@@ -52,6 +54,20 @@
                             <div class="form-group col-sm-6">
                                 <label for="task-due">Due date</label>
                                 <input type="date" id="task-due" name="dueOn" class="form-control" value="@task.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" min="1900-01-01" max="2999-12-31" />
+                            </div>
+                            <div class="form-group col-12">
+                                <label for="task-repeat-unit">Comes back</label>
+                                <div class="d-flex">
+                                    <input type="number" id="task-repeat-count" name="repeatCount" class="form-control mr-2" style="width: 5rem" value="@TaskRepeat.GetCount(task.Repeat)" min="1" max="99" required aria-label="After how many" />
+                                    <select id="task-repeat-unit" name="repeatUnit" class="custom-select">
+                                        <option value="">Never</option>
+                                        @foreach (var (unit, name) in new[] { ("h", "hours"), ("d", "days"), ("w", "weeks"), ("m", "months"), ("y", "years") })
+                                        {
+                                            <option value="@unit" selected="@(unit == TaskRepeat.GetUnit(task.Repeat))">@name after it was done</option>
+                                        }
+                                    </select>
+                                </div>
+                                <small class="text-muted">With a due date, it comes back on its next date.</small>
                             </div>
                         <div class="form-group col-sm-6">
                             <label for="task-priority">Priority</label>
@@ -88,6 +104,10 @@
                         <input type="checkbox" id="task-done" name="isDone" value="true" class="custom-control-input" checked="@(task.CompletedOnUtc != null)" />
                         <label for="task-done" class="custom-control-label font-weight-normal">Done</label>
                     </div>
+                    @if (task.ReadyOnUtc != null)
+                    {
+                        <p id="task-back" class="text-muted mb-0">Back @await Html.PartialAsync("_Time", task.ReadyOnUtc.Value)</p>
+                    }
                     </div>
                     <div class="card-footer">
                         <button type="submit" class="btn btn-success">Save</button>
@@ -101,6 +121,18 @@
                     <div class="task-note-links">@await Html.PartialAsync("_TaskNotes", Model.Notes)</div>
                     <button type="button" class="btn btn-default note-link"><i class="fas fa-link mr-1"></i>Link a Note</button>
                 </div>
+                @if (Model.Completions.Count > 0)
+                {
+                    <div id="task-history" class="mt-4">
+                        <h5>Done @Model.Completions.Count @(Model.Completions.Count == 1 ? "time" : "times")</h5>
+                        <ul class="list-unstyled text-muted">
+                            @foreach (var completion in Model.Completions.Take(10))
+                            {
+                                <li>@await Html.PartialAsync("_Time", completion.DoneOnUtc)</li>
+                            }
+                        </ul>
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -124,4 +156,12 @@
 
 @section Scripts {
     <script src="~/js/task-notes.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var unit = document.getElementById('task-repeat-unit');
+            function showCount() { document.getElementById('task-repeat-count').hidden = !unit.value; }
+            unit.addEventListener('change', showCount);
+            showCount();
+        })();
+    </script>
 }

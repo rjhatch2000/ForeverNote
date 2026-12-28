@@ -10,25 +10,10 @@
     <input type="checkbox" id="task-@task.Id" class="mr-3" autocomplete="off" checked="@(task.CompletedOnUtc != null)" aria-label="@task.Title is done" />
     <div class="mr-auto">
         <a href="/projects/tasks/@task.Id" class="task-text text-break">@task.Title</a>
-        @if (task.Priority != 0)
+        @await Html.PartialAsync("~/Views/Projects/_TaskBadges.cshtml", task)
+        @if (task.ReadyOnUtc != null)
         {
-            <span class="badge @TaskText.GetColor(task.Priority)" title="Priority">@TaskText.Get(task.Priority)</span>
-        }
-        @if (task.Effort != 0)
-        {
-            <span class="badge badge-light border" title="Effort">@TaskText.Get(task.Effort)</span>
-        }
-        @if (task.IsToDo)
-        {
-            <span class="badge badge-info">To do</span>
-        }
-        @if (task.IsWaitingOn)
-        {
-            <span class="badge badge-dark">Waiting</span>
-        }
-        @if (task.IsReward)
-        {
-            <i class="fas fa-gift text-muted small" title="Reward"></i>
+            <small class="text-muted text-nowrap task-back">Back @await Html.PartialAsync("_Time", task.ReadyOnUtc.Value)</small>
         }
         @if (Model.Project != null)
         {

@@ -71,6 +71,12 @@ namespace ForeverNote.Core.Domain.Projects
         /// <summary>Null when it isn't done</summary>
         public DateTime? CompletedOnUtc { get; set; }
 
+        /// <summary>How long it rests after it was done, like 1w, before it has to be done again. See TaskRepeat. Null for once.</summary>
+        public string Repeat { get; set; }
+
+        /// <summary>When a repeating task that is done has to be done again. It isn't done anymore from then on.</summary>
+        public DateTime? ReadyOnUtc { get; set; }
+
         /// <summary>In the trash by itself. When only its project is, this is false.</summary>
         public bool IsDeleted { get; set; }
     }
