@@ -1,0 +1,20 @@
+/* The card with tasks */
+#bingo-card table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: .3rem; }
+#bingo-card th { color: #6f42c1; font-size: 1.6rem; line-height: 1.2; text-align: center; }
+#bingo-card td { height: 6.5rem; padding: .35rem .4rem; border: 1px solid rgba(128, 128, 128, .4); border-radius: .25rem; background: #fff; line-height: 1.25; vertical-align: top; overflow-wrap: anywhere; hyphens: auto; }
+#bingo-card td a { color: inherit !important; }
+#bingo-card .is-done { background: #d4edda; color: #155724; }
+#bingo-card .is-bingo { background: #ffc107; color: #212529; }
+#bingo-card .is-drawn { box-shadow: 0 0 0 3px #6f42c1; }
+.bingo-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .2rem; }
+.bingo-top button { padding: 0 .15rem; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; }
+.bingo-call { color: #6f42c1; font-size: 3rem; font-weight: 700; line-height: 1.1; }
+#bingo-new summary { cursor: pointer; }
+.dark-mode #bingo-card td:not(.is-done) { background: #343a40; }
+.dark-mode #bingo-card th, .dark-mode .bingo-call { color: #b794f4; }
+@media (max-width: 575.98px) {
+    #bingo-card table { border-spacing: .15rem; }
+    #bingo-card td { padding: .2rem; font-size: .8rem; }
+    #bingo-card .bingo-size-5 td { font-size: .68rem; }
+    .bingo-size-5 .bingo-top small { font-size: .6rem; }
+}

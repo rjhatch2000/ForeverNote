@@ -1346,6 +1346,53 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("return_request_actions", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Projects.BingoCard", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<string>("HatId")
+                        .HasColumnType("text")
+                        .HasColumnName("hat_id");
+
+                    b.Property<string>("RewardId")
+                        .HasColumnType("text")
+                        .HasColumnName("reward_id");
+
+                    b.Property<DateTime?>("RewardTakenOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reward_taken_on_utc");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer")
+                        .HasColumnName("size");
+
+                    b.Property<string>("TaskId")
+                        .HasColumnType("text")
+                        .HasColumnName("task_id");
+
+                    b.PrimitiveCollection<string[]>("TaskIds")
+                        .HasColumnType("text[]")
+                        .HasColumnName("task_ids");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("bingo_cards", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Projects.Hat", b =>
                 {
                     b.Property<string>("Id")

@@ -1,0 +1,41 @@
+@using ForeverNote.Services.Projects
+@model PrintBingoViewModel
+
+@{
+    ViewData["Title"] = "Bingo";
+    ViewData["BackUrl"] = "/hat/bingo";
+    var size = Model.State.Card.Size;
+}
+
+<table class="print-bingo" style="--size: @size">
+    <thead>
+        <tr>
+            @foreach (var letter in BingoService.LETTERS[..size])
+            {
+                <th>@letter</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var row in Model.State.Squares.Chunk(size))
+        {
+            <tr>
+                @foreach (var square in row)
+                {
+                    <td class="@(square.IsDone && !square.IsFree ? "is-done" : "")">
+                        <small>@square.Position</small>
+                        @if (square.IsFree)
+                        {
+                            <span class="print-free">&#9733;</span>
+                        }
+                        else
+                        {
+                            <span>@square.Task?.Title</span>
+                        }
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+<p class="print-prize">Reward: <strong>@(Model.RewardTitle ?? "a surprise")</strong></p>

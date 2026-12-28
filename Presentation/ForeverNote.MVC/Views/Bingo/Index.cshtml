@@ -1,0 +1,179 @@
+@using ForeverNote.Services.Projects
+@model BingoViewModel
+
+@{
+    ViewData["Title"] = "Bingo";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Hat");
+    var state = Model.State;
+}
+
+<link rel="stylesheet" href="~/css/bingo.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <h2>Bingo</h2>
+            </div>
+            <div class="col-md-6 text-right">
+                @if (state != null)
+                {
+                    <a href="/print/bingo" class="btn btn-default">Print</a>
+                }
+                <a href="/hat" class="btn btn-default">Hat</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @if (Model.Error != null)
+        {
+            <div id="bingo-error" class="alert alert-danger" role="alert">@Model.Error</div>
+        }
+        @if (state == null)
+        {
+            <div class="row justify-content-center">
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <p>Every square of the card is a task. Do all tasks of a row, a column or a diagonal, and you get the reward.</p>
+                            @await Html.PartialAsync("_NewCard", Model)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            var drawn = state.IsBingo ? null : state.Drawn;
+            <div class="row">
+                <div class="col-lg-4 order-lg-2">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            @if (state.Card.RewardTakenOnUtc != null)
+                            {
+                                <div id="bingo-taken">
+                                    <h3>Enjoy your reward!</h3>
+                                    @if (Model.Reward != null)
+                                    {
+                                        <p class="text-break">@Model.Reward.Title</p>
+                                    }
+                                    <p class="text-muted mb-0">Make a new card to play again.</p>
+                                </div>
+                            }
+                            else if (state.IsBingo)
+                            {
+                                <div id="bingo-won" role="status">
+                                    <h3 class="text-success"><i class="fas fa-trophy mr-2"></i>Bingo!</h3>
+                                    @if (Model.CanTakeReward)
+                                    {
+                                        <p>Your reward: <strong id="bingo-reward-title" class="text-break">@Model.Reward.Title</strong></p>
+                                        <form method="post" asp-action="Take">
+                                            <input type="hidden" name="timeZone" />
+                                            <button type="submit" class="btn btn-lg btn-success">Take It</button>
+                                        </form>
+                                    }
+                                    else if (Model.Rewards.Count > 0)
+                                    {
+                                        <p>@(state.Card.RewardId == null ? "Your reward is a surprise." : "The reward that you chose isn't there anymore, so draw another one.")</p>
+                                        <form method="post" asp-action="DrawReward">
+                                            <button type="submit" class="btn btn-lg btn-success">Draw My Reward</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <p class="mb-0">There is no reward to take now. <a href="/tasks/rewards">Add one</a>, and come back.</p>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                @if (drawn != null)
+                                {
+                                    <div id="bingo-drawn">
+                                        <div class="bingo-call">@drawn.Position</div>
+                                        <h4><a href="/projects/tasks/@drawn.Task.Id" class="text-break">@drawn.Task.Title</a></h4>
+                                    </div>
+                                    <form method="post" asp-action="Done" class="d-inline-block">
+                                        <input type="hidden" name="taskId" value="@drawn.Task.Id" />
+                                        <input type="hidden" name="timeZone" />
+                                        <button type="submit" class="btn btn-lg btn-success">Done</button>
+                                    </form>
+                                }
+                                @if (state.Left.Count > (drawn == null ? 0 : 1))
+                                {
+                                    <form method="post" asp-action="Draw" class="d-inline-block">
+                                        <button type="submit" class="btn btn-lg @(drawn == null ? "btn-success" : "btn-default")">@(drawn == null ? "Draw a Task" : "Skip")</button>
+                                    </form>
+                                }
+                                else if (drawn == null)
+                                {
+                                    <p class="text-muted mb-0">The other tasks wait on something, or were deleted.</p>
+                                }
+                                <p class="text-muted text-break mt-3 mb-0"><i class="fas fa-gift mr-1"></i>Reward: @(Model.CanTakeReward ? Model.Reward.Title : "a surprise")</p>
+                            }
+                        </div>
+                    </div>
+                    @if (state.Squares.Any(x => x.IsGone))
+                    {
+                        <form id="bingo-refill" method="post" asp-action="Refill" class="mb-3">
+                            <button type="submit" class="btn btn-default btn-block">Replace the Deleted Tasks</button>
+                        </form>
+                    }
+                </div>
+                <div class="col-lg-8 order-lg-1">
+                    <form id="bingo-card" method="post" asp-action="Done" class="mb-3">
+                        <input type="hidden" name="timeZone" />
+                        <table class="bingo-size-@state.Card.Size">
+                            <thead>
+                                <tr>
+                                    @foreach (var letter in BingoService.LETTERS[..state.Card.Size])
+                                    {
+                                        <th>@letter</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in state.Squares.Chunk(state.Card.Size))
+                                {
+                                    <tr>
+                                        @foreach (var square in row)
+                                        {
+                                            <td class="@(square.IsDone ? "is-done" : "") @(square.IsBingo ? "is-bingo" : "") @(square == drawn ? "is-drawn" : "")" data-position="@square.Position">
+                                                <div class="bingo-top">
+                                                    <small>@square.Position</small>
+                                                    @if (square.Task != null && (!square.IsDone || square.Task.CompletedOnUtc != null))
+                                                    {
+                                                        <button type="submit" name="taskId" value="@square.Task.Id" asp-action="@(square.IsDone ? "Undo" : "Done")" title="@(square.IsDone ? "Not done after all" : "Done")" aria-label="@square.Task.Title is @(square.IsDone ? "not done after all" : "done")"><i class="@(square.IsDone ? "fas fa-check-square" : "far fa-square")"></i></button>
+                                                    }
+                                                    else if (square.IsDone)
+                                                    {
+                                                        <i class="fas @(square.IsFree ? "fa-star" : "fa-check-square")"></i>
+                                                    }
+                                                </div>
+                                                @if (square.Task != null)
+                                                {
+                                                    <a href="/projects/tasks/@square.Task.Id">@square.Task.Title</a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="@(square.IsFree ? "" : "text-muted")">@(square.IsFree ? "Free" : "Deleted")</span>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </form>
+                    <details id="bingo-new" class="mb-3" open="@(state.Card.RewardTakenOnUtc != null || Model.Error != null)">
+                        <summary class="mb-2">New card</summary>
+                        <div class="card"><div class="card-body">@await Html.PartialAsync("_NewCard", Model)</div></div>
+                    </details>
+                </div>
+            </div>
+        }
+    </div>
+</section>

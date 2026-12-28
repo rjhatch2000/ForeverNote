@@ -44,6 +44,15 @@ namespace ForeverNote.MVC.Factories
         public async Task<RewardStatus?> GetStatus() => await Get() is { } plan ? await _rewardService.GetStatus(plan) : null;
 
         /// <summary>
+        /// A reward that was won in another way. Taking one counts, so without this it would be one too many.
+        /// </summary>
+        public async Task Add()
+        {
+            if (await Get() is { } plan)
+                await Set(plan with { RewardsBefore = plan.RewardsBefore + 1 });
+        }
+
+        /// <summary>
         /// Whether this task, which was just done, gave a reward
         /// </summary>
         /// <param name="project">Null when it has none</param>

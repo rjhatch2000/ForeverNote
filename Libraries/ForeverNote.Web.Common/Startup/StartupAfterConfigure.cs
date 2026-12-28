@@ -97,6 +97,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<ProjectService>();
             _ = services.AddScoped<HatService>();
             _ = services.AddScoped<RewardService>();
+            _ = services.AddScoped<BingoService>();
             _ = services.AddScoped<TaskChangeService>();
             _ = services.AddScoped<TasksInAHatImportService>();
 

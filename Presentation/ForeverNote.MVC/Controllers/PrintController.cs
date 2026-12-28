@@ -18,12 +18,14 @@ namespace ForeverNote.MVC.Controllers
         private readonly INoteService _noteService;
         private readonly NotebookWrapper _notebookWrapper;
         private readonly ProjectService _projectService;
+        private readonly BingoService _bingoService;
 
-        public PrintController(INoteService noteService, NotebookWrapper notebookWrapper, ProjectService projectService)
+        public PrintController(INoteService noteService, NotebookWrapper notebookWrapper, ProjectService projectService, BingoService bingoService)
         {
             _noteService = noteService;
             _notebookWrapper = notebookWrapper;
             _projectService = projectService;
+            _bingoService = bingoService;
         }
 
         [HttpGet("note/{id}")]
@@ -71,6 +73,13 @@ namespace ForeverNote.MVC.Controllers
         {
             var today = BrowserDay.GetToday(Request);
             return View(new PrintDailyViewModel(await _projectService.GetDailyTasks(), Enumerable.Range(0, 7).Select(today.AddDays).ToList()));
+        }
+
+        [HttpGet("bingo")]
+        public async Task<IActionResult> Bingo()
+        {
+            var state = await _bingoService.GetState();
+            return state == null ? Redirect("/hat/bingo") : View(new PrintBingoViewModel(state, (await _projectService.GetTask(state.Card.RewardId ?? ""))?.Title));
         }
 
         private static List<TaskRowViewModel> GetRows(IList<ProjectTask> tasks, IList<Project> projects)
