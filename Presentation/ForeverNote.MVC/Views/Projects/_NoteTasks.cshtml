@@ -1,0 +1,23 @@
+@using ForeverNote.Services.Projects
+@inject ProjectService ProjectService
+@model NoteTasksOfProjectsViewModel
+
+@{
+    var tasks = await ProjectService.GetTasksOfNote(Model.NoteId);
+    var projects = (await ProjectService.GetProjects()).ToDictionary(x => x.Id);
+}
+
+@* note-tasks.js replaces it after new tasks were made *@
+<div class="note-task-list" data-task-ids="@string.Join(' ', tasks.Select(x => x.Id))" data-new-task-ids="@string.Join(' ', Model.NewTaskIds ?? [])" data-open-task-count="@Model.OpenTaskCount">
+    @if (tasks.Count > 0)
+    {
+        <div class="card mb-2">
+            <div class="list-group list-group-flush">
+                @foreach (var task in tasks)
+                {
+                    @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", new TaskRowViewModel(task, projects.GetValueOrDefault(task.ProjectId ?? "")))
+                }
+            </div>
+        </div>
+    }
+</div>

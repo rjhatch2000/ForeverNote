@@ -1447,6 +1447,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_waiting_on");
 
+                    b.PrimitiveCollection<string[]>("NoteIds")
+                        .HasColumnType("text[]")
+                        .HasColumnName("note_ids");
+
                     b.Property<int>("Priority")
                         .HasColumnType("integer")
                         .HasColumnName("priority");

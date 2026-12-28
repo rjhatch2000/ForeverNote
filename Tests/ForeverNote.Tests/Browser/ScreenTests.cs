@@ -25,6 +25,8 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         var taskId = await app.AddTask(NewName(new string('k', 100)), projectId, "Urgent", "XXL");
         _ = await app.AddTask(NewName(new string('l', 100)));
         await app.SetTask(taskId, "setdue", "dueOn", "2020-01-01");
+        _ = await app.AddTasksFromNote(noteId, new string('z', 100));
+        _ = await app.Client.Post("/projects/tasks/linknote", new() { ["id"] = taskId, ["noteId"] = noteId });
         var deletedId = await app.AddProject(NewName(new string('q', 60)));
         _ = await app.Client.Post("/projects/delete", new() { ["id"] = deletedId });
         await using var page = await browser.Open(app, "/", device.In(orientation));

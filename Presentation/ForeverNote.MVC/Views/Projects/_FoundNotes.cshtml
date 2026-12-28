@@ -1,0 +1,16 @@
+@model TaskNotesViewModel
+
+@foreach (var note in Model.Notes)
+{
+    <button type="button" class="list-group-item list-group-item-action py-2 text-break found-note" data-note-id="@note.Id">
+        @(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : note.Title)
+        @if (Model.NotebookPaths.TryGetValue(note.NotebookId ?? "", out var path))
+        {
+            <small class="d-block text-muted">@path</small>
+        }
+    </button>
+}
+@if (Model.Notes.Count == 0)
+{
+    <div class="list-group-item text-muted">No notes found.</div>
+}

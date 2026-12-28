@@ -95,6 +95,33 @@
                     </div>
                 </form>
             </div>
+            <div class="col-lg-4">
+                <div id="task-notes" data-task-id="@task.Id">
+                    <h5>Notes</h5>
+                    <div class="task-note-links">@await Html.PartialAsync("_TaskNotes", Model.Notes)</div>
+                    <button type="button" class="btn btn-default note-link"><i class="fas fa-link mr-1"></i>Link a Note</button>
+                </div>
+            </div>
         </div>
     </div>
 </section>
+
+<div class="modal fade" id="link-note-modal" tabindex="-1" role="dialog" aria-labelledby="link-note-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="link-note-modal-title">Link a Note</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <input type="search" class="form-control mb-2" placeholder="Search notes" aria-label="Search notes" autocomplete="off" />
+                <div class="text-danger" role="alert"></div>
+                <div class="list-group found-notes"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/task-notes.js" asp-append-version="true"></script>
+}

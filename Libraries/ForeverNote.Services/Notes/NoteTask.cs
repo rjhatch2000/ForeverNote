@@ -18,6 +18,9 @@ namespace ForeverNote.Services.Notes
 
         public bool IsDone { get; set; }
 
+        /// <summary>The task of a project that this line stands for, or null. That task can be gone, or not linked to the note anymore.</summary>
+        public string TaskId { get; set; }
+
         /// <summary>The day it has to be done, if any</summary>
         public DateOnly? DueOn { get; set; }
 

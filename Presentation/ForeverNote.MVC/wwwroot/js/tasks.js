@@ -35,8 +35,38 @@
         }
     });
 
+    function showDone(taskId, isDone, noteVersion) {
+        document.querySelectorAll('.task-item[data-task-id="' + taskId + '"] input[type=checkbox]').forEach(function (box) { box.checked = isDone; });
+        if (noteVersion)
+            noteEditor.setTaskDone(taskId, isDone, noteVersion);
+    }
+
+    // For the lines of notes that became tasks
+    window.projectTasks = {
+        setDone: function (taskId, isDone) { return change({ dataset: { taskId: taskId } }, 'setdone', { isDone: isDone }); },
+        show: function (parent) {
+            parent.querySelectorAll('.task-item').forEach(function (item) {
+                if (item.dataset.due)
+                    showDue(item, item.dataset.due);
+            });
+        }
+    };
+
     // Returns whether it is done
     async function change(item, action, values) {
+        // A line in the text of the note that is open can stand for this task. The editor does it between two saves.
+        if (item.dataset.taskId && window.noteEditor && noteEditor.hasTask(item.dataset.taskId)) {
+            var result;
+            if (!await noteEditor.hold(async function () { result = await send(item, action, Object.assign({ noteId: noteEditor.noteId }, values)); })) {
+                alert('The task could not be changed, because the changes in the note are not saved.');
+                return false;
+            }
+            return result;
+        }
+        return send(item, action, values);
+    }
+
+    async function send(item, action, values) {
         var isTask = !!item.dataset.taskId; // Of a project, not in a note
         var editor = !isTask && window.noteEditor && noteEditor.noteId === item.dataset.noteId && noteEditor;
         // Otherwise the editor and this change don't know of each other
@@ -61,6 +91,8 @@
             else {
                 var result = await response.json();
                 showMenuCount('Tasks', result.taskCount);
+                if (isTask && action === 'setdone')
+                    showDone(item.dataset.taskId, values.isDone, result.noteVersion);
                 // The page of a project shows how far it is
                 var progress = document.querySelector('.project-progress');
                 if (progress && result.progress) {
@@ -118,8 +150,11 @@
         }
         button.disabled = true;
         // The item moves to another place on the page
-        if (await change(item, 'setdue', { dueOn: chosen.due, repeat: chosen.repeat }))
+        if (await change(item, 'setdue', { dueOn: chosen.due, repeat: chosen.repeat })) {
+            if (window.noteEditor)
+                await noteEditor.save();
             location.reload();
+        }
         button.disabled = false;
     });
 

@@ -1,0 +1,22 @@
+@model TaskNotesViewModel
+
+@if (Model.Notes.Count > 0)
+{
+    <div class="card mb-2">
+        <div class="list-group list-group-flush">
+            @foreach (var note in Model.Notes)
+            {
+                <div class="list-group-item d-flex align-items-center py-2 task-note-link" data-note-id="@note.Id">
+                    <div class="mr-auto text-break">
+                        <a href="/notes/note/@note.Id">@(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : note.Title)</a>
+                        @if (Model.NotebookPaths.TryGetValue(note.NotebookId ?? "", out var path))
+                        {
+                            <small class="d-block text-muted">@path</small>
+                        }
+                    </div>
+                    <button type="button" class="btn btn-default btn-sm ml-2 note-unlink" title="Unlink this note" aria-label="Unlink this note"><i class="fas fa-unlink"></i></button>
+                </div>
+            }
+        </div>
+    </div>
+}

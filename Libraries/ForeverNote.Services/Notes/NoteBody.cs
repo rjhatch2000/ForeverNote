@@ -24,6 +24,9 @@ namespace ForeverNote.Services.Notes
         // On an item with a date: how often it comes back, see IsRepeat. due-dates.js moves the date when the item is done.
         private const string REPEAT = "data-repeat";
 
+        // On an item: the id of the task of a project that it became. Whether it is checked is up to that task then.
+        private const string TASK = "data-task";
+
         // Also in note-editor.js, which cleans what is pasted
         private static readonly string[] _tags =
         {
@@ -31,7 +34,7 @@ namespace ForeverNote.Services.Notes
             "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "code", "ul", "ol", "li", "a",
             "table", "thead", "tbody", "tfoot", "tr", "th", "td",
         };
-        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class", DUE, REPEAT };
+        private static readonly string[] _attributes = { "href", "target", "rel", "style", "color", "colspan", "rowspan", "start", "class", DUE, REPEAT, TASK };
         // A checklist is a <ul class="checklist"> with <li class="checked"> for what is done. The lists in it are part of it.
         private static readonly string[] _classes = { "checklist", "checked" };
         private static readonly string[] _styles =
@@ -73,6 +76,8 @@ namespace ForeverNote.Services.Notes
                     element.RemoveAttribute(DUE);
                 if (e.Node is IElement item && item.HasAttribute(REPEAT) && (GetDueOn(item) == null || !IsRepeat(item.GetAttribute(REPEAT))))
                     item.RemoveAttribute(REPEAT);
+                if (e.Node is IElement line && line.HasAttribute(TASK) && (line.LocalName != "li" || GetTaskId(line) == null))
+                    line.RemoveAttribute(TASK);
             };
             return sanitizer;
 
@@ -129,6 +134,7 @@ namespace ForeverNote.Services.Notes
                     Text = GetItemText(item),
                     Parents = string.Join(" / ", item.Ancestors<IElement>().Where(IsCheckItem).Reverse().Select(GetItemText).Where(x => x != "")),
                     IsDone = item.ClassList.Contains("checked"),
+                    TaskId = GetTaskId(item),
                     DueOn = GetDueOn(item),
                     Repeat = GetDueOn(item) != null && IsRepeat(item.GetAttribute(REPEAT)) ? item.GetAttribute(REPEAT) : null,
                 })
@@ -142,15 +148,43 @@ namespace ForeverNote.Services.Notes
         /// <returns>False when the item can't be found anymore</returns>
         public static bool SetTaskDone(Note note, int index, string text, bool isDone)
         {
-            return ChangeTask(note, index, text, item =>
-            {
-                if (isDone)
-                    item.ClassList.Add("checked");
-                else
-                    item.ClassList.Remove("checked");
-                if (item.ClassName == "")
-                    item.RemoveAttribute("class");
-            });
+            return ChangeTask(note, index, text, item => SetChecked(item, isDone));
+        }
+
+        private static void SetChecked(IElement item, bool isDone)
+        {
+            if (isDone)
+                item.ClassList.Add("checked");
+            else
+                item.ClassList.Remove("checked");
+            if (item.ClassName == "")
+                item.RemoveAttribute("class");
+        }
+
+        /// <summary>
+        /// Checks the items that became tasks when those are done, and unchecks them when they aren't
+        /// </summary>
+        /// <param name="isDone">By the id of the task. Items of other tasks stay as they are.</param>
+        /// <returns>Whether something changed</returns>
+        public static bool SetLinkedTasksDone(Note note, IDictionary<string, bool> isDone)
+        {
+            if (!note.BodyIsHtml || note.Body?.Contains(TASK) != true)
+                return false;
+
+            var document = new HtmlParser().ParseDocument(note.Body);
+            var items = GetCheckItems(document)
+                .Where(x => isDone.TryGetValue(GetTaskId(x) ?? "", out var value) && value != x.ClassList.Contains("checked"))
+                .ToList();
+            foreach (var item in items)
+                SetChecked(item, isDone[GetTaskId(item)]);
+            if (items.Count > 0)
+                note.Body = document.Body.InnerHtml;
+            return items.Count > 0;
+        }
+
+        private static string GetTaskId(IElement item)
+        {
+            return item.GetAttribute(TASK) is { } id && Regex.IsMatch(id, @"^[0-9a-f]{24}\z") ? id : null;
         }
 
         /// <summary>

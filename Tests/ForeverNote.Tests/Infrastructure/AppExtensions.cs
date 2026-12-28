@@ -40,6 +40,24 @@ public static class AppExtensions
         return (await app.Database.Get<string>("select id from project_tasks where title = $1", title))!;
     }
 
+    /// <summary>Makes tasks of lines of a note</summary>
+    /// <returns>Their ids, in the order of the lines</returns>
+    public static async Task<string[]> AddTasksFromNote(this App app, string noteId, string titles, string projectId = "", string dueOn = "")
+    {
+        using var response = await app.Client.Post("/projects/tasks/fromnote", new() { ["noteId"] = noteId, ["titles"] = titles, ["projectId"] = projectId, ["dueOn"] = dueOn });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return Regex.Match(await response.Content.ReadAsStringAsync(), "data-new-task-ids=\"([^\"]*)\"").Groups[1].Value.Split(' ');
+    }
+
+    /// <summary>A note with a checklist line that became a task</summary>
+    public static async Task<(string NoteId, string TaskId)> AddLinkedLine(this App app, string line, string projectId = "")
+    {
+        var noteId = await app.AddNote(NewName());
+        var taskId = (await app.AddTasksFromNote(noteId, line, projectId))[0];
+        _ = await app.SaveNote(noteId, "Linked", $"<ul class=\"checklist\"><li data-task=\"{taskId}\">{line}</li><li>other</li></ul>");
+        return (noteId, taskId);
+    }
+
     public static async Task SetTask(this App app, string id, string action, string field, string value)
     {
         using var response = await app.Client.Post($"/projects/tasks/{action}", new() { ["id"] = id, [field] = value }, referrer: "/tasks");

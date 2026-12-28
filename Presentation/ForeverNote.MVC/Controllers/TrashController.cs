@@ -19,6 +19,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly ITrashService _trashService;
         private readonly NoteCardsFactory _noteCardsFactory;
         private readonly ProjectService _projectService;
+        private readonly LinkedTasks _linkedTasks;
 
         public TrashController(
             NotebookWrapper notebookWrapper,
@@ -26,7 +27,8 @@ namespace ForeverNote.MVC.Controllers
             INoteService noteService,
             ITrashService trashService,
             NoteCardsFactory noteCardsFactory,
-            ProjectService projectService
+            ProjectService projectService,
+            LinkedTasks linkedTasks
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -35,6 +37,7 @@ namespace ForeverNote.MVC.Controllers
             _trashService = trashService;
             _noteCardsFactory = noteCardsFactory;
             _projectService = projectService;
+            _linkedTasks = linkedTasks;
         }
 
         [HttpGet("")]
@@ -92,6 +95,9 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> RestoreProject(string id)
         {
             var project = await _projectService.RestoreProject(id);
+            // Their lines in notes were ordinary ones in the meantime
+            foreach (var task in project == null ? [] : await _projectService.GetTasks(id))
+                _ = await _linkedTasks.Update(task);
             return project == null ? RedirectToAction(nameof(Index)) : Redirect($"/projects/{project.Id}");
         }
 
@@ -99,6 +105,8 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> RestoreTask(string id)
         {
             var task = await _projectService.RestoreTask(id);
+            if (task != null)
+                _ = await _linkedTasks.Update(task);
             return task == null ? RedirectToAction(nameof(Index)) : Redirect($"/projects/tasks/{task.Id}");
         }
 

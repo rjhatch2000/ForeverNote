@@ -340,8 +340,9 @@ namespace ForeverNote.Services.Notes
 
         public virtual async Task<int> GetOpenTaskCountAsync()
         {
-            var bodies = NotesWithChecklist.Select(x => x.Body).ToList();
-            return bodies.Sum(x => NoteBody.GetTasks(x).Count(task => !task.IsDone)) + await _projectService.GetOpenTaskCount();
+            var links = await _projectService.GetNoteLinks();
+            var notes = NotesWithChecklist.Select(x => new { x.Id, x.Body }).ToList();
+            return notes.Sum(x => NoteBody.GetTasks(x.Body).Count(task => !task.IsDone && !links.Contains((x.Id, task.TaskId)))) + await _projectService.GetOpenTaskCount();
         }
 
         public virtual async Task<IList<Note>> GetAllNotes(eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending)

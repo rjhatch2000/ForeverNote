@@ -44,6 +44,32 @@ public class NoteBodyTests
         Assert.Equal(isKept, Prepare(html).Body.Contains("data-due"));
     }
 
+    [Theory]
+    [InlineData("<ul class=\"checklist\"><li data-task=\"0123456789abcdef01234567\">a</li></ul>", true)]
+    [InlineData("<ul class=\"checklist\"><li data-task=\"x&quot;] { }\">a</li></ul>", false)]
+    [InlineData("<p data-task=\"0123456789abcdef01234567\">a</p>", false)]
+    public void Prepare_keeps_ids_of_tasks_on_items(string html, bool isKept)
+    {
+        var note = new Note { Body = html, BodyIsHtml = true };
+        NoteBody.Prepare(note);
+        Assert.Equal(isKept, note.Body.Contains("data-task"));
+    }
+
+    [Fact]
+    public void SetLinkedTasksDone_changes_the_items_of_those_tasks_only()
+    {
+        const string A = "0123456789abcdef0123456a", B = "0123456789abcdef0123456b", C = "0123456789abcdef0123456c";
+        var note = new Note
+        {
+            BodyIsHtml = true,
+            Body = $"<ul class=\"checklist\"><li data-task=\"{A}\">a</li><li data-task=\"{B}\" class=\"checked\">b</li><li data-task=\"{C}\" class=\"checked\">c</li><li>d</li></ul>",
+        };
+
+        Assert.True(NoteBody.SetLinkedTasksDone(note, new Dictionary<string, bool> { [A] = true, [B] = false }));
+        Assert.Equal($"<ul class=\"checklist\"><li data-task=\"{A}\" class=\"checked\">a</li><li data-task=\"{B}\">b</li><li data-task=\"{C}\" class=\"checked\">c</li><li>d</li></ul>", note.Body);
+        Assert.False(NoteBody.SetLinkedTasksDone(note, new Dictionary<string, bool> { [A] = true, [B] = false }));
+    }
+
     [Fact]
     public void Prepare_makes_the_text_for_searching()
     {

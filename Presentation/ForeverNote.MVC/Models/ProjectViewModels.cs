@@ -1,3 +1,4 @@
+using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Projects;
 using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,7 +13,15 @@ namespace ForeverNote.MVC.Models
 
     public record EditProjectViewModel(Project Project, bool IsNew, IList<SelectListItem> Notebooks);
 
-    public record EditTaskViewModel(ProjectTask Task, IList<Project> Projects);
+    public record EditTaskViewModel(ProjectTask Task, IList<Project> Projects, TaskNotesViewModel Notes);
+
+    /// <param name="NotebookPaths">By notebook id</param>
+    public record TaskNotesViewModel(IList<Note> Notes, IDictionary<string, string> NotebookPaths);
+
+    /// <summary>The tasks that are linked to a note</summary>
+    /// <param name="NewTaskIds">The ones that were just made, in the order of their lines</param>
+    /// <param name="OpenTaskCount">For the menu, or null when it didn't change</param>
+    public record NoteTasksOfProjectsViewModel(string NoteId, IList<string>? NewTaskIds = null, int? OpenTaskCount = null);
 
     /// <param name="Project">Null when it is shown already, or when there is none</param>
     public record TaskRowViewModel(ProjectTask Task, Project? Project = null);

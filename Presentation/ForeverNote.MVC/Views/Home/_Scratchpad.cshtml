@@ -1,5 +1,7 @@
 @using ForeverNote.MVC.Factories
 @using ForeverNote.Services.Notes
+@using ForeverNote.Services.Projects
+@inject ProjectService ProjectService
 @model ForeverNote.Core.Domain.Notes.Note
 
 @if (Model == null)
@@ -14,7 +16,7 @@
 else
 {
     @* The same form as in _NoteEditor.cshtml, but only its text can be changed here. note-editor.js saves it. *@
-    <form id="note-form" action="/Notes/Save" method="post" asp-antiforgery="true" autocomplete="off" data-is-small="true">
+    <form id="note-form" action="/Notes/Save" method="post" asp-antiforgery="true" autocomplete="off" data-is-small="true" data-task-ids="@string.Join(' ', (await ProjectService.GetTasksOfNote(Model.Id)).Select(x => x.Id))">
         <input type="hidden" name="Note.Id" value="@Model.Id" />
         <input type="hidden" name="Note.Title" value="@Model.Title" />
         <input type="hidden" name="Note.NotebookId" value="@Model.NotebookId" />

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ForeverNote.Core.Domain.Projects
 {
@@ -57,6 +58,15 @@ namespace ForeverNote.Core.Domain.Projects
         public bool IsReward { get; set; }
 
         public DateOnly? DueOn { get; set; }
+
+        private IList<string> _noteIds;
+
+        /// <summary>The notes that it came from or that explain it. Those can be in the trash, or gone.</summary>
+        public IList<string> NoteIds
+        {
+            get => _noteIds ??= [];
+            set => _noteIds = value;
+        }
 
         /// <summary>Null when it isn't done</summary>
         public DateTime? CompletedOnUtc { get; set; }

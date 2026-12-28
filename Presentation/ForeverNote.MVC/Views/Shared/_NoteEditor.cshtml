@@ -1,10 +1,13 @@
 @using ForeverNote.MVC.Factories
 @using ForeverNote.Services.Notes
+@using ForeverNote.Services.Projects
+@inject ProjectService ProjectService
 @model NoteViewModel
 
 <link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
 <link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
 @if (Model.NotebookPath?.Count > 0)
 {
@@ -22,7 +25,7 @@
 }
 
 @* No autocomplete: going back to this page has to show the text that was saved, not the text it had before *@
-<form id="note-form" action="/Notes/Save" method="post" asp-antiforgery="true" autocomplete="off">
+<form id="note-form" action="/Notes/Save" method="post" asp-antiforgery="true" autocomplete="off" data-task-ids="@string.Join(' ', (await ProjectService.GetTasksOfNote(Model.Note.Id)).Select(x => x.Id))">
     <input type="hidden" asp-for="Note.Id" />
     <input type="hidden" name="Note.BodyIsHtml" value="true" />
     <input type="hidden" name="Version" value="@NoteEditTracker.GetVersion(Model.Note)" />
@@ -45,6 +48,12 @@
             <div class="form-group">
                 <fn-label asp-for="Note.Body" class="" />
                 <textarea id="Note_Body" name="Note.Body" class="form-control" rows="20">@NoteBody.ToHtml(Model.Note)</textarea>
+            </div>
+            <div id="note-tasks" class="form-group">
+                <label>Tasks</label>
+                @await Html.PartialAsync("~/Views/Projects/_NoteTasks.cshtml", new NoteTasksOfProjectsViewModel(Model.Note.Id))
+                <button type="button" class="btn btn-default btn-sm task-make"><i class="fas fa-tasks mr-1"></i>Make a Task</button>
+                <small class="text-muted ml-2">Of this note. For some of its text, use the same button above the text.</small>
             </div>
             <div id="note-images" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteAppSettings.MaxImageMegabytes">
                 <label for="note-images-input">Images</label>
@@ -123,6 +132,7 @@
     </div>
 </form>
 @await Html.PartialAsync("_AlertModal")
+@await Html.PartialAsync("~/Views/Projects/_NoteTaskModal.cshtml", Model.Note)
 
 @await Html.PartialAsync("_NoteImageViewer", Model.Note)
 
@@ -133,4 +143,6 @@
 @* Deferred, because the layout loads jQuery at the end of the page *@
 <script src="~/lib/summernote/summernote-bs4.min.js" defer></script>
 <script src="~/js/due-dates.js" asp-append-version="true" defer></script>
+<script src="~/js/tasks.js" asp-append-version="true" defer></script>
 <script src="~/js/note-editor.js" asp-append-version="true" defer></script>
+<script src="~/js/note-tasks.js" asp-append-version="true" defer></script>

@@ -20,22 +20,7 @@
                     }
                 </select>
             }
-            <select name="priority" class="custom-select mr-2 mb-2" aria-label="Priority">
-                @foreach (var priority in Enum.GetValues<TaskPriority>())
-                {
-                    <option value="@priority">@(priority == 0 ? "Priority" : TaskText.Get(priority))</option>
-                }
-            </select>
-            <select name="effort" class="custom-select mr-2 mb-2" aria-label="Effort">
-                @foreach (var effort in Enum.GetValues<TaskEffort>())
-                {
-                    <option value="@effort">@(effort == 0 ? "Effort" : TaskText.Get(effort))</option>
-                }
-            </select>
-            <div class="custom-control custom-checkbox mr-3 mb-2">
-                <input type="checkbox" id="add-tasks-todo" name="isToDo" value="true" class="custom-control-input" />
-                <label for="add-tasks-todo" class="custom-control-label font-weight-normal">To do</label>
-            </div>
+            @await Html.PartialAsync("~/Views/Projects/_TaskChoices.cshtml")
             <button type="submit" class="btn btn-success mb-2">Add</button>
             <small id="add-tasks-hint" class="text-muted ml-2 mb-2">Shift+Enter starts another one</small>
         </div>

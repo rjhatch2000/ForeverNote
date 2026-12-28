@@ -43,6 +43,7 @@
             }
             var due = tag === 'li' && dueDates.isDate(element.dataset.due) && element.dataset.due;
             var repeat = dueDates.isRepeat(element.dataset.repeat) && element.dataset.repeat;
+            var taskId = tag === 'li' && hasTask(element.dataset.task) && element.dataset.task;
             var className = ['checklist', 'checked'].find(function (name) { return element.classList.contains(name); });
             var styles = STYLES.map(function (name) { return [name, element.style.getPropertyValue(name)]; });
             Array.from(element.attributes).forEach(function (attribute) {
@@ -54,6 +55,8 @@
                 element.className = className;
             if (due)
                 setDue(element, due, repeat);
+            if (taskId)
+                element.dataset.task = taskId;
             styles.forEach(function (style) {
                 if (style[1] && !['normal', 'none', 'start', '400'].includes(style[1]))
                     element.style.setProperty(style[0], style[1]);
@@ -116,7 +119,10 @@
                     element.removeAttribute('class');
             });
             if (!isChecklist)
-                list.querySelectorAll('[data-due]').forEach(function (item) { setDue(item, ''); });
+                list.querySelectorAll('li').forEach(function (item) {
+                    setDue(item, '');
+                    item.removeAttribute('data-task');
+                });
         });
         editor.afterCommand();
     }
@@ -129,6 +135,10 @@
 
     // A repeating item isn't checked when it is done, but gets its next date
     function toggleChecked(item) {
+        if (hasTask(item.dataset.task)) {
+            projectTasks.setDone(item.dataset.task, !item.classList.contains('checked'));
+            return;
+        }
         if (!item.classList.contains('checked') && dueDates.isDate(item.dataset.due) && dueDates.isRepeat(item.dataset.repeat)) {
             var next = dueDates.getNext(item.dataset.due, item.dataset.repeat);
             setDue(item, next.due, next.repeat);
@@ -171,6 +181,105 @@
         body.summernote('editor.afterCommand');
     }
 
+    // ---- Tasks of projects ----
+
+    // A line of a checklist can stand for one: it has the id of the task, and that knows whether it is done. When the
+    // task is gone or not linked to this note anymore, it is an ordinary line again.
+    var taskIds, taskStyle;
+
+    function hasTask(id) {
+        return !!id && taskIds.includes(id);
+    }
+
+    function setTasks(ids) {
+        taskIds = ids.split(' ').filter(Boolean);
+        taskStyle = taskStyle || document.head.appendChild(document.createElement('style'));
+        // With style rules, so the text itself doesn't change
+        taskStyle.textContent = taskIds.map(function (id) {
+            var item = '.checklist li[data-task="' + id + '"]';
+            return item + ' { padding-right: 4rem; } ' +
+                item + ' > :is(ul, ol) { margin-right: -4rem; width: calc(100% + 4rem); } ' +
+                item + '::after { content: "Task \\203a"; position: absolute; right: 0; top: 0; line-height: 1.5rem; font-size: .875rem; display: inline-block; cursor: pointer; color: #007bff; } ' +
+                '.dark-mode ' + item + '::after { color: #8bbcff; }';
+        }).join('\n');
+    }
+    setTasks(form.dataset.taskIds || '');
+
+    function joinWords(text) {
+        return text.replace(/\s+/g, ' ').trim();
+    }
+
+    function getTexts(parent) {
+        var texts = [], walker = document.createTreeWalker(parent, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode())
+            texts.push(walker.currentNode);
+        return texts;
+    }
+
+    // Without the items below it
+    function getItemText(item) {
+        return joinWords(getTexts(item).filter(function (text) { return getCheckItem(text) === item; })
+            .map(function (text) { return text.data; }).join(''));
+    }
+
+    // What to make tasks of: whole lines of checklists, or else the selected text, or nothing
+    function getTaskSource() {
+        var selection = getSelection();
+        if (selection.rangeCount === 0 || !editable.contains(selection.anchorNode) || !editable.contains(selection.focusNode))
+            return {};
+        if (selection.isCollapsed) {
+            var item = getCheckItem(selection.anchorNode);
+            return item && getItemText(item) ? { items: [item] } : {};
+        }
+        var range = selection.getRangeAt(0);
+        var items = new Map(), isOnlyItems = true;
+        getTexts(editable).forEach(function (text) {
+            if (!range.intersectsNode(text))
+                return;
+            var part = text.data.substring(text === range.startContainer ? range.startOffset : 0, text === range.endContainer ? range.endOffset : text.length);
+            if (!part.trim())
+                return;
+            var item = getCheckItem(text);
+            if (item)
+                items.set(item, (items.get(item) || '') + part);
+            else
+                isOnlyItems = false;
+        });
+        var isWhole = items.size > 1 || Array.from(items).some(function (entry) { return joinWords(entry[1]) === getItemText(entry[0]); });
+        if (isOnlyItems && isWhole)
+            return { items: Array.from(items.keys()) };
+        return { text: selection.toString().split('\n').map(joinWords).filter(Boolean).join('\n') };
+    }
+
+    function makeTasks() {
+        var source = getTaskSource();
+        if (!source.items) {
+            noteTasks.open(source.text);
+            return;
+        }
+        var items = source.items.filter(function (item) { return !item.classList.contains('checked') && !hasTask(item.dataset.task); });
+        if (items.length === 0)
+            alert('This is done, or a task already.');
+        else if (items.some(function (item) { return dueDates.isRepeat(item.dataset.repeat); }))
+            alert('A task cannot repeat yet, so a repeating item has to stay in the checklist.');
+        else
+            noteTasks.open(items.map(getItemText).join('\n'), items);
+    }
+
+    // The date is on the task from now on
+    function linkTasks(items, ids) {
+        items.forEach(function (item, i) {
+            item.dataset.task = ids[i];
+            setDue(item, '');
+        });
+        body.summernote('editor.afterCommand');
+    }
+
+    async function openTask(item) {
+        if (await save())
+            location.href = '/projects/tasks/' + item.dataset.task;
+    }
+
     function createButton(icon, tooltip, click) {
         return $.summernote.ui.button({ contents: '<i class="' + icon + '"></i>', tooltip: tooltip, click: click }).render();
     }
@@ -189,7 +298,7 @@
             ['style', ['style']],
             ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
             ['color', ['color']],
-            ['para', ['bullets', 'ol', 'checklist', 'due', 'paragraph']],
+            ['para', ['bullets', 'ol', 'checklist', 'due', 'task', 'paragraph']],
             ['insert', ['link', 'hr']]
         ],
         buttons: {
@@ -204,9 +313,14 @@
                     if (!getCheckItem(getSelection().anchorNode))
                         toggleList(context, true);
                     var item = getCheckItem(getSelection().anchorNode);
-                    if (item)
+                    if (item && hasTask(item.dataset.task))
+                        openTask(item); // It has the date
+                    else if (item)
                         pickDue(item);
                 });
+            },
+            task: function () {
+                return createButton('fas fa-tasks', 'Make a task of the selected text or checklist item', makeTasks);
             }
         },
         styleTags: ['p', 'h2', 'h3', 'h4', 'blockquote', 'pre'],
@@ -246,7 +360,7 @@
 
     function getClickedDue(event) {
         var item = event.button === 0 && getCheckItem(event.target);
-        if (!item || !item.dataset.due)
+        if (!item || !item.dataset.due && !hasTask(item.dataset.task))
             return null;
         var rectangle = item.getBoundingClientRect();
         return event.clientX > rectangle.right - parseFloat(getComputedStyle(item).paddingRight) && event.clientY < rectangle.top + 28 ? item : null;
@@ -260,7 +374,10 @@
     editable.addEventListener('click', function (event) {
         var item = getClickedDue(event);
         if (item) {
-            pickDue(item);
+            if (hasTask(item.dataset.task))
+                openTask(item);
+            else
+                pickDue(item);
             return;
         }
         item = getClickedBox(event);
@@ -276,8 +393,8 @@
             event.preventDefault();
             event.stopImmediatePropagation();
             toggleChecked(item);
-        } else if ((item.classList.contains('checked') || item.dataset.due) && !event.shiftKey) {
-            // The editor makes the new item a copy of this one, but an empty item isn't done yet and only one has the date
+        } else if ((item.classList.contains('checked') || item.dataset.due || item.dataset.task) && !event.shiftKey) {
+            // The editor makes the new item a copy of this one, but an empty item isn't done yet and only one has the date and the task
             setTimeout(function () {
                 var added = getCheckItem(getSelection().anchorNode);
                 if (!added || added === item)
@@ -288,7 +405,9 @@
                     if (one && one.textContent.trim() === '')
                         setChecked(one, false);
                 });
-                setDue(isPreviousEmpty ? previous : added, '');
+                var copy = isPreviousEmpty ? previous : added;
+                setDue(copy, '');
+                copy.removeAttribute('data-task');
                 changed();
             });
         }
@@ -370,6 +489,31 @@
         if (isSaved && isDirty())
             changed();
         return isSaved;
+    }
+
+    // Does something that changes the note on the server, while nothing is being saved. Resolves to false when it can't.
+    async function hold(action) {
+        if (!await save())
+            return false;
+        while (running)
+            await running;
+        running = action();
+        try {
+            await running;
+        } finally {
+            running = undefined;
+        }
+        changed();
+        return true;
+    }
+
+    // The server did the same with the text it has
+    function setTaskDone(id, isDone, newVersion) {
+        var isSame = !isDirty();
+        editable.querySelectorAll('li[data-task="' + id + '"]').forEach(function (item) { setChecked(item, isDone); });
+        version.value = newVersion;
+        if (isSame)
+            saved = serialize(getContent());
     }
 
     async function saveOnce() {
@@ -524,6 +668,11 @@
     window.noteEditor = {
         noteId: noteId,
         save: save,
+        hold: hold,
+        hasTask: hasTask,
+        setTasks: setTasks,
+        setTaskDone: setTaskDone,
+        linkTasks: linkTasks,
         reload: function () {
             isLeaving = true;
             location.reload();

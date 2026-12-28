@@ -19,12 +19,14 @@ namespace ForeverNote.MVC.Controllers
         private readonly ProjectService _projectService;
         private readonly INoteService _noteService;
         private readonly NotebookWrapper _notebookWrapper;
+        private readonly LinkedTasks _linkedTasks;
 
-        public ProjectsController(ProjectService projectService, INoteService noteService, NotebookWrapper notebookWrapper)
+        public ProjectsController(ProjectService projectService, INoteService noteService, NotebookWrapper notebookWrapper, LinkedTasks linkedTasks)
         {
             _projectService = projectService;
             _noteService = noteService;
             _notebookWrapper = notebookWrapper;
+            _linkedTasks = linkedTasks;
         }
 
         // Postgres text can't contain \0
@@ -115,7 +117,80 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Task(string id)
         {
             var task = await _projectService.GetTask(id);
-            return task == null ? Redirect("/tasks") : View(new EditTaskViewModel(task, await _projectService.GetProjects()));
+            return task == null ? Redirect("/tasks") : View(new EditTaskViewModel(task, await _projectService.GetProjects(), await GetNotes(task)));
+        }
+
+        // Without the ones that are in the trash or gone
+        private async Task<TaskNotesViewModel> GetNotes(ProjectTask task)
+        {
+            return new TaskNotesViewModel(await _noteService.GetNotesByIds([.. task.NoteIds]), await _notebookWrapper.GetPathNames());
+        }
+
+        /// <summary>
+        /// The notes that a task can be linked to
+        /// </summary>
+        /// <param name="q">What to search, or empty for the recent ones</param>
+        [HttpGet("tasks/{id}/notes")]
+        public async Task<IActionResult> FindNotes(string id, string? q)
+        {
+            var task = await _projectService.GetTask(id);
+            if (task == null)
+                return NotFound();
+
+            var page = await _noteService.GetPage(string.IsNullOrWhiteSpace(q) ? new NoteList(NoteListKind.Recent) : new NoteList(NoteListKind.Search, q), task.NoteIds);
+            return PartialView("_FoundNotes", new TaskNotesViewModel(page.Notes, await _notebookWrapper.GetPathNames()));
+        }
+
+        [HttpPost("tasks/linknote")]
+        public async Task<IActionResult> LinkNote(string id, string noteId)
+        {
+            var task = await _projectService.GetTask(id);
+            if (task == null || await _noteService.GetNoteById(noteId, fromDB: true) is not { IsDeleted: false })
+                return NotFound();
+
+            if (!task.NoteIds.Contains(noteId))
+            {
+                task.NoteIds = [.. task.NoteIds, noteId];
+                await _projectService.SaveTask(task);
+                // It can have a line of this task, from an earlier link
+                _ = await _linkedTasks.Update(task);
+            }
+            return PartialView("_TaskNotes", await GetNotes(task));
+        }
+
+        /// <summary>
+        /// A line of this task in the note is an ordinary one from now on
+        /// </summary>
+        [HttpPost("tasks/unlinknote")]
+        public async Task<IActionResult> UnlinkNote(string id, string noteId)
+        {
+            var task = await _projectService.GetTask(id);
+            if (task == null)
+                return NotFound();
+
+            task.NoteIds = task.NoteIds.Where(x => x != noteId).ToList();
+            await _projectService.SaveTask(task);
+            return PartialView("_TaskNotes", await GetNotes(task));
+        }
+
+        /// <summary>
+        /// Makes tasks of a note, or of some of its text
+        /// </summary>
+        /// <param name="titles">One for each line</param>
+        /// <param name="dueOn">The dates of the lines, empty for none</param>
+        [HttpPost("tasks/fromnote")]
+        public async Task<IActionResult> AddTasksFromNote(string noteId, string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, string?[]? dueOn)
+        {
+            if (await _noteService.GetNoteById(noteId, fromDB: true) is not { IsDeleted: false })
+                return NotFound();
+
+            var project = await _projectService.GetProject(projectId ?? "");
+            var tasks = await _projectService.AddTasks(
+                titles,
+                new ProjectTask { ProjectId = project?.Id ?? "", Effort = effort, Priority = priority, IsToDo = isToDo, NoteIds = [noteId] },
+                dueOn?.Select(NoteBody.ParseDueOn).ToList());
+
+            return PartialView("_NoteTasks", new NoteTasksOfProjectsViewModel(noteId, tasks.Select(x => x.Id).ToList(), await _noteService.GetOpenTaskCountAsync()));
         }
 
         /// <param name="titles">One for each line</param>
@@ -151,6 +226,7 @@ namespace ForeverNote.MVC.Controllers
             task.DueOn = NoteBody.ParseDueOn(dueOn);
             SetDone(task, isDone);
             await _projectService.SaveTask(task);
+            _ = await _linkedTasks.Update(task);
 
             return Redirect(GetListPath(task));
         }
@@ -171,10 +247,11 @@ namespace ForeverNote.MVC.Controllers
         // Doing it again keeps the first time
         private static void SetDone(ProjectTask task, bool isDone) => task.CompletedOnUtc = isDone ? task.CompletedOnUtc ?? DateTime.UtcNow : null;
 
+        /// <param name="noteId">The note that is open in the browser, if any</param>
         [HttpPost("tasks/setdone")]
-        public Task<IActionResult> SetDone(string id, bool isDone)
+        public Task<IActionResult> SetDone(string id, bool isDone, string? noteId)
         {
-            return Change(id, task => SetDone(task, isDone));
+            return Change(id, task => SetDone(task, isDone), noteId);
         }
 
         /// <param name="dueOn">Like 2026-12-31, or empty to remove the date</param>
@@ -185,7 +262,7 @@ namespace ForeverNote.MVC.Controllers
             return date == null && !string.IsNullOrEmpty(dueOn) ? BadRequest() : await Change(id, task => task.DueOn = date);
         }
 
-        private async Task<IActionResult> Change(string id, Action<ProjectTask> change)
+        private async Task<IActionResult> Change(string id, Action<ProjectTask> change, string? noteId = null)
         {
             var task = await _projectService.GetTask(id);
             if (task == null)
@@ -193,10 +270,11 @@ namespace ForeverNote.MVC.Controllers
 
             change(task);
             await _projectService.SaveTask(task);
+            var noteVersion = await _linkedTasks.Update(task, noteId);
 
             var project = await _projectService.GetProject(task.ProjectId);
             var summary = project == null ? null : ProjectService.Summarize(project, await _projectService.GetTasks(project.Id));
-            return Json(new { taskCount = await _noteService.GetOpenTaskCountAsync(), progress = summary?.Progress, percent = summary?.Percent });
+            return Json(new { taskCount = await _noteService.GetOpenTaskCountAsync(), progress = summary?.Progress, percent = summary?.Percent, noteVersion });
         }
     }
 }

@@ -25,6 +25,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly NoteSortSetting _noteSortSetting;
         private readonly NoteCardsFactory _noteCardsFactory;
         private readonly ProjectService _projectService;
+        private readonly LinkedTasks _linkedTasks;
 
         public NotesController(
             NotebookWrapper notebookWrapper,
@@ -37,7 +38,8 @@ namespace ForeverNote.MVC.Controllers
             NoteEditTracker noteEditTracker,
             NoteSortSetting noteSortSetting,
             NoteCardsFactory noteCardsFactory,
-            ProjectService projectService
+            ProjectService projectService,
+            LinkedTasks linkedTasks
         )
         {
             _notebookWrapper = notebookWrapper;
@@ -51,6 +53,7 @@ namespace ForeverNote.MVC.Controllers
             _noteSortSetting = noteSortSetting;
             _noteCardsFactory = noteCardsFactory;
             _projectService = projectService;
+            _linkedTasks = linkedTasks;
         }
 
         public async Task<IActionResult> Index()
@@ -325,6 +328,7 @@ namespace ForeverNote.MVC.Controllers
             if (isMoved)
                 note.NotebookId = notebookId;
 
+            _ = await _linkedTasks.Correct(note);
             await _noteService.UpdateNoteAsync(note);
 
             _notebookWrapper.ClearCache();

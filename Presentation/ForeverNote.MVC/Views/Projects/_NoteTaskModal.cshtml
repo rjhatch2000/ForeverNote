@@ -1,0 +1,49 @@
+@using ForeverNote.Core.Domain.Notes
+@using ForeverNote.Core.Domain.Projects
+@using ForeverNote.Services.Projects
+@inject ProjectService ProjectService
+@model Note
+
+@{
+    var projects = (await ProjectService.GetProjects()).Where(x => x.Status == ProjectStatus.Active).ToList();
+    // The note is background for that one
+    var likely = string.IsNullOrEmpty(Model.NotebookId) ? null : projects.FirstOrDefault(x => x.NotebookId == Model.NotebookId);
+}
+
+@* Makes tasks of a note. See note-tasks.js. *@
+<div class="modal fade" id="note-task-modal" tabindex="-1" role="dialog" aria-labelledby="note-task-modal-title" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form id="note-task-form" class="modal-content" autocomplete="off">
+            <input type="hidden" name="noteId" value="@Model.Id" />
+            <div class="modal-header">
+                <h5 class="modal-title" id="note-task-modal-title">Make a Task</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="note-task-titles">Title <span class="font-weight-normal text-muted">(every line is a task)</span></label>
+                    <textarea id="note-task-titles" name="titles" class="form-control" rows="3" required></textarea>
+                    <small id="note-task-is-line" class="text-muted">The line in the note will show whether the task is done.</small>
+                </div>
+                <div class="form-group">
+                    <label for="note-task-project">Project</label>
+                    <select id="note-task-project" name="projectId" class="custom-select">
+                        <option value="">No project</option>
+                        @foreach (var project in projects)
+                        {
+                            <option value="@project.Id" selected="@(project == likely)">@project.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="d-flex flex-wrap align-items-center task-choices">
+                    @await Html.PartialAsync("~/Views/Projects/_TaskChoices.cshtml")
+                </div>
+                <div id="note-task-error" class="text-danger" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success">Make Task</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -131,8 +131,8 @@ namespace ForeverNote.Services.Projects
         /// Adds a task for every line that isn't empty
         /// </summary>
         /// <param name="example">What they have in common</param>
-        /// <returns>How many</returns>
-        public async Task<int> AddTasks(string lines, ProjectTask example)
+        /// <param name="dueOn">The dates of the lines, if they have one</param>
+        public async Task<IList<ProjectTask>> AddTasks(string lines, ProjectTask example, IList<DateOnly?> dueOn = null)
         {
             var now = DateTime.UtcNow;
             var tasks = (lines ?? "").Replace("\0", "")
@@ -145,6 +145,8 @@ namespace ForeverNote.Services.Projects
                     Effort = example.Effort,
                     Priority = example.Priority,
                     IsToDo = example.IsToDo,
+                    DueOn = dueOn?.ElementAtOrDefault(i),
+                    NoteIds = [.. example.NoteIds],
                     // They stay in this order
                     CreatedOnUtc = now.AddMilliseconds(i),
                     UpdatedOnUtc = now,
@@ -152,7 +154,24 @@ namespace ForeverNote.Services.Projects
                 .ToList();
             if (tasks.Count > 0)
                 await _taskRepository.InsertManyAsync(tasks);
-            return tasks.Count;
+            return tasks;
+        }
+
+        /// <summary>
+        /// The tasks that are linked to a note, also the ones that are done
+        /// </summary>
+        public async Task<IList<ProjectTask>> GetTasksOfNote(string noteId)
+        {
+            return Sort(await Tasks.Where(x => x.NoteIds.Contains(noteId)).ToListAsync()).OrderBy(x => x.CompletedOnUtc != null).ToList();
+        }
+
+        /// <summary>
+        /// Which notes and tasks are linked. A line of a checklist that names such a task isn't something to do by itself.
+        /// </summary>
+        public async Task<HashSet<(string NoteId, string TaskId)>> GetNoteLinks()
+        {
+            var tasks = await Tasks.Where(x => x.NoteIds.Count > 0).Select(x => new { x.Id, x.NoteIds }).ToListAsync();
+            return tasks.SelectMany(x => x.NoteIds.Select(noteId => (noteId, x.Id))).ToHashSet();
         }
 
         public async Task SaveTask(ProjectTask task)
