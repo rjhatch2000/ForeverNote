@@ -23,8 +23,8 @@ namespace ForeverNote.Core.Domain.Users
         public string UserId { get; set; }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the program can do everything. If not, it can only add notes,
-        /// and see the notebooks to add them to.
+        /// Gets or sets a value indicating whether the program can do everything. If not, it can only add notes
+        /// and tasks, and see the notebooks and projects to add them to.
         /// </summary>
         public bool HasFullAccess { get; set; }
 

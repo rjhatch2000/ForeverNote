@@ -90,8 +90,8 @@ be imported. To put everything back as it was, including the trash, use the back
 
 ## Browser plugin
 
-The plugin saves the article of a page, the text that you selected, or only the link as a note. It also shows the alerts of your
-notes, without an open page of the app. It works in Edge, Chrome and Firefox.
+The plugin saves the article of a page, the text that you selected, or only the link as a note. It can also make a task of the
+page, with or without a note, and it shows the alerts of your notes, without an open page of the app. It works in Edge, Chrome and Firefox.
 
 Build the solution once. That also downloads a library that the plugin needs. Then, in Edge or Chrome:
 
@@ -112,7 +112,7 @@ What to do with it depends on the Firefox that you have:
 
 Connect it to your notes:
 
-1. In ForeverNote, make a key at Settings, API keys. "Add notes" is enough, with "And see alerts" for the alerts. For a key
+1. In ForeverNote, make a key at Settings, API keys. "Add notes and tasks" is enough, with "And see alerts" for the alerts. For a key
    that you have already, click Allow Alerts next to it.
 2. Click the ForeverNote button in the browser (it can be behind the puzzle piece), then Settings, and enter the key.
    To save images too, allow that on the same page.

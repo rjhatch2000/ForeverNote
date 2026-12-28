@@ -10,10 +10,42 @@
     <h1>Save to ForeverNote</h1>
 
     <form id="form" hidden>
+        <fieldset id="types">
+            <legend class="muted">Save it as</legend>
+            <label><input type="radio" name="type" value="note"> Note</label>
+            <label><input type="radio" name="type" value="task"> Task</label>
+        </fieldset>
         <div class="field">
             <label for="title">Title</label>
             <input id="title" autocomplete="off">
         </div>
+        <div id="task" hidden>
+            <div class="field">
+                <label for="description">Description</label>
+                <textarea id="description" rows="3"></textarea>
+            </div>
+            <div class="field">
+                <label for="project">Project</label>
+                <select id="project"><option value="">No project</option></select>
+            </div>
+            <div class="fields">
+                <div class="field">
+                    <label for="priority">Priority</label>
+                    <select id="priority"><option value="">None</option></select>
+                </div>
+                <div class="field">
+                    <label for="effort">Effort</label>
+                    <select id="effort"><option value="">Unknown</option></select>
+                </div>
+                <div class="field">
+                    <label for="due">Due date</label>
+                    <input type="date" id="due" min="1900-01-01" max="2999-12-31">
+                </div>
+            </div>
+            <p><label><input type="checkbox" id="todo"> To do</label></p>
+            <p><label><input type="checkbox" id="with-note"> Also save the page as a note</label></p>
+        </div>
+        <div id="note">
         <fieldset>
             <legend class="muted">What to save</legend>
             <label><input type="radio" name="kind" value="selection" disabled> Selection</label>
@@ -32,6 +64,7 @@
         <div class="field">
             <label for="tags">Tags</label>
             <input id="tags" autocomplete="off" placeholder="Separate them with commas">
+        </div>
         </div>
     </form>
 

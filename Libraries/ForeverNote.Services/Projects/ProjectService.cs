@@ -235,7 +235,7 @@ namespace ForeverNote.Services.Projects
                 {
                     ProjectId = example.ProjectId,
                     Title = title,
-                    Description = "",
+                    Description = example.Description ?? "",
                     Effort = example.Effort,
                     Priority = example.Priority,
                     IsToDo = example.IsToDo,

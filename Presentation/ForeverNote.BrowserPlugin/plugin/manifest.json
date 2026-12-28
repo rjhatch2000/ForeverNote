@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ForeverNote",
-  "description": "Saves pages, articles and selected text as notes in your own ForeverNote, and shows the alerts of your notes.",
-  "version": "1.1.0",
+  "description": "Saves pages, articles and selected text as notes or tasks in your own ForeverNote, and shows the alerts of your notes.",
+  "version": "1.2.0",
   "minimum_chrome_version": "121",
   "browser_specific_settings": {
     "gecko": {

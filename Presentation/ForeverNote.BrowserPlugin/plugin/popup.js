@@ -7,6 +7,8 @@ let connection;
 let tab;
 let page;
 let canLoadImages;
+// The note that was saved for a task. When only the task fails, the next try doesn't make another one.
+let savedNote;
 
 function show(message, type = '') {
     $('message').textContent = message;
@@ -14,6 +16,7 @@ function show(message, type = '') {
 }
 
 const getKind = () => form.elements.kind.value;
+const isTask = () => form.elements.type.value === 'task';
 const getContent = () => page[getKind()];
 
 async function readPage() {
@@ -51,6 +54,23 @@ function showKind() {
     $('allow-images').hidden = canLoadImages;
 }
 
+/** Only what is needed for a note or a task */
+function showType() {
+    $('task').hidden = !isTask();
+    $('note').hidden = isTask() && !$('with-note').checked;
+}
+
+function addTaskChoices({ projects, priorities, efforts }) {
+    for (const project of projects)
+        $('project').add(new Option(project.name + (project.isOnHold ? ' (on hold)' : ''), project.id));
+    for (const priority of priorities)
+        $('priority').add(new Option(priority, priority));
+    for (const { name, minutes } of efforts) {
+        const time = minutes < 60 ? `${minutes} min` : minutes === 60 ? '1 hour' : `${minutes / 60} hours`;
+        $('effort').add(new Option(`${name} (${time})`, name));
+    }
+}
+
 async function start() {
     connection = await getConnection();
     if (!connection.key) {
@@ -69,9 +89,11 @@ async function start() {
         return;
     }
 
-    const [notebooks, { notebookId }] = await Promise.all([
+    const [notebooks, choices, { notebookId, projectId, type }] = await Promise.all([
         send(connection, '/api/Notebook/GetNotebookHierarchy'),
-        chrome.storage.local.get('notebookId'),
+        // An older ForeverNote doesn't have tasks
+        send(connection, '/api/Task/GetChoices').catch(() => null),
+        chrome.storage.local.get(['notebookId', 'projectId', 'type']),
         readPage().then(x => page = x),
         chrome.permissions.contains({ origins: ['http://*/*', 'https://*/*'] }).then(x => canLoadImages = x),
     ]);
@@ -89,12 +111,24 @@ async function start() {
     $('title').value = (page.article?.title || page.title || tab.title || tab.url).trim();
     for (const radio of form.elements.kind)
         radio.disabled = radio.value !== 'link' && !page[radio.value];
+    if (choices) {
+        addTaskChoices(choices);
+        if (choices.projects.some(x => x.id === projectId))
+            $('project').value = projectId;
+        $('description').value = (page.selection ? getText(clean(page.selection.html)) + '\n\n' : '') + tab.url;
+    }
+    $('types').hidden = !choices;
+    form.elements.type.value = choices && type === 'task' ? 'task' : 'note';
+    showType();
     form.elements.kind.value = page.selection ? 'selection' : page.article ? 'article' : 'link';
     showKind();
     show('');
     form.hidden = false;
     $('save').hidden = false;
-    $('save').focus();
+    if (isTask())
+        $('title').select(); // What has to be done is seldom the title of the page
+    else
+        $('save').focus();
 }
 
 async function openSettings() {
@@ -107,7 +141,8 @@ function hasInbox(notebooks) {
     return notebooks.some(x => x.isInbox || hasInbox(x.children ?? []));
 }
 
-async function save() {
+/** Gives the note, and how many images are missing in it */
+async function saveNote() {
     const content = getContent();
     const withImages = content?.images.length && $('images').checked;
     show(withImages ? 'Saving. Keep this open until the images are done...' : 'Saving...');
@@ -122,13 +157,39 @@ async function save() {
         images,
     }, 60);
 
+    return { id: note.id, failed };
+}
+
+async function saveTask(noteId) {
+    show('Saving...');
+    return await send(connection, '/api/Task/CreateTask', {
+        title: $('title').value.trim() || tab.title || tab.url,
+        description: $('description').value,
+        projectId: $('project').value,
+        priority: $('priority').value,
+        effort: $('effort').value,
+        dueOn: $('due').value,
+        isToDo: $('todo').checked,
+        noteId,
+    });
+}
+
+async function save() {
+    const type = form.elements.type.value;
+    const hasNote = !isTask() || $('with-note').checked;
+    if (hasNote)
+        savedNote ??= await saveNote();
+    const task = isTask() ? await saveTask(hasNote ? savedNote.id : null) : null;
+    const failed = hasNote ? savedNote.failed : 0;
+
     // The next one probably goes there too. The address can be another one now.
-    await chrome.storage.local.set({ notebookId: $('notebook').value });
+    await chrome.storage.local.set({ type, ...(hasNote && { notebookId: $('notebook').value }), ...(task && { projectId: $('project').value }) });
     await saveConnection(connection);
     form.hidden = true;
     $('save').hidden = true;
     show(failed ? `Saved, but without ${failed} of the images. The website didn't give ${failed > 1 ? 'those' : 'that one'}.` : 'Saved.', 'success');
-    $('open').href = `${connection.address}/notes/note/${encodeURIComponent(note.id)}`;
+    $('open').href = connection.address + (task ? `/projects/tasks/${encodeURIComponent(task.id)}` : `/notes/note/${encodeURIComponent(savedNote.id)}`);
+    $('open').textContent = task ? 'Open the task' : 'Open the note';
     $('open').hidden = false;
     $('open').focus();
 }
@@ -136,6 +197,7 @@ async function save() {
 form.addEventListener('change', event => {
     if (event.target.name === 'kind')
         showKind();
+    showType();
 });
 form.addEventListener('submit', async event => {
     event.preventDefault();

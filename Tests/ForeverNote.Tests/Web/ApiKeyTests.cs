@@ -177,7 +177,7 @@ public class ApiKeyTests(App app)
     {
         foreach (var key in new[] { null, "nope", "fn_" + new string('a', 43) })
         {
-            foreach (var url in new[] { "/api/Key", "/api/Note/GetNotes", "/api/Notebook/GetNotebooks", "/api/Trash/GetCount", "/api/Alert" })
+            foreach (var url in new[] { "/api/Key", "/api/Note/GetNotes", "/api/Notebook/GetNotebooks", "/api/Trash/GetCount", "/api/Alert", "/api/Task/GetChoices" })
             {
                 using var response = await Send(HttpMethod.Get, url, key);
                 Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

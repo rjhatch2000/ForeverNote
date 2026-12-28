@@ -92,6 +92,81 @@ public class PluginTests(App app)
     }
 
     [Fact]
+    public async Task Save_a_page_as_a_task()
+    {
+        var title = NewName("Read about the bridge");
+        var project = NewName("Bridges");
+        var projectId = await app.AddProject(project);
+        await using var plugin = await Plugin.Start();
+        await plugin.Connect(app, await app.AddKey(NewName("Plugin")));
+        var website = await plugin.OpenWebsite(await AddWebsite(NewName("Website")));
+        await website.EvaluateAsync("getSelection().setBaseAndExtent(one.firstChild, 0, two.firstChild, 6)");
+
+        var popup = await plugin.OpenPopup(website);
+        await Expect(popup.Locator("#description")).ToBeHiddenAsync();
+        await popup.Locator("input[value=task]").CheckAsync();
+        await Expect(popup.Locator("#notebook")).ToBeHiddenAsync();
+        await Expect(popup.Locator("#description")).ToHaveValueAsync($"First item Second\n\n{website.Url}");
+        await popup.Locator("#title").FillAsync(title);
+        _ = await popup.Locator("#project").SelectOptionAsync(projectId);
+        _ = await popup.Locator("#priority").SelectOptionAsync("Next");
+        _ = await popup.Locator("#effort").SelectOptionAsync(new SelectOptionValue { Label = "XS (15 min)" });
+        await popup.Locator("#due").FillAsync("2031-02-03");
+        await popup.Locator("#todo").CheckAsync();
+        await Save(popup);
+        await Expect(popup.Locator("#message")).ToHaveTextAsync("Saved.");
+
+        var id = await app.Database.Get<string>("select id from project_tasks where title = $1", title);
+        Assert.Equal($"{projectId}|3|2|2031-02-03|true|0", await app.Database.Get<string>(
+            "select concat_ws('|', project_id, priority, effort, due_on, is_to_do::text, cardinality(note_ids)) from project_tasks where id = $1", id!));
+        await Expect(popup.Locator("#open")).ToHaveTextAsync("Open the task");
+        Assert.Equal($"{app.Address}/projects/tasks/{id}", await popup.Locator("#open").GetAttributeAsync("href"));
+        Assert.Equal(0L, await app.Database.Get<long>("select count(*) from notes where title = $1", title));
+
+        // The next one is a task for the same project
+        popup = await plugin.OpenPopup(website);
+        await Expect(popup.Locator("input[value=task]")).ToBeCheckedAsync();
+        await Expect(popup.Locator("#title")).ToBeFocusedAsync();
+        await Expect(popup.Locator("#project")).ToHaveValueAsync(projectId);
+    }
+
+    [Fact]
+    public async Task Save_a_page_as_a_task_with_a_note()
+    {
+        var title = NewName("With a note");
+        await using var plugin = await Plugin.Start();
+        await plugin.Connect(app, await app.AddKey(NewName("Plugin")));
+        var website = await plugin.OpenWebsite(await AddWebsite(title));
+        var popup = await plugin.OpenPopup(website);
+        await popup.Locator("input[value=task]").CheckAsync();
+        await popup.Locator("#with-note").CheckAsync();
+        await popup.Locator("input[value=link]").CheckAsync();
+
+        // Only the task fails, so the next try doesn't make another note
+        await popup.EvaluateAsync("() => { window.realFetch = fetch; window.fetch = (...x) => x[0].includes('CreateTask') ? Promise.reject(new TypeError()) : realFetch(...x); }");
+        await Save(popup);
+        await Expect(popup.Locator("#message")).ToContainTextAsync("Is it running?");
+        await popup.EvaluateAsync("() => { window.fetch = window.realFetch; }");
+        await Save(popup);
+        await Expect(popup.Locator("#message")).ToHaveTextAsync("Saved.");
+        Assert.Equal(1L, await app.Database.Get<long>("select count(*) from notes where title = $1", title));
+        Assert.Equal(await GetNoteId(title), await app.Database.Get<string>("select array_to_string(note_ids, ',') from project_tasks where title = $1", title));
+    }
+
+    [Fact]
+    public async Task Without_tasks_in_an_older_app()
+    {
+        await using var plugin = await Plugin.Start();
+        await plugin.Connect(app, await app.AddKey(NewName("Plugin")));
+        var website = await plugin.OpenWebsite(await AddWebsite(NewName()));
+        var popup = await plugin.OpenPopup(website, script: "const f = fetch; window.fetch = (...x) => f(...(x[0].includes('/api/Task/') ? [x[0] + 'x', x[1]] : x));");
+        await Expect(popup.Locator("#save")).ToBeVisibleAsync();
+        await Expect(popup.Locator("#types")).ToBeHiddenAsync();
+        await Save(popup);
+        await Expect(popup.Locator("#message")).ToContainTextAsync("Saved");
+    }
+
+    [Fact]
     public async Task Save_the_selected_text()
     {
         var title = NewName("Selected");

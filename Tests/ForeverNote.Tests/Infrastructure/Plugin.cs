@@ -88,7 +88,9 @@ public sealed class Plugin : IAsyncDisposable
     /// <summary>Opens what the button of the plugin shows</summary>
     /// <param name="website">The tab that it is for</param>
     /// <param name="canLoadImages">The answer to the question of the browser, which Playwright can't click either</param>
-    public Task<IPage> OpenPopup(IPage website, bool canLoadImages = true) => Open("popup.html", $$"""
+    /// <param name="script">Runs before those of the plugin</param>
+    public Task<IPage> OpenPopup(IPage website, bool canLoadImages = true, string script = "") => Open("popup.html", script + $$"""
+
         const query = chrome.tabs.query.bind(chrome.tabs);
         chrome.tabs.query = async () => (await query({})).filter(x => x.url === '{{website.Url}}');
         const contains = chrome.permissions.contains.bind(chrome.permissions);

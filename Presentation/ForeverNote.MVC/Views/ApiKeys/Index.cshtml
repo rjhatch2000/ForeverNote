@@ -42,7 +42,7 @@
                                     <div class="flex-grow-1 text-break mr-3">
                                         <strong>@key.Name</strong>
                                         <div class="text-muted small">
-                                            @(key.HasFullAccess ? "Everything" : key.CanSeeAlerts ? "Add notes, see alerts" : "Add notes")<br />
+                                            @(key.HasFullAccess ? "Everything" : key.CanSeeAlerts ? "Add notes and tasks, see alerts" : "Add notes and tasks")<br />
                                             Last used:
                                             <partial name="_Time" model="key.LastUsedOnUtc ?? default(DateTime)" />
                                         </div>
@@ -75,8 +75,8 @@
                         <div class="form-group">
                             <div class="custom-control custom-radio">
                                 <input type="radio" asp-for="HasFullAccess" id="api-key-add" value="false" class="custom-control-input" />
-                                <label for="api-key-add" class="custom-control-label">Add notes</label>
-                                <small class="d-block text-muted">It also sees your notebooks, but it can't read or change your notes.</small>
+                                <label for="api-key-add" class="custom-control-label">Add notes and tasks</label>
+                                <small class="d-block text-muted">It also sees the names of your notebooks and projects, but it can't read or change your notes and tasks.</small>
                             </div>
                             @* Not in the one above: that would make it look like a radio button *@
                             <div class="custom-control custom-checkbox mt-1 ml-4">

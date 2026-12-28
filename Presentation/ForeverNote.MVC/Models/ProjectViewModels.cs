@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Notes;
+using System.Text.RegularExpressions;
 using ForeverNote.Core.Domain.Projects;
 using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -103,6 +104,20 @@ namespace ForeverNote.MVC.Models
             }
             var text = string.Join("; ", parts);
             return text == "" ? "All tasks" : char.ToUpper(text[0]) + text[1..];
+        }
+
+        /// <summary>The addresses of web pages in a text</summary>
+        public static IList<string> GetLinks(string? text) => Regex.Matches(text ?? "", @"https?://[^\s<>""]+", RegexOptions.IgnoreCase)
+            .Select(x => TrimLink(x.Value))
+            .Where(x => Uri.TryCreate(x, UriKind.Absolute, out _))
+            .Distinct()
+            .ToList();
+
+        // What ends the sentence isn't part of it, but a bracket can be, like in ../Bridge_(card_game)
+        private static string TrimLink(string link)
+        {
+            link = link.TrimEnd('.', ',', ';', ':', '!', '?', '\'');
+            return link.EndsWith(')') && !link.Contains('(') ? TrimLink(link[..^1]) : link;
         }
 
         /// <summary>The class of its badge</summary>
