@@ -16,7 +16,7 @@ namespace ForeverNote.MVC.Models
     {
         public const string NO_PROJECT = "none";
 
-        /// <summary>Words that are all in the title or the description</summary>
+        /// <summary>Words that are all in the title, the description or a tag</summary>
         public string? Text { get; set; }
 
         /// <summary>The id of a project, <see cref="NO_PROJECT"/>, or empty for all</summary>
@@ -38,7 +38,7 @@ namespace ForeverNote.MVC.Models
         {
             var words = (Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var found = ProjectService.Sort(tasks.Where(x =>
-                words.All(word => Contains(x.Title, word) || Contains(x.Description, word)) &&
+                words.All(word => Contains(x.Title, word) || Contains(x.Description, word) || x.Tags.Any(tag => Contains(tag, word))) &&
                 (string.IsNullOrEmpty(Project) || (x.ProjectId ?? "") == (Project == NO_PROJECT ? "" : Project)) &&
                 (State == TaskGridState.All || (State == TaskGridState.Done) == (x.CompletedOnUtc != null)) &&
                 (Priority == null || x.Priority == Priority) &&

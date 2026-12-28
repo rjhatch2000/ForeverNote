@@ -44,7 +44,10 @@
             if (current !== version)
                 return; // There is a newer one
             var left = document.getElementById('board').scrollLeft;
+            var typed = getTyped();
             getResults().replaceWith(page.getElementById('board-results'));
+            if (typed)
+                openForm(typed);
             document.getElementById('board').scrollLeft = left;
             history.replaceState(null, '', url);
             show();
@@ -53,6 +56,88 @@
                 alert('The board could not be loaded. Reload the page to try again.');
         }
     }
+
+    // ---- Adding
+    function getForm() { return document.getElementById('board-add'); }
+
+    // What is in the form, because the board can be replaced while someone types. Null when it is closed.
+    function getTyped() {
+        var form = getForm();
+        var titles = form.elements.titles;
+        return form.hidden ? null : {
+            stage: form.closest('.board-column').dataset.stage, titles: titles.value, projectId: form.elements.projectId.value,
+            hasFocus: form.contains(document.activeElement), start: titles.selectionStart, end: titles.selectionEnd
+        };
+    }
+
+    function openForm(typed) {
+        var form = getForm();
+        getResults().querySelector('[data-stage=' + typed.stage + '] .board-heading').after(form);
+        form.hidden = false;
+        form.elements.titles.value = typed.titles;
+        var select = form.elements.projectId;
+        // The filter can have other projects now
+        if (Array.from(select.options).some(function (option) { return option.value === typed.projectId; }))
+            select.value = typed.projectId;
+        if (typed.hasFocus) {
+            form.elements.titles.focus({ preventScroll: true });
+            form.elements.titles.setSelectionRange(typed.start, typed.end);
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('.board-add-open, .board-add-close');
+        if (!button)
+            return;
+        var stage = button.closest('.board-column').dataset.stage;
+        if (button.matches('.board-add-close')) {
+            closeForm();
+            return;
+        }
+        var form = getForm();
+        // What was typed goes along to another column
+        openForm({ stage: stage, titles: form.elements.titles.value, projectId: form.elements.projectId.value, hasFocus: true, start: form.elements.titles.value.length, end: form.elements.titles.value.length });
+    });
+
+    function closeForm() {
+        var form = getForm();
+        var button = form.closest('.board-column').querySelector('.board-add-open');
+        form.reset();
+        form.hidden = true;
+        button.focus({ preventScroll: true });
+    }
+
+    // On a phone, Enter only starts another line: there is no Shift+Enter
+    var hasKeyboard = matchMedia('(pointer: fine)').matches;
+    document.addEventListener('keydown', function (event) {
+        var form = event.target.closest && event.target.closest('#board-add');
+        if (!form || event.isComposing)
+            return;
+        if (event.key === 'Escape') {
+            closeForm();
+        } else if (event.key === 'Enter' && !event.shiftKey && hasKeyboard && event.target === form.elements.titles) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    });
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form.id !== 'board-add')
+            return;
+        event.preventDefault();
+        if (!form.elements.titles.value.trim())
+            return;
+        var titles = form.elements.titles.value;
+        change('add', {
+            stage: form.closest('.board-column').dataset.stage, titles: titles, projectId: form.elements.projectId.value, tags: form.elements.tags.value
+        }, function (result) {
+            // Ready for the next one, unless someone began to type it already
+            var field = getForm().elements.titles;
+            field.value = field.value.startsWith(titles) ? field.value.slice(titles.length) : field.value;
+            return 'Added' + (result.tags.length ? ' with the tag' + (result.tags.length > 1 ? 's ' : ' ') + result.tags.join(', ') : '') + '.';
+        });
+    });
 
     // ---- Filter
     filter.addEventListener('submit', function (event) { event.preventDefault(); });
@@ -91,7 +176,13 @@
         message.append(box);
     }
 
+    var ERRORS = {
+        add: ['The task could not be added. ', 'Its project was deleted.'],
+        move: ['The task could not be moved. ', 'The task was deleted.'],
+        undo: ['The task could not be moved back. ', 'It is too long ago.']
+    };
     var isChanging = false;
+    // text: what to tell when it worked, or a function that gives it
     async function change(action, values, text) {
         if (isChanging)
             return;
@@ -102,13 +193,13 @@
             if (response.redirected)
                 error = 'You are signed out. Sign in again, then try again.';
             else if (response.status === 404)
-                error = action === 'undo' ? 'It is too long ago.' : 'The task was deleted.';
+                error = ERRORS[action][1];
             else if (!response.ok)
                 error = 'Something went wrong on the server.';
             else {
                 var result = await response.json();
                 showMenuCount('Tasks', result.taskCount);
-                showMessage(text, result.undoId);
+                showMessage(typeof text === 'function' ? text(result) : text, result.undoId);
                 projectTasks.showReward(result.hasEarnedReward);
             }
         } catch {
@@ -116,7 +207,7 @@
         }
         isChanging = false;
         if (error)
-            alert((action === 'undo' ? 'The task could not be moved back. ' : 'The task could not be moved. ') + error);
+            alert(ERRORS[action][0] + error);
         // Also after an error, to put it back
         await refresh();
     }

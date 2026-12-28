@@ -14,6 +14,7 @@
 .dark-mode #task-grid option { background-color: #343a40; }
 #task-grid .grid-title { min-width: 13rem; width: 40%; }
 .grid-project { width: 9rem; }
+#task-grid .grid-tags { width: 6.5rem; }
 .grid-priority { width: 5.5rem; }
 .grid-effort { width: 4.5rem; }
 #task-grid .grid-due { width: 8rem; }

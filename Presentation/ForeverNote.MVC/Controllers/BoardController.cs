@@ -71,6 +71,31 @@ namespace ForeverNote.MVC.Controllers
         }
 
         /// <summary>
+        /// Adds tasks to a column, in such a way that the filter shows them
+        /// </summary>
+        /// <param name="titles">One for each line</param>
+        /// <param name="tags">The ones of the filter, separated by commas</param>
+        [HttpPost("add")]
+        public async Task<IActionResult> Add(string? titles, string? projectId, string? tags, TaskStage stage)
+        {
+            if (!ModelState.IsValid || !Enum.IsDefined(stage) || stage == TaskStage.Done)
+                return BadRequest();
+            var project = await _projectService.GetProject(projectId ?? "");
+            if (project == null && !string.IsNullOrEmpty(projectId))
+                return NotFound();
+
+            var newTags = await _taskChangeService.ParseTags(tags);
+            // Then the filter shows it already
+            if (project?.Tags.Intersect(newTags, StringComparer.OrdinalIgnoreCase).Any() == true)
+                newTags = [];
+            var task = new ProjectTask { ProjectId = project?.Id ?? "", Tags = newTags };
+            TaskBoard.SetStage(task, stage);
+            if ((await _projectService.AddTasks(titles, task)).Count == 0)
+                return BadRequest();
+            return Json(new { taskCount = await _noteService.GetOpenTaskCountAsync(), tags = newTags });
+        }
+
+        /// <summary>
         /// Puts a task in another column
         /// </summary>
         [HttpPost("move")]

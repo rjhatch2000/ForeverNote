@@ -15,10 +15,16 @@ public class BoardTests(OwnApp app) : IClassFixture<OwnApp>
 
     private async Task<string> GetTask(string id) => (await app.Database.Get<string>($"select {FIELDS} from project_tasks where id = $1", id))!;
 
-    private async Task<(HttpStatusCode Status, string? UndoId)> Post(string action, Dictionary<string, string> values)
+    private async Task<(HttpStatusCode Status, JsonElement Answer)> PostRaw(string action, Dictionary<string, string> values)
     {
         using var response = await app.Client.Post($"/tasks/board/{action}", new(values) { ["timeZone"] = "UTC" });
-        return (response.StatusCode, response.StatusCode == HttpStatusCode.OK ? JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("undoId").GetString() : null);
+        return (response.StatusCode, response.StatusCode == HttpStatusCode.OK ? JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement : default);
+    }
+
+    private async Task<(HttpStatusCode Status, string? UndoId)> Post(string action, Dictionary<string, string> values)
+    {
+        var (status, answer) = await PostRaw(action, values);
+        return (status, status == HttpStatusCode.OK ? answer.GetProperty("undoId").GetString() : null);
     }
 
     private Task<(HttpStatusCode Status, string? UndoId)> Move(string id, string stage) => Post("move", new() { ["id"] = id, ["stage"] = stage });
@@ -46,6 +52,32 @@ public class BoardTests(OwnApp app) : IClassFixture<OwnApp>
         Assert.Equal("false|f|false|f|f", await GetTask(id));
         Assert.Equal(HttpStatusCode.BadRequest, (await Move(id, "Nowhere")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await Move("nope", "Done")).Status);
+    }
+
+    [Fact]
+    public async Task Add_to_a_column()
+    {
+        async Task<string> Add(string stage, string projectId = "", string tags = "")
+        {
+            var title = NewName();
+            var (status, _) = await PostRaw("add", new() { ["titles"] = $"{title}\n", ["stage"] = stage, ["projectId"] = projectId, ["tags"] = tags });
+            return status != HttpStatusCode.OK ? status.ToString() : (await app.Database.Get<string>(
+                $"select concat_ws('|', {FIELDS}, waiting_since_utc is not null, project_id, array_to_string(tags, ',')) from project_tasks where title = $1", title))!;
+        }
+        Assert.Equal("false|f|false|f|f|f||", await Add("Later"));
+        Assert.Equal("true|f|false|f|f|f||", await Add("ToDo"));
+        Assert.Equal("true|t|false|f|f|f||", await Add("Doing"));
+        Assert.Equal("false|f|true|f|f|t||", await Add("Waiting"));
+        Assert.Equal("BadRequest", await Add("Done"));
+        Assert.Equal("BadRequest", await Add("Nowhere"));
+        Assert.Equal("NotFound", await Add("Later", "nope"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostRaw("add", new() { ["titles"] = " ", ["stage"] = "Later" })).Status);
+
+        // The filter has to show it, by its project or by itself
+        var projectId = await app.AddProject(NewName(), new() { ["tags"] = "add-home" });
+        Assert.Equal($"false|f|false|f|f|f|{projectId}|", await Add("Later", projectId, "Add-Home, add-other"));
+        Assert.Equal($"false|f|false|f|f|f|{projectId}|add-phone", await Add("Later", projectId, "add-phone"));
+        Assert.Equal("false|f|false|f|f|f||add-home,add-other", await Add("Later", "", "ADD-HOME, add-other"));
     }
 
     [Fact]

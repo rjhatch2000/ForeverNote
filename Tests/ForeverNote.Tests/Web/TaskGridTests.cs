@@ -31,6 +31,35 @@ public class TaskGridTests(App app)
     }
 
     [Fact]
+    public async Task Tags_of_many_tasks()
+    {
+        var (home, phone) = ($"Home{Guid.NewGuid():N}", $"phone{Guid.NewGuid():N}");
+        var (a, b) = (await app.AddTask(NewName()), await app.AddTask(NewName()));
+        async Task<string> Get() => await GetTask<string>(a, "array_to_string(tags, ',')") + " " + await GetTask<string>(b, "array_to_string(tags, ',')");
+
+        _ = await Change("Tags", $"#{home}, x", a);
+        Assert.Equal($"{home},x ", await Get());
+        // Not twice, and written in the same way
+        var (_, message, undoId) = await Change("AddTags", $"{home.ToLowerInvariant()}, {phone}", a, b);
+        Assert.Equal("2 tasks changed.", message);
+        Assert.Equal($"{home},x,{phone} {home},{phone}", await Get());
+        await Undo(undoId);
+        Assert.Equal($"{home},x ", await Get());
+
+        _ = await Change("AddTags", home, b);
+        _ = await Change("RemoveTags", $"{home.ToUpperInvariant()}, other", a, b);
+        Assert.Equal("x ", await Get());
+        Assert.Equal(HttpStatusCode.BadRequest, (await Change("AddTags", " , ", a)).Status);
+        // One task can write its own tag in another way, and lose all of them
+        _ = await Change("Tags", home, a);
+        _ = await Change("Tags", home.ToUpperInvariant(), a);
+        Assert.Equal($"{home.ToUpperInvariant()} ", await Get());
+        Assert.Equal([a], await GetIds($"text={home}"));
+        _ = await Change("Tags", "", a);
+        Assert.Equal(" ", await Get());
+    }
+
+    [Fact]
     public async Task Filter_and_sort()
     {
         var projectId = await app.AddProject(NewName());

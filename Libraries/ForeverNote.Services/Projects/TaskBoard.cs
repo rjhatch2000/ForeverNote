@@ -73,10 +73,27 @@ namespace ForeverNote.Services.Projects
         /// <summary>Not in a project that is on hold or finished</summary>
         public bool IsActive(ProjectTask task) => GetProject(task) is not { Status: not ProjectStatus.Active };
 
+        public bool IsActive(string projectId) => _projects.GetValueOrDefault(projectId)?.Status == ProjectStatus.Active;
+
         public TaskPriority GetPriority(ProjectTask task) => ProjectService.GetPriority(task, GetProject(task));
 
         /// <summary>Also those of its project</summary>
         public IEnumerable<string> GetTags(ProjectTask task) => task.Tags.Concat(GetProject(task)?.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Changes a task that isn't done without saving it
+        /// </summary>
+        /// <param name="stage">For <see cref="TaskStage.Done"/>, also see <see cref="ProjectService.SetDone"/></param>
+        public static void SetStage(ProjectTask task, TaskStage stage)
+        {
+            ProjectService.SetWaiting(task, stage == TaskStage.Waiting, task.WaitingFor);
+            // One that waits, or that comes back after it was done, is still picked
+            if (stage is TaskStage.Later or TaskStage.ToDo or TaskStage.Doing)
+            {
+                task.IsToDo = stage != TaskStage.Later;
+                task.StartedOnUtc = stage == TaskStage.Doing ? task.StartedOnUtc ?? DateTime.UtcNow : null;
+            }
+        }
 
         public static TaskStage GetStage(ProjectTask task)
         {

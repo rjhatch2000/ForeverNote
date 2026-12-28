@@ -31,6 +31,7 @@
                     }
                 </select>
             </td>
+            <td data-field="Tags"><input type="text" class="form-control form-control-sm grid-tags" value="@string.Join(", ", task.Tags)" autocomplete="off" aria-label="Tags, separated by commas" /></td>
             <td data-field="Priority">
                 <select class="custom-select custom-select-sm grid-priority" autocomplete="off" aria-label="Priority">
                     @foreach (var choice in Enum.GetValues<TaskPriority>())

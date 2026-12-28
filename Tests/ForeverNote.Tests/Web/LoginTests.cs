@@ -28,7 +28,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Changes_need_the_token_of_a_form()
     {
         using var client = await app.SignIn();
-        foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/tasks/grid/change", "/tasks/grid/rows", "/tasks/grid/undo", "/tasks/review/finish", "/tasks/rewards/save", "/tasks/rewards/stop", "/tasks/board/move", "/tasks/board/undo", "/projects/import", "/projects/tasks/movedaily", "/projects/tasks/stopwaiting", "/hat/done", "/hat/draw", "/settings", "/settings/api-keys" })
+        foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/tasks/grid/change", "/tasks/grid/rows", "/tasks/grid/undo", "/tasks/review/finish", "/tasks/rewards/save", "/tasks/rewards/stop", "/tasks/board/move", "/tasks/board/add", "/tasks/board/undo", "/projects/import", "/projects/tasks/movedaily", "/projects/tasks/stopwaiting", "/hat/done", "/hat/draw", "/settings", "/settings/api-keys" })
         {
             using var response = await client.Http.PostAsync(url, new FormUrlEncodedContent([]));
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{url} gave {response.StatusCode}");

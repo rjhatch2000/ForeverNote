@@ -20,6 +20,12 @@ namespace ForeverNote.MVC.Models
 
         public string GetUrlWithout(BoardChoice choice) => GetUrl(Board.ProjectIds.Where(x => x != choice.Value), Board.Tags.Where(x => !x.Equals(choice.Value, StringComparison.OrdinalIgnoreCase)));
 
+        /// <summary>Where a new task can go: only what the filter shows</summary>
+        public IList<BoardChoice> ProjectsForNew => Board.ProjectIds.Count > 0
+            ? Projects.Where(x => x.IsChosen).ToList()
+            // Not the ones on hold, because those aren't shown
+            : Projects.Where(x => x.Value == TaskBoard.NO_PROJECT || Board.IsActive(x.Value)).OrderBy(x => x.Value != TaskBoard.NO_PROJECT).ToList();
+
         public static string GetName(TaskStage stage) => stage == TaskStage.ToDo ? "To Do" : stage.ToString();
     }
 

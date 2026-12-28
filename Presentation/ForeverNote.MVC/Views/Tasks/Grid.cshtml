@@ -83,7 +83,7 @@
                     <select id="grid-change-field" class="custom-select custom-select-sm mr-2 my-1" aria-label="What to change">
                         <option value="">Change...</option>
                         @foreach (var (field, name) in new[] { ("Project", "Project"), ("Priority", "Priority"), ("Effort", "Effort"), ("Due", "Due date"), ("Repeat", "Comes back"),
-                            ("ToDo", "To do"), ("Waiting", "Waiting"), ("Reward", "Reward"), ("Done", "Done") })
+                            ("ToDo", "To do"), ("Waiting", "Waiting"), ("Reward", "Reward"), ("Done", "Done"), ("AddTags", "Add tags"), ("RemoveTags", "Remove tags") })
                         {
                             <option value="@field">@name</option>
                         }
@@ -116,6 +116,10 @@
                     </span>
                     <span data-field="Due" class="grid-new-value" hidden><input type="date" class="form-control form-control-sm" min="1900-01-01" max="2999-12-31" title="Empty for no due date" aria-label="New due date, or empty for none" /></span>
                     <span data-field="Repeat" class="grid-new-value" hidden>@await Html.PartialAsync("_GridRepeat", "")</span>
+                    @foreach (var field in new[] { "AddTags", "RemoveTags" })
+                    {
+                        <span data-field="@field" class="grid-new-value" hidden><input type="text" class="form-control form-control-sm" placeholder="Tags, with commas" aria-label="Tags, separated by commas" /></span>
+                    }
                     @foreach (var field in new[] { "ToDo", "Waiting", "Reward", "Done" })
                     {
                         <span data-field="@field" class="grid-new-value" hidden>
@@ -147,6 +151,10 @@
                             <th colspan="@(sort == TaskGridSort.Title ? 2 : 1)" aria-sort="@(filter.Sort != sort ? "none" : filter.IsDescending ? "descending" : "ascending")">
                                 <a href="@GetSortUrl(sort)">@name @if (filter.Sort == sort) {<i class="fas fa-caret-@(filter.IsDescending ? "down" : "up")"></i>}</a>
                             </th>
+                            if (sort == TaskGridSort.Project)
+                            {
+                                <th>Tags</th>
+                            }
                         }
                         <th>Comes back</th>
                         <th class="text-center"><i class="fas fa-thumbtack" title="To do"></i></th>

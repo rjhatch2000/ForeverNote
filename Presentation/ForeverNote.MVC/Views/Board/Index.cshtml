@@ -64,6 +64,10 @@
                 @foreach (var column in Model.Board.Columns)
                 {
                     <section class="board-column" data-stage="@column.Stage" aria-label="@BoardViewModel.GetName(column.Stage)">
+                        @if (column.Stage != TaskStage.Done)
+                        {
+                            <button type="button" class="btn btn-sm board-add-open" title="Add a task" aria-label="Add a task to @BoardViewModel.GetName(column.Stage)"><i class="fas fa-plus"></i></button>
+                        }
                         <h3 class="board-heading">
                             @BoardViewModel.GetName(column.Stage) <span class="badge badge-secondary">@column.Tasks.Count</span>
                             @if (column.Stage == TaskStage.Done)
@@ -88,6 +92,21 @@
                     </section>
                 }
             </div>
+            @* board.js puts it in a column *@
+            <form id="board-add" class="card board-card" hidden>
+                <textarea name="titles" class="form-control form-control-sm" rows="2" placeholder="New task, or several: one on each line" aria-label="New tasks"></textarea>
+                <input type="hidden" name="tags" value="@string.Join(", ", Model.Board.Tags)" />
+                <select name="projectId" class="custom-select custom-select-sm mt-1 @(Model.ProjectsForNew.Count == 1 ? "d-none" : "")" aria-label="Project">
+                    @foreach (var choice in Model.ProjectsForNew)
+                    {
+                        <option value="@(choice.Value == TaskBoard.NO_PROJECT ? "" : choice.Value)">@choice.Name</option>
+                    }
+                </select>
+                <div class="mt-1">
+                    <button type="submit" class="btn btn-success btn-sm">Add</button>
+                    <button type="button" class="btn btn-default btn-sm board-add-close">Close</button>
+                </div>
+            </form>
         </div>
         <div id="board-message" role="status"></div>
     </div>

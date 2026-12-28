@@ -23,6 +23,10 @@ namespace ForeverNote.Services.Projects
         Reward,
         Done,
         Deleted,
+        /// <summary>All of them, separated by commas</summary>
+        Tags,
+        AddTags,
+        RemoveTags,
         /// <summary>Its column on the board, see <see cref="TaskStage"/></summary>
         Stage,
         /// <summary>Changes nothing, but the task was looked at, so it isn't old anymore</summary>
@@ -44,14 +48,26 @@ namespace ForeverNote.Services.Projects
         private readonly IRepository<ProjectTask> _taskRepository;
         private readonly IRepository<TaskCompletion> _completionRepository;
         private readonly ProjectService _projectService;
+        private readonly INoteService _noteService;
         private readonly IMemoryCache _cache;
 
-        public TaskChangeService(IRepository<ProjectTask> taskRepository, IRepository<TaskCompletion> completionRepository, ProjectService projectService, IMemoryCache cache)
+        public TaskChangeService(IRepository<ProjectTask> taskRepository, IRepository<TaskCompletion> completionRepository, ProjectService projectService, INoteService noteService, IMemoryCache cache)
         {
             _taskRepository = taskRepository;
             _completionRepository = completionRepository;
             _projectService = projectService;
+            _noteService = noteService;
             _cache = cache;
+        }
+
+        /// <summary>
+        /// Tags for projects and tasks. The ones that are in use, also on notes, are written the same way.
+        /// </summary>
+        /// <param name="tags">Separated by commas</param>
+        /// <param name="ignoreId">The project or task that gets them, so that it can write its own tag in another way</param>
+        public async Task<IList<string>> ParseTags(string tags, string ignoreId = null)
+        {
+            return string.IsNullOrWhiteSpace(tags) ? [] : TagText.Parse(tags, (await _projectService.GetTagsInUse(ignoreId)).Concat((await _noteService.GetTagsInUse()).Select(x => x.Name)));
         }
 
         /// <summary>What the tasks were before a change</summary>
@@ -65,7 +81,7 @@ namespace ForeverNote.Services.Projects
         /// <returns>Null when the value isn't valid</returns>
         public async Task<TaskChangeResult> Change(IList<string> ids, TaskField field, string value, TimeZoneInfo timeZone)
         {
-            var change = await GetChange(field, value ?? "", timeZone);
+            var change = await GetChange(field, value ?? "", timeZone, ids.Count == 1 ? ids[0] : null);
             if (change == null)
                 return null;
 
@@ -137,8 +153,9 @@ namespace ForeverNote.Services.Projects
 
         private async Task<IList<TaskCompletion>> GetCompletions(IList<string> taskIds) => await _completionRepository.Table.Where(x => taskIds.Contains(x.TaskId)).ToListAsync();
 
+        /// <param name="onlyId">When only one task changes</param>
         /// <returns>Null when the value isn't valid</returns>
-        private async Task<Func<ProjectTask, Task>> GetChange(TaskField field, string value, TimeZoneInfo timeZone)
+        private async Task<Func<ProjectTask, Task>> GetChange(TaskField field, string value, TimeZoneInfo timeZone, string onlyId)
         {
             static Func<ProjectTask, Task> Set(Action<ProjectTask> set) => task =>
             {
@@ -181,6 +198,15 @@ namespace ForeverNote.Services.Projects
                             x.DueOn = null;
                         ProjectService.SetReady(x, timeZone);
                     });
+                case TaskField.Tags:
+                case TaskField.AddTags:
+                case TaskField.RemoveTags:
+                    var tags = await ParseTags(value, onlyId);
+                    if (field == TaskField.Tags)
+                        return Set(x => x.Tags = [.. tags]);
+                    return tags.Count == 0 ? null : Set(x => x.Tags = field == TaskField.AddTags
+                        ? x.Tags.Union(tags, StringComparer.OrdinalIgnoreCase).ToList()
+                        : x.Tags.Except(tags, StringComparer.OrdinalIgnoreCase).ToList());
                 case TaskField.Stage:
                     return Enum.TryParse<TaskStage>(value, out var stage) && Enum.IsDefined(stage) ? x => SetStage(x, stage, timeZone) : null;
             }
@@ -202,13 +228,7 @@ namespace ForeverNote.Services.Projects
         private async Task SetStage(ProjectTask task, TaskStage stage, TimeZoneInfo timeZone)
         {
             await _projectService.SetDone(task, stage == TaskStage.Done, timeZone);
-            ProjectService.SetWaiting(task, stage == TaskStage.Waiting, task.WaitingFor);
-            // One that waits, or that comes back after it was done, is still picked
-            if (stage is TaskStage.Later or TaskStage.ToDo or TaskStage.Doing)
-            {
-                task.IsToDo = stage != TaskStage.Later;
-                task.StartedOnUtc = stage == TaskStage.Doing ? task.StartedOnUtc ?? DateTime.UtcNow : null;
-            }
+            TaskBoard.SetStage(task, stage);
         }
 
         private static void Restore(TaskField field, ProjectTask task, ProjectTask old)
@@ -220,6 +240,11 @@ namespace ForeverNote.Services.Projects
                 case TaskField.Priority: task.Priority = old.Priority; break;
                 case TaskField.Effort: task.Effort = old.Effort; break;
                 case TaskField.ToDo: task.IsToDo = old.IsToDo; break;
+                case TaskField.Tags:
+                case TaskField.AddTags:
+                case TaskField.RemoveTags:
+                    task.Tags = old.Tags;
+                    break;
                 case TaskField.Reward: task.IsReward = old.IsReward; break;
                 case TaskField.Deleted: task.IsDeleted = false; break;
                 case TaskField.Waiting:

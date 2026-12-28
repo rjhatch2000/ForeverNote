@@ -197,6 +197,27 @@ public class TaskGridPageTests(App app, Infrastructure.Browser browser)
     }
 
     [Fact]
+    public async Task Tag_the_selected_tasks()
+    {
+        var (projectId, ids) = await AddTasks("one", "two");
+        await using var page = await browser.Open(app, $"/tasks/grid?project={projectId}", Desktop);
+        ILocator Tags(int i) => Cell(page, ids[i], "Tags").Locator("input");
+        await Tags(0).FillAsync("grid-x,#grid-y");
+        await page.Page.Keyboard.PressAsync("Tab");
+        await Expect(Tags(0)).ToHaveValueAsync("grid-x, grid-y");
+
+        await page.Locate("#grid-select-shown").ClickAsync();
+        _ = await page.Locate("#grid-change-field").SelectOptionAsync("AddTags");
+        await page.Locate("#grid-change .grid-new-value[data-field=AddTags] input").FillAsync("grid-z");
+        await page.Page.Keyboard.PressAsync("Enter");
+        await Expect(Tags(0)).ToHaveValueAsync("grid-x, grid-y, grid-z");
+        await Expect(Tags(1)).ToHaveValueAsync("grid-z");
+        await page.Locate("#grid-undo").ClickAsync();
+        await Expect(Tags(1)).ToHaveValueAsync("");
+        Assert.Empty(page.Dialogs);
+    }
+
+    [Fact]
     public async Task Change_more_tasks_than_are_loaded()
     {
         var projectId = await app.AddProject(NewName());

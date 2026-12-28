@@ -61,6 +61,62 @@ public class BoardPageTests(OwnApp app, Infrastructure.Browser browser) : IClass
     }
 
     [Fact]
+    public async Task Add_tasks_to_a_column()
+    {
+        var projectId = await app.AddProject("Kitchen");
+        var otherId = await app.AddProject("Hall", new() { ["tags"] = "upstairs" });
+        await using var page = await browser.Open(app, $"/tasks/board?filter=true&project={projectId}", new Screen(1366, 768, false));
+        ILocator Cards(string stage) => page.Locate($"[data-stage={stage}] .board-card[data-task-id]");
+        var titles = page.Locate("#board-add textarea");
+        await Expect(page.Locate("[data-stage=Done] .board-add-open")).ToHaveCountAsync(0);
+        await page.Press(page.Locate("[data-stage=ToDo] .board-add-open"));
+        await Expect(page.Locate("#board-add select")).ToBeHiddenAsync();
+        await titles.FillAsync("tiles");
+        await page.Page.Keyboard.PressAsync("Enter");
+        await Expect(Cards("ToDo")).ToContainTextAsync(["tiles"]);
+        // Ready for the next one
+        await Expect(titles).ToBeFocusedAsync();
+        await Expect(titles).ToHaveValueAsync("");
+
+        // Another filter doesn't lose what was typed
+        await titles.FillAsync("lamp");
+        await page.Press(page.Locate("#board-projects"));
+        await page.Press(page.Locate(".board-choices.show .dropdown-item", "Hall"));
+        await Expect(page.Locate("#board-add select option")).ToHaveCountAsync(2);
+        await Expect(titles).ToHaveValueAsync("lamp");
+        _ = await page.Locate("#board-add select").SelectOptionAsync(otherId);
+        await page.Press(page.Locate("#board-add [type=submit]"));
+        await Expect(Cards("ToDo")).ToHaveCountAsync(2);
+        await Expect(page.Locate("#board-add select")).ToHaveValueAsync(otherId);
+
+        // The next one is typed while this one is saved
+        var isAnswered = new TaskCompletionSource();
+        await page.Page.RouteAsync("**/tasks/board/add", async route =>
+        {
+            await isAnswered.Task;
+            await route.ContinueAsync();
+        });
+        await titles.FillAsync("door");
+        await titles.PressAsync("Enter");
+        await page.Page.Keyboard.TypeAsync(" next");
+        isAnswered.SetResult();
+        await Expect(Cards("ToDo")).ToHaveCountAsync(3);
+        await Expect(titles).ToHaveValueAsync(" next");
+
+        // With the tag of the filter
+        _ = await page.Page.GotoAsync("/tasks/board?filter=true&tag=upstairs");
+        await page.Press(page.Locate("[data-stage=Doing] .board-add-open"));
+        await titles.FillAsync("stairs");
+        await page.Page.Keyboard.PressAsync("Enter");
+        await Expect(Cards("Doing")).ToContainTextAsync(["stairs"]);
+        await Expect(page.Locate("#board-message")).ToContainTextAsync("Added with the tag upstairs.");
+        await titles.PressAsync("Escape");
+        await Expect(titles).ToBeHiddenAsync();
+        await page.AssertFits();
+        Assert.Empty(page.Dialogs);
+    }
+
+    [Fact]
     public async Task On_a_phone()
     {
         var projectId = await app.AddProject("Long");
