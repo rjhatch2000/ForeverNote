@@ -26,6 +26,7 @@
                 <h6><a href="/projects">Projects</a></h6>
             </div>
             <div class="col-md-6 text-right">
+                <a href="@BoardViewModel.GetUrl([project.Id], [])" class="btn btn-default align-middle" title="Its tasks in columns">Board</a>
                 <a href="/tasks/grid?project=@project.Id&state=All" class="btn btn-default align-middle" title="Change many tasks at once">Grid</a>
                 <a href="/projects/@project.Id/edit" class="btn btn-default align-middle">Edit Project</a>
                 <form class="d-inline-block align-middle" method="post" asp-action="Delete" onsubmit="return confirm('Move this project and its tasks to the trash?')">
@@ -34,6 +35,7 @@
                 </form>
             </div>
         </div>
+        <div>@await Html.PartialAsync("_Tags", project.Tags)</div>
         @if (!string.IsNullOrWhiteSpace(project.Description))
         {
             <p class="text-muted text-break mt-2 mb-0" style="white-space: pre-line">@project.Description</p>

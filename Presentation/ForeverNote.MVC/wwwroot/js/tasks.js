@@ -58,6 +58,7 @@
 
     // For the lines of notes that became tasks
     window.projectTasks = {
+        showReward: showReward,
         setDone: function (taskId, isDone) { return change({ dataset: { taskId: taskId } }, 'setdone', { isDone: isDone }); },
         show: function (parent) {
             parent.querySelectorAll('.task-item').forEach(function (item) {

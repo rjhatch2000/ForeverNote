@@ -278,6 +278,21 @@ namespace ForeverNote.Services.Projects
 
         #endregion
 
+        #region Tags
+
+        /// <summary>
+        /// The tags of projects and tasks
+        /// </summary>
+        /// <param name="ignoreId">A project or task whose tags don't count</param>
+        public async Task<IList<string>> GetTagsInUse(string ignoreId = null)
+        {
+            var tags = await _projectRepository.Table.Where(x => !x.IsDeleted && x.Id != ignoreId && x.Tags.Count > 0).Select(x => x.Tags).ToListAsync();
+            tags.AddRange(await Tasks.Where(x => x.Id != ignoreId && x.Tags.Count > 0).Select(x => x.Tags).ToListAsync());
+            return tags.SelectMany(x => x).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        #endregion
+
         #region Done
 
         /// <summary>
@@ -292,6 +307,7 @@ namespace ForeverNote.Services.Projects
             if (isDone)
             {
                 task.CompletedOnUtc = DateTime.UtcNow;
+                task.StartedOnUtc = null;
                 if (task.Repeat != null)
                 {
                     _ = await _completionRepository.InsertAsync(new TaskCompletion { TaskId = task.Id, DoneOnUtc = task.CompletedOnUtc.Value, DueOn = task.DueOn, Repeat = task.Repeat });

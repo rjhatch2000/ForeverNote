@@ -1,0 +1,52 @@
+@using ForeverNote.Core.Domain.Projects
+@using ForeverNote.Services.Projects
+@model BoardCardViewModel
+
+@{
+    var task = Model.Task;
+    var project = Model.Board.GetProject(task);
+    var priority = Model.Board.GetPriority(task);
+}
+
+<div class="card board-card" draggable="true" data-task-id="@task.Id">
+    <div class="d-flex">
+        <a href="/projects/tasks/@task.Id" class="board-title text-break mr-auto" draggable="false">@task.Title</a>
+        @* The choices of the browser itself also work on a phone, where nothing can be dragged *@
+        <span class="board-move" title="Move">
+            <i class="fas fa-ellipsis-h"></i>
+            <select autocomplete="off" aria-label="Move @task.Title">
+                @foreach (var stage in Enum.GetValues<TaskStage>())
+                {
+                    <option value="@stage" selected="@(stage == Model.Stage)">@BoardViewModel.GetName(stage)</option>
+                }
+            </select>
+        </span>
+    </div>
+    @if (Model.Stage == TaskStage.Waiting && task.WaitingFor != null)
+    {
+        <small class="text-muted text-break">Waiting on @task.WaitingFor</small>
+    }
+    <div>
+        @if (priority != 0)
+        {
+            <span class="badge @TaskText.GetColor(priority)" title="@(task.Priority == 0 ? "Priority of the project" : "Priority")">@TaskText.Get(priority)</span>
+        }
+        @if (task.Effort != 0)
+        {
+            <span class="badge badge-light border" title="Effort">@TaskText.Get(task.Effort)</span>
+        }
+        @if (task.DueOn != null)
+        {
+            <span class="badge board-due" data-due="@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" title="Due date"></span>
+        }
+        @if (task.Repeat != null)
+        {
+            <i class="fas fa-redo-alt fa-xs text-muted" title="Comes back after @TaskRepeat.Describe(task.Repeat)"></i>
+        }
+        @await Html.PartialAsync("~/Views/Projects/_Tags.cshtml", task.Tags)
+    </div>
+    @if (project != null)
+    {
+        <small class="text-break"><a href="@BoardViewModel.GetUrl([project.Id], [])" class="text-muted" draggable="false" title="Show only this project">@project.Name</a></small>
+    }
+</div>

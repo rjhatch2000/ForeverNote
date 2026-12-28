@@ -1,0 +1,100 @@
+@using ForeverNote.Services.Projects
+@model BoardViewModel
+
+@{
+    ViewData["Title"] = "Board";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+    var chosen = Model.Projects.Concat(Model.Tags).Where(x => x.IsChosen).ToList();
+    // A longer column is hard to take in
+    const int SHOWN = 20;
+}
+
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/board.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Board</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Board")
+        <form id="board-filter" class="d-flex flex-wrap" autocomplete="off">
+            @foreach (var (name, title, choices) in new[] { ("project", "Projects", Model.Projects), ("tag", "Tags", Model.Tags) })
+            {
+                <div class="dropdown mr-2 mb-2">
+                    <button type="button" id="board-@(name)s" class="btn btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@title</button>
+                    <div class="dropdown-menu board-choices" aria-labelledby="board-@(name)s">
+                        @if (choices.Count > 8)
+                        {
+                            <div class="px-3 pb-2"><input type="search" class="form-control form-control-sm" placeholder="Find" aria-label="Find in @title.ToLowerInvariant()" /></div>
+                        }
+                        @foreach (var choice in choices)
+                        {
+                            <label class="dropdown-item mb-0">
+                                <input type="checkbox" name="@name" value="@choice.Value" checked="@choice.IsChosen" />
+                                <span class="mx-2">@choice.Name</span><small class="ml-auto">@choice.Count</small>
+                            </label>
+                        }
+                        @if (choices.Count == 0)
+                        {
+                            <p class="px-3 mb-0 text-muted">No open task has a tag. Give a project or a task some on its Edit page.</p>
+                        }
+                    </div>
+                </div>
+            }
+        </form>
+
+        @* board.js replaces this part when something changes *@
+        <div id="board-results">
+            @if (chosen.Count > 0)
+            {
+                <div id="board-chosen" class="mb-2">
+                    @foreach (var choice in chosen)
+                    {
+                        <a href="@Model.GetUrlWithout(choice)" class="btn btn-sm mb-1 text-break @(Model.Tags.Contains(choice) ? "btn-info" : "btn-primary")" title="Remove from the filter">@choice.Name<i class="fas fa-times ml-2"></i></a>
+                    }
+                    <a href="@BoardViewModel.GetUrl([], [])" class="btn btn-sm btn-link mb-1">Clear</a>
+                </div>
+            }
+            <div id="board">
+                @foreach (var column in Model.Board.Columns)
+                {
+                    <section class="board-column" data-stage="@column.Stage" aria-label="@BoardViewModel.GetName(column.Stage)">
+                        <h3 class="board-heading">
+                            @BoardViewModel.GetName(column.Stage) <span class="badge badge-secondary">@column.Tasks.Count</span>
+                            @if (column.Stage == TaskStage.Done)
+                            {
+                                <small class="text-muted">Last @TaskBoard.DONE_DAYS days</small>
+                            }
+                        </h3>
+                        @foreach (var task in column.Tasks.Take(SHOWN))
+                        {
+                            @await Html.PartialAsync("_Card", new BoardCardViewModel(Model.Board, task, column.Stage))
+                        }
+                        @if (column.Tasks.Count > SHOWN)
+                        {
+                            <button type="button" class="btn btn-default btn-sm btn-block board-show-more">Show @((column.Tasks.Count - SHOWN).ToString("N0")) More</button>
+                            <div class="board-more" hidden>
+                                @foreach (var task in column.Tasks.Skip(SHOWN))
+                                {
+                                    @await Html.PartialAsync("_Card", new BoardCardViewModel(Model.Board, task, column.Stage))
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+            </div>
+        </div>
+        <div id="board-message" role="status"></div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+    <script src="~/js/board.js" asp-append-version="true"></script>
+}

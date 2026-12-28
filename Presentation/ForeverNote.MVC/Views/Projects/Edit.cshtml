@@ -52,6 +52,11 @@
                             <label for="project-notebook">Notebook with its notes</label>
                             <select id="project-notebook" name="notebookId" asp-items="Model.Notebooks" class="custom-select"></select>
                         </div>
+                        <div class="form-group">
+                            <label for="project-tags">Tags</label>
+                            <input type="text" id="project-tags" name="tags" class="form-control" value="@string.Join(", ", project.Tags)" placeholder="Separate them with commas" />
+                            <small class="text-muted">Its tasks have them too. On the board, a tag shows related projects together.</small>
+                        </div>
                     <div class="custom-control custom-checkbox mb-2">
                         <input type="checkbox" id="project-ongoing" name="isOngoing" value="true" class="custom-control-input" checked="@project.IsOngoing" />
                         <label for="project-ongoing" class="custom-control-label font-weight-normal">Ongoing: it doesn't have an end</label>

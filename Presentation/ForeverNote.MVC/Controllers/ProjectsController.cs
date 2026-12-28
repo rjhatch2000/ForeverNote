@@ -36,6 +36,12 @@ namespace ForeverNote.MVC.Controllers
         // Postgres text can't contain \0
         private static string Clean(string? text) => (text ?? "").Replace("\0", "").Trim();
 
+        /// <param name="id">Of the project or task that gets them</param>
+        private async Task<IList<string>> ParseTags(string? tags, string id)
+        {
+            return string.IsNullOrWhiteSpace(tags) ? [] : TagText.Parse(tags, (await _projectService.GetTagsInUse(ignoreId: id)).Concat((await _noteService.GetTagsInUse()).Select(x => x.Name)));
+        }
+
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
@@ -85,7 +91,7 @@ namespace ForeverNote.MVC.Controllers
 
         /// <param name="id">Empty for a new project</param>
         [HttpPost("save")]
-        public async Task<IActionResult> Save(string? id, string? name, string? description, ProjectStatus status, bool isOngoing, TaskPriority priority, bool isReward, string? notebookId)
+        public async Task<IActionResult> Save(string? id, string? name, string? description, ProjectStatus status, bool isOngoing, TaskPriority priority, bool isReward, string? notebookId, string? tags)
         {
             var isNew = string.IsNullOrEmpty(id);
             var project = isNew ? new Project() : await _projectService.GetProject(id!);
@@ -103,6 +109,7 @@ namespace ForeverNote.MVC.Controllers
             project.Priority = priority;
             project.IsReward = isReward;
             project.NotebookId = Clean(notebookId);
+            project.Tags = await ParseTags(tags, project.Id);
             await _projectService.SaveProject(project);
 
             return Redirect($"/projects/{project.Id}" + (isNew ? "#add-tasks" : ""));
@@ -249,7 +256,7 @@ namespace ForeverNote.MVC.Controllers
         [HttpPost("tasks/save")]
         public async Task<IActionResult> SaveTask(string id, string? title, string? description, string? projectId, TaskEffort effort, TaskPriority priority,
             bool isToDo, bool isWaitingOn, bool isReward, string? dueOn, int repeatCount, string? repeatUnit, DayOfWeek[]? days, string? waitingFor,
-            bool isDone, string? timeZone)
+            bool isDone, string? timeZone, string? tags, bool isDoing)
         {
             var task = await _projectService.GetTask(id);
             if (task == null)
@@ -264,6 +271,8 @@ namespace ForeverNote.MVC.Controllers
             task.Effort = effort;
             task.Priority = priority;
             task.IsToDo = isToDo;
+            task.StartedOnUtc = isDoing && !isDone ? task.StartedOnUtc ?? DateTime.UtcNow : null;
+            task.Tags = await ParseTags(tags, task.Id);
             ProjectService.SetWaiting(task, isWaitingOn, Clean(waitingFor).ReplaceLineEndings(" "));
             task.IsReward = isReward;
             var date = NoteBody.ParseDueOn(dueOn);

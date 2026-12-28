@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace ForeverNote.Core.Domain.Projects
 {
     public enum ProjectStatus
@@ -30,6 +32,15 @@ namespace ForeverNote.Core.Domain.Projects
 
         /// <summary>The notebook with its background, or empty. That notebook can be gone.</summary>
         public string NotebookId { get; set; }
+
+        private IList<string> _tags;
+
+        /// <summary>All of its tasks have them too</summary>
+        public IList<string> Tags
+        {
+            get => _tags ??= [];
+            set => _tags = value;
+        }
 
         /// <summary>In the trash, with its tasks</summary>
         public bool IsDeleted { get; set; }

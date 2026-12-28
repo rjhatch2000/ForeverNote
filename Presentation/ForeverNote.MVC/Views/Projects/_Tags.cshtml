@@ -1,0 +1,7 @@
+@* The tags of a project or task. A click shows the board with only that tag. *@
+@model IList<string>
+
+@foreach (var tag in Model)
+{
+    <a class="badge badge-info text-wrap text-break task-tag" href="@BoardViewModel.GetUrl([], [tag])" title="Show on the board">@tag</a>
+}

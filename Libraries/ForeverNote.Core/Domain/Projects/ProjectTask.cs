@@ -51,6 +51,9 @@ namespace ForeverNote.Core.Domain.Projects
         /// <summary>Picked to be done in the near future</summary>
         public bool IsToDo { get; set; }
 
+        /// <summary>When someone began with it, or null. Not anymore when it is done.</summary>
+        public DateTime? StartedOnUtc { get; set; }
+
         /// <summary>Someone or something else has to come first</summary>
         public bool IsWaitingOn { get; set; }
 
@@ -71,6 +74,15 @@ namespace ForeverNote.Core.Domain.Projects
         {
             get => _noteIds ??= [];
             set => _noteIds = value;
+        }
+
+        private IList<string> _tags;
+
+        /// <summary>Besides the ones of its project</summary>
+        public IList<string> Tags
+        {
+            get => _tags ??= [];
+            set => _tags = value;
         }
 
         /// <summary>Null when it isn't done</summary>

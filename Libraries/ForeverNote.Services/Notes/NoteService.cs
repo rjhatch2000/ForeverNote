@@ -381,18 +381,10 @@ namespace ForeverNote.Services.Notes
             if (note == null)
                 throw new ArgumentNullException(nameof(note));
 
-            var names = (tags ?? "").Replace('\0', ' ')
-                .Split(',')
-                // "#work" is the same as "work"
-                .Select(x => string.Join(' ', x.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).TrimStart('#').Trim())
-                .Where(x => x != "")
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            var tagsInUse = names.Count > 0 ? await GetTagsInUse(ignoreNoteId: note.Id) : new List<NoteTag>();
-
+            var names = TagText.Parse(tags, string.IsNullOrWhiteSpace(tags) ? [] : (await GetTagsInUse(ignoreNoteId: note.Id)).Select(x => x.Name));
             note.NoteTags.Clear();
             foreach (var name in names)
-                note.NoteTags.Add(tagsInUse.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Name ?? name);
+                note.NoteTags.Add(name);
         }
 
         public virtual async Task UpdateLastViewedAsync(Note note)

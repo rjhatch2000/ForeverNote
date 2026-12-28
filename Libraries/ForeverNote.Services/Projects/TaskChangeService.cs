@@ -23,6 +23,8 @@ namespace ForeverNote.Services.Projects
         Reward,
         Done,
         Deleted,
+        /// <summary>Its column on the board, see <see cref="TaskStage"/></summary>
+        Stage,
         /// <summary>Changes nothing, but the task was looked at, so it isn't old anymore</summary>
         Reviewed,
     }
@@ -56,7 +58,7 @@ namespace ForeverNote.Services.Projects
         private record Before(TaskField Field, IList<ProjectTask> Tasks, IList<TaskCompletion> Completions);
 
         /// <param name="value">
-        /// The id of a project or empty for none, the name of a priority or effort, a date like 2026-12-31 or empty, true or false, or for
+        /// The id of a project or empty for none, the name of a priority, effort or stage, a date like 2026-12-31 or empty, true or false, or for
         /// <see cref="TaskField.Repeat"/> see <see cref="TaskRepeat"/>, empty for once, or only "on" for a daily task that keeps its days if it has them
         /// </param>
         /// <param name="timeZone">Where the browser is</param>
@@ -78,7 +80,7 @@ namespace ForeverNote.Services.Projects
 
             // These are other objects than the ones that are changed
             var taskIds = tasks.Select(x => x.Id).ToList();
-            var before = new Before(field, await GetTasks(taskIds), field == TaskField.Done ? await GetCompletions(taskIds) : []);
+            var before = new Before(field, await GetTasks(taskIds), field is TaskField.Done or TaskField.Stage ? await GetCompletions(taskIds) : []);
 
             foreach (var task in tasks)
             {
@@ -111,7 +113,7 @@ namespace ForeverNote.Services.Projects
             }
             _ = await _taskRepository.UpdateAsync(tasks);
 
-            if (before.Field == TaskField.Done)
+            if (before.Field is TaskField.Done or TaskField.Stage)
             {
                 var ids = tasks.Select(x => x.Id).ToHashSet();
                 var completions = before.Completions.Where(x => ids.Contains(x.TaskId)).ToList();
@@ -179,6 +181,8 @@ namespace ForeverNote.Services.Projects
                             x.DueOn = null;
                         ProjectService.SetReady(x, timeZone);
                     });
+                case TaskField.Stage:
+                    return Enum.TryParse<TaskStage>(value, out var stage) && Enum.IsDefined(stage) ? x => SetStage(x, stage, timeZone) : null;
             }
 
             if (!bool.TryParse(value, out var isOn))
@@ -195,6 +199,18 @@ namespace ForeverNote.Services.Projects
             };
         }
 
+        private async Task SetStage(ProjectTask task, TaskStage stage, TimeZoneInfo timeZone)
+        {
+            await _projectService.SetDone(task, stage == TaskStage.Done, timeZone);
+            ProjectService.SetWaiting(task, stage == TaskStage.Waiting, task.WaitingFor);
+            // One that waits, or that comes back after it was done, is still picked
+            if (stage is TaskStage.Later or TaskStage.ToDo or TaskStage.Doing)
+            {
+                task.IsToDo = stage != TaskStage.Later;
+                task.StartedOnUtc = stage == TaskStage.Doing ? task.StartedOnUtc ?? DateTime.UtcNow : null;
+            }
+        }
+
         private static void Restore(TaskField field, ProjectTask task, ProjectTask old)
         {
             switch (field)
@@ -209,9 +225,17 @@ namespace ForeverNote.Services.Projects
                 case TaskField.Waiting:
                     (task.IsWaitingOn, task.WaitingFor, task.WaitingSinceUtc) = (old.IsWaitingOn, old.WaitingFor, old.WaitingSinceUtc);
                     break;
+                case TaskField.Stage:
+                    Restore(TaskField.ToDo, task, old);
+                    Restore(TaskField.Waiting, task, old);
+                    Restore(TaskField.Done, task, old);
+                    break;
+                case TaskField.Done:
+                    task.StartedOnUtc = old.StartedOnUtc;
+                    Restore(TaskField.Due, task, old);
+                    break;
                 case TaskField.Due:
                 case TaskField.Repeat:
-                case TaskField.Done:
                     (task.DueOn, task.Repeat, task.CompletedOnUtc, task.ReadyOnUtc) = (old.DueOn, old.Repeat, old.CompletedOnUtc, old.ReadyOnUtc);
                     break;
             }

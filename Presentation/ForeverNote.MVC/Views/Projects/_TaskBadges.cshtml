@@ -14,6 +14,10 @@
 {
     <span class="badge badge-info">To do</span>
 }
+@if (Model.StartedOnUtc != null)
+{
+    <span class="badge badge-success">Doing</span>
+}
 @if (Model.IsWaitingOn && ViewData["IsWaitingList"] is not true)
 {
     <span class="badge badge-dark">Waiting</span>
@@ -26,3 +30,4 @@
 {
     <span class="badge badge-light border" title="@(TaskRepeat.IsDaily(Model.Repeat) ? "Daily task" : $"Comes back after {TaskRepeat.Describe(Model.Repeat)}")"><i class="fas fa-redo-alt mr-1"></i>@TaskRepeat.Describe(Model.Repeat)</span>
 }
+@await Html.PartialAsync("~/Views/Projects/_Tags.cshtml", Model.Tags)

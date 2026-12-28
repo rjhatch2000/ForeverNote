@@ -1451,6 +1451,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
+
                     b.Property<DateTime>("UpdatedOnUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
@@ -1529,6 +1533,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("Repeat")
                         .HasColumnType("text")
                         .HasColumnName("repeat");
+
+                    b.Property<DateTime?>("StartedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_on_utc");
+
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
 
                     b.Property<string>("Title")
                         .HasColumnType("text")

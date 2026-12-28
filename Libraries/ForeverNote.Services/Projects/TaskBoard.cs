@@ -1,0 +1,90 @@
+using ForeverNote.Core.Domain.Projects;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ForeverNote.Services.Projects
+{
+    /// <summary>
+    /// The columns of the board
+    /// </summary>
+    public enum TaskStage
+    {
+        /// <summary>Not picked to be done soon</summary>
+        Later,
+        ToDo,
+        Doing,
+        Waiting,
+        Done,
+    }
+
+    public record TaskBoardColumn(TaskStage Stage, IList<ProjectTask> Tasks);
+
+    /// <summary>
+    /// Tasks in columns, by how far they are. That isn't stored by itself: it follows from what the other pages show too.
+    /// </summary>
+    public class TaskBoard
+    {
+        /// <summary>Stands for the tasks without a project</summary>
+        public const string NO_PROJECT = "none";
+
+        /// <summary>How long a task stays on the board after it was done</summary>
+        public const int DONE_DAYS = 7;
+
+        private readonly Dictionary<string, Project> _projects;
+
+        /// <param name="tasks">All tasks</param>
+        /// <param name="projects">All projects</param>
+        /// <param name="projectIds">Only the tasks of one of these, or of all active projects when it is empty. Ids of projects that are gone are ignored.</param>
+        /// <param name="tags">Only the tasks with one of these, or all when it is empty. Tags that are gone are ignored.</param>
+        public TaskBoard(IList<ProjectTask> tasks, IList<Project> projects, IEnumerable<string> projectIds, IEnumerable<string> tags)
+        {
+            _projects = projects.ToDictionary(x => x.Id);
+            ProjectIds = projectIds.Where(x => x == NO_PROJECT || _projects.ContainsKey(x)).Distinct().ToList();
+            var tagsInUse = projects.SelectMany(x => x.Tags).Concat(tasks.SelectMany(x => x.Tags)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Tags = tags.Where(tagsInUse.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+            var since = DateTime.UtcNow.AddDays(-DONE_DAYS);
+            // The daily tasks have their own list
+            All = tasks.Where(x => !TaskRepeat.IsDaily(x.Repeat) && (x.CompletedOnUtc == null || x.CompletedOnUtc >= since)).ToList();
+            var found = All
+                .Where(x => ProjectIds.Count > 0 ? ProjectIds.Contains(GetProject(x)?.Id ?? NO_PROJECT) : IsActive(x))
+                .Where(x => Tags.Count == 0 || GetTags(x).Any(tag => Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)))
+                .ToLookup(GetStage);
+            Columns = Enum.GetValues<TaskStage>().Select(stage => new TaskBoardColumn(stage, (stage == TaskStage.Done
+                ? found[stage].OrderByDescending(x => x.CompletedOnUtc)
+                : ProjectService.Sort(found[stage]).OrderBy(x => ProjectService.Rank(GetPriority(x)))).ToList())).ToList();
+        }
+
+        /// <summary>The projects that were chosen and exist</summary>
+        public IList<string> ProjectIds { get; }
+
+        /// <summary>The tags that were chosen and exist</summary>
+        public IList<string> Tags { get; }
+
+        /// <summary>What can be on the board, whatever is chosen</summary>
+        public IList<ProjectTask> All { get; }
+
+        public IList<TaskBoardColumn> Columns { get; }
+
+        /// <returns>Null when it has none</returns>
+        public Project GetProject(ProjectTask task) => _projects.GetValueOrDefault(task.ProjectId ?? "");
+
+        /// <summary>Not in a project that is on hold or finished</summary>
+        public bool IsActive(ProjectTask task) => GetProject(task) is not { Status: not ProjectStatus.Active };
+
+        public TaskPriority GetPriority(ProjectTask task) => ProjectService.GetPriority(task, GetProject(task));
+
+        /// <summary>Also those of its project</summary>
+        public IEnumerable<string> GetTags(ProjectTask task) => task.Tags.Concat(GetProject(task)?.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        public static TaskStage GetStage(ProjectTask task)
+        {
+            return task.CompletedOnUtc != null ? TaskStage.Done
+                : task.IsWaitingOn ? TaskStage.Waiting
+                : task.StartedOnUtc != null ? TaskStage.Doing
+                : task.IsToDo ? TaskStage.ToDo
+                : TaskStage.Later;
+        }
+    }
+}

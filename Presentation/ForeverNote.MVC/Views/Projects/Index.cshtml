@@ -46,6 +46,7 @@
                             <div class="card-body">
                                 <h5 class="mb-1"><a href="/projects/@item.Project.Id" class="text-break">@item.Project.Name</a></h5>
                                 @await Html.PartialAsync("_ProjectProgress", item)
+                                @await Html.PartialAsync("_Tags", item.Project.Tags)
                                 @if (group.Key != ProjectStatus.Finished && item.Open + item.Done > 0)
                                 {
                                     <div class="mt-2 text-break">
