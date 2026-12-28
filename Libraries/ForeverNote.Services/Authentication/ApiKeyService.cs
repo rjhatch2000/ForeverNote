@@ -31,7 +31,7 @@ namespace ForeverNote.Services.Authentication
             return _apiKeyRepository.Table.Where(x => x.UserId == userId).OrderByDescending(x => x.CreatedOnUtc).ToList();
         }
 
-        public async Task<string> Create(string userId, string name, bool hasFullAccess)
+        public async Task<string> Create(string userId, string name, bool hasFullAccess, bool canSeeAlerts)
         {
             var key = PREFIX + RandomNumberGenerator.GetString(CHARACTERS, LENGTH);
             _ = await _apiKeyRepository.InsertAsync(new ApiKey
@@ -40,6 +40,7 @@ namespace ForeverNote.Services.Authentication
                 KeyHash = GetHash(key),
                 UserId = userId,
                 HasFullAccess = hasFullAccess,
+                CanSeeAlerts = canSeeAlerts,
             });
             return key;
         }
@@ -63,6 +64,12 @@ namespace ForeverNote.Services.Authentication
                 await _apiKeyRepository.UpdateField(apiKey.Id, x => x.LastUsedOnUtc, now);
 
             return (apiKey, user);
+        }
+
+        public async Task SetCanSeeAlerts(string userId, string id, bool canSeeAlerts)
+        {
+            if (_apiKeyRepository.Table.Any(x => x.Id == id && x.UserId == userId))
+                await _apiKeyRepository.UpdateField(id, x => x.CanSeeAlerts, canSeeAlerts);
         }
 
         public Task Delete(string userId, string id)

@@ -42,11 +42,19 @@
                                     <div class="flex-grow-1 text-break mr-3">
                                         <strong>@key.Name</strong>
                                         <div class="text-muted small">
-                                            @(key.HasFullAccess ? "Everything" : "Add notes")<br />
+                                            @(key.HasFullAccess ? "Everything" : key.CanSeeAlerts ? "Add notes, see alerts" : "Add notes")<br />
                                             Last used:
                                             <partial name="_Time" model="key.LastUsedOnUtc ?? default(DateTime)" />
                                         </div>
                                     </div>
+                                    @if (!key.HasFullAccess)
+                                    {
+                                        <form method="post" asp-action="Alerts" class="mr-2">
+                                            <input type="hidden" name="id" value="@key.Id" />
+                                            <input type="hidden" name="canSeeAlerts" value="@(key.CanSeeAlerts ? "false" : "true")" />
+                                            <button type="submit" class="btn btn-sm btn-default text-nowrap">@(key.CanSeeAlerts ? "Stop Alerts" : "Allow Alerts")</button>
+                                        </form>
+                                    }
                                     <form method="post" asp-action="Delete" onsubmit="return confirm('Delete this key? The program that has it can\'t use your notes anymore.')">
                                         <input type="hidden" name="id" value="@key.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete the key @key.Name">Delete</button>
@@ -69,6 +77,12 @@
                                 <input type="radio" asp-for="HasFullAccess" id="api-key-add" value="false" class="custom-control-input" />
                                 <label for="api-key-add" class="custom-control-label">Add notes</label>
                                 <small class="d-block text-muted">It also sees your notebooks, but it can't read or change your notes.</small>
+                            </div>
+                            @* Not in the one above: that would make it look like a radio button *@
+                            <div class="custom-control custom-checkbox mt-1 ml-4">
+                                <input type="checkbox" asp-for="CanSeeAlerts" class="custom-control-input" />
+                                <label asp-for="CanSeeAlerts" class="custom-control-label">And see alerts</label>
+                                <small class="d-block text-muted">When one goes off: the title of the note and the message. It can dismiss them too.</small>
                             </div>
                             <div class="custom-control custom-radio mt-2">
                                 <input type="radio" asp-for="HasFullAccess" id="api-key-full" value="true" class="custom-control-input" />

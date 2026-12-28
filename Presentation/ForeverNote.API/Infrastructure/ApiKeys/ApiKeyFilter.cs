@@ -27,8 +27,10 @@ namespace ForeverNote.API.Infrastructure.ApiKeys
             var user = context.HttpContext.User;
             if (user.Identity?.AuthenticationType == ApiKeyAuthenticationHandler.SCHEME)
             {
+                var metadata = context.ActionDescriptor.EndpointMetadata;
                 if (!user.HasClaim(x => x.Type == ApiKeyAuthenticationHandler.FULL_ACCESS_CLAIM)
-                    && !context.ActionDescriptor.EndpointMetadata.OfType<AllowAddNotesKeyAttribute>().Any())
+                    && !metadata.OfType<AllowAddNotesKeyAttribute>().Any()
+                    && !(metadata.OfType<AllowAlertsKeyAttribute>().Any() && user.HasClaim(x => x.Type == ApiKeyAuthenticationHandler.ALERTS_CLAIM)))
                     context.Result = new ForbidResult(ApiKeyAuthenticationHandler.SCHEME);
                 return;
             }

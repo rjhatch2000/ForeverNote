@@ -57,7 +57,8 @@ browser shows a notification if you allowed that. If no page says within two min
 For each alert you can also choose both, only the browser, or only email.
 
 - The app has to be running. If it wasn't, the alert goes off when it starts.
-- A browser without an open page of the app counts as not open. So does a page that the browser has put to sleep.
+- A browser without an open page of the app counts as not open, unless it has the browser plugin. So does a page that the
+  browser has put to sleep.
 - Email needs an account to send with, on the Settings page. With Gmail that is an app password; with Proton Mail it is Proton Mail
   Bridge on this computer. The password is encrypted with the keys in `App_Data/DataProtectionKeys`. Those aren't in the
   backups, so enter it again after moving to another computer.
@@ -89,7 +90,8 @@ be imported. To put everything back as it was, including the trash, use the back
 
 ## Browser plugin
 
-The plugin saves the article of a page, the text that you selected, or only the link as a note. It works in Edge, Chrome and Firefox.
+The plugin saves the article of a page, the text that you selected, or only the link as a note. It also shows the alerts of your
+notes, without an open page of the app. It works in Edge, Chrome and Firefox.
 
 Build the solution once. That also downloads a library that the plugin needs. Then, in Edge or Chrome:
 
@@ -110,9 +112,14 @@ What to do with it depends on the Firefox that you have:
 
 Connect it to your notes:
 
-1. In ForeverNote, make a key at Settings, API keys. "Add notes" is enough.
+1. In ForeverNote, make a key at Settings, API keys. "Add notes" is enough, with "And see alerts" for the alerts. For a key
+   that you have already, click Allow Alerts next to it.
 2. Click the ForeverNote button in the browser (it can be behind the puzzle piece), then Settings, and enter the key.
    To save images too, allow that on the same page.
+
+The plugin asks for the alerts twice a minute, and shows them as a notification of the browser. In Edge and Chrome that has a
+Dismiss button; in Firefox, click it and dismiss the alert in ForeverNote. While a page of ForeverNote is open, the page shows
+the alert, and the plugin only does when the page didn't. An alert that the plugin showed isn't emailed, unless you chose both.
 
 Alt+Shift+N opens the plugin as well. The app has to run while you save. After a change to the plugin, click its reload
 button on the page of the extensions in Edge or Chrome. In Firefox, install the new version.

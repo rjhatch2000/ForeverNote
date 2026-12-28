@@ -53,9 +53,16 @@ public class FirefoxPluginTests(App app)
         // The page fills in what it knows first
         await WaitFor(async () => await firefox.RunInPage("return document.querySelector('#address').value") != "");
         _ = await firefox.RunInPage("document.querySelector('#address').value = args[0]; document.querySelector('#key').value = args[1]",
-            app.Address, await app.AddKey(NewName("Firefox")));
+            app.Address, await app.AddKey(NewName("Firefox"), canSeeAlerts: true));
+        var alert = await app.AddAlert(await app.AddNote(NewName("Firefox alert")), DateTime.UtcNow.AddSeconds(5), "Firefox", delivery: 2);
         await firefox.Click("button[type=submit]");
         await firefox.ExpectInPage("#message", "Connected");
+
+        // Without a page of ForeverNote; it goes off by itself
+        await firefox.Open("about:blank");
+        await WaitFor(() => app.Database.Get<bool>("select shown_on_utc is not null from note_alerts where id = $1", alert), seconds: 20);
+        await firefox.OpenOptions();
+        Assert.Contains(alert, await firefox.RunInPage("return Object.keys(await window.chrome.notifications.getAll()).join()"));
 
         // In Firefox the permissions can be taken away, and then the plugin asks for them
         await firefox.RemovePermissions();

@@ -29,6 +29,12 @@ namespace ForeverNote.Core.Domain.Users
         public bool HasFullAccess { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the program can also see the alerts that go off, with the titles of
+        /// their notes, and dismiss them. One with full access always can.
+        /// </summary>
+        public bool CanSeeAlerts { get; set; }
+
+        /// <summary>
         /// Gets or sets when the key was last used, to the minute, or null
         /// </summary>
         public DateTime? LastUsedOnUtc { get; set; }

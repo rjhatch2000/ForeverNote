@@ -13,7 +13,7 @@ namespace ForeverNote.Services.Alerts
 {
     /// <summary>
     /// The alerts of the notes. An alert goes off when its time has come, and someone asks: a page that is open in a browser
-    /// (alerts.js), or AlertService in the background. The browser says so when it showed the alert; if none does, it is emailed.
+    /// (alerts.js), the browser plugin (background.js), or AlertBackgroundService. The browser says so when it showed the alert; if none does, it is emailed.
     /// Alerts of notes in the trash wait until the note is restored.
     /// </summary>
     public class NoteAlertService
@@ -157,16 +157,32 @@ namespace ForeverNote.Services.Alerts
         }
 
         /// <summary>
-        /// The alerts that went off and weren't dismissed, with the titles of their notes
+        /// Lets the alerts go off of which the time has come, and gives the ones that weren't dismissed
         /// </summary>
-        public async Task<IList<(NoteAlert Alert, string Title)>> GetRinging()
+        public async Task<RingingAlerts> Poll()
         {
+            await RingDue();
+            var next = await ActiveAlerts.MinAsync(x => x.NextOnUtc);
             var alerts = await ActiveAlerts.Where(x => x.IsRinging).OrderBy(x => x.RangOnUtc).ToListAsync();
             var titles = await GetTitles(alerts);
-            return alerts.Select(x => (x, titles.GetValueOrDefault(x.NoteId))).ToList();
+            return new RingingAlerts(
+                next == null ? null : Math.Max(0, (next.Value - DateTime.UtcNow).TotalMilliseconds),
+                alerts.Select(x => new RingingAlert(
+                    x.Id,
+                    x.RangOnUtc.Value.Ticks.ToString(CultureInfo.InvariantCulture),
+                    x.NoteId,
+                    titles.GetValueOrDefault(x.NoteId) is var title && string.IsNullOrWhiteSpace(title) ? "(no title)" : title,
+                    x.Message ?? "",
+                    x.RangOnUtc.Value,
+                    x.ShownOnUtc != null,
+                    x.EmailError)).ToList());
         }
 
-        public Task<DateTime?> GetNextTimeUtc() => ActiveAlerts.MinAsync(x => x.NextOnUtc);
+        /// <param name="ring">The one of <see cref="RingingAlert"/></param>
+        public static DateTime? GetTime(long ring)
+        {
+            return ring >= 0 && ring <= DateTime.MaxValue.Ticks ? new DateTime(ring, DateTimeKind.Utc) : null;
+        }
 
         /// <summary>
         /// A browser showed the alert, so it isn't emailed anymore, unless that was asked too

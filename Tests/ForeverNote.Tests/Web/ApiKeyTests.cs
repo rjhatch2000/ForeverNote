@@ -40,6 +40,7 @@ public class ApiKeyTests(App app)
         foreach (var (method, url) in new[]
         {
             (HttpMethod.Get, $"/api/Note/GetNoteById/{id}"), (HttpMethod.Get, "/api/Note/GetNotes"), (HttpMethod.Get, "/api/Trash/GetNotes"),
+            (HttpMethod.Get, "/api/Alert"), (HttpMethod.Post, "/api/Alert/x/dismiss?ring=1"),
             (HttpMethod.Put, "/api/Note/UpdateNote"), (HttpMethod.Delete, $"/api/Note/DeleteNote?key={id}"),
             (HttpMethod.Post, "/api/Notebook/CreateNotebook"), (HttpMethod.Delete, $"/api/Notebook/DeleteNotebook?key={notebookId}"),
         })
@@ -53,6 +54,39 @@ public class ApiKeyTests(App app)
         _ = await app.Client.Post("/settings/api-keys/delete", new() { ["id"] = keyId! });
         using var deleted = await Send(HttpMethod.Get, "/api/Key", key);
         Assert.Equal(HttpStatusCode.Unauthorized, deleted.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_key_that_can_see_alerts_still_can_not_read_notes()
+    {
+        var title = NewName();
+        var id = await app.AddNote(title, "the secret text");
+        // In the browser only, or another test could get an email
+        var alert = await app.AddAlert(id, DateTime.UtcNow.AddSeconds(1), "message", delivery: 2);
+        await Task.Delay(1100, TestContext.Current.CancellationToken);
+        var name = NewName("Alerts");
+        var key = await app.AddKey(name, canSeeAlerts: true);
+
+        using var response = await Send(HttpMethod.Get, "/api/Alert", key);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("secret", text);
+        var found = JsonDocument.Parse(text).RootElement.GetProperty("alerts").EnumerateArray().Single(x => x.GetProperty("id").GetString() == alert);
+        Assert.Equal((title, "message", false), (found.GetProperty("title").GetString(), found.GetProperty("message").GetString(), found.GetProperty("isShown").GetBoolean()));
+        var ring = found.GetProperty("ring").GetString();
+        using (var shown = await Send(HttpMethod.Post, $"/api/Alert/{alert}/shown?ring={ring}", key, new { }))
+            Assert.Equal(HttpStatusCode.OK, shown.StatusCode);
+        Assert.True(await app.Database.Get<bool>("select is_ringing and shown_on_utc is not null from note_alerts where id = $1", alert));
+        using (var dismissed = await Send(HttpMethod.Post, $"/api/Alert/{alert}/dismiss?ring={ring}", key, new { }))
+            Assert.Equal(HttpStatusCode.OK, dismissed.StatusCode);
+        Assert.False(await app.Database.Get<bool>("select is_ringing from note_alerts where id = $1", alert));
+        using (var note = await Send(HttpMethod.Get, $"/api/Note/GetNoteById/{id}", key))
+            Assert.Equal(HttpStatusCode.Forbidden, note.StatusCode);
+
+        // It can be taken away
+        var keyId = await app.Database.Get<string>("select id from api_keys where name = $1", name);
+        _ = await app.Client.Post("/settings/api-keys/alerts", new() { ["id"] = keyId!, ["canSeeAlerts"] = "false" });
+        using var after = await Send(HttpMethod.Get, "/api/Alert", key);
+        Assert.Equal(HttpStatusCode.Forbidden, after.StatusCode);
     }
 
     [Fact]
@@ -143,7 +177,7 @@ public class ApiKeyTests(App app)
     {
         foreach (var key in new[] { null, "nope", "fn_" + new string('a', 43) })
         {
-            foreach (var url in new[] { "/api/Key", "/api/Note/GetNotes", "/api/Notebook/GetNotebooks", "/api/Trash/GetCount" })
+            foreach (var url in new[] { "/api/Key", "/api/Note/GetNotes", "/api/Notebook/GetNotebooks", "/api/Trash/GetCount", "/api/Alert" })
             {
                 using var response = await Send(HttpMethod.Get, url, key);
                 Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

@@ -21,7 +21,7 @@ function getAddress() {
 function updateLink() {
     const url = getAddress();
     if (url)
-        $('make-key').href = url.origin + '/settings/api-keys';
+        $('make-key').href = $('allow-alerts').href = url.origin + '/settings/api-keys';
 }
 
 async function connect() {
@@ -42,12 +42,19 @@ async function connect() {
 
     show('Connecting...');
     const connection = { address: url.origin, key: $('key').value.trim() };
-    const { name, email, hasFullAccess } = await send(connection, '/api/Key');
+    const { name, email, hasFullAccess, canSeeAlerts } = await send(connection, '/api/Key');
     await saveConnection(connection);
     $('address').value = connection.address;
     updateLink();
+    $('alerts-hint').hidden = canSeeAlerts;
     show(`Connected to the notes of ${email}, with the key "${name}".`
-        + (hasFullAccess ? ' This key can do everything. One that can only add notes is safer.' : ''), 'success');
+        + (hasFullAccess ? ' This key can do everything. One that can add notes and see alerts is safer.' : ''), 'success');
+}
+
+async function checkAlerts() {
+    const connection = await getConnection();
+    if (connection.key)
+        $('alerts-hint').hidden = (await send(connection, '/api/Key')).canSeeAlerts;
 }
 
 $('form').addEventListener('submit', event => {
@@ -55,6 +62,12 @@ $('form').addEventListener('submit', event => {
     connect().catch(error => show(error.message, 'error'));
 });
 $('address').addEventListener('input', updateLink);
+$('alerts').addEventListener('change', () => chrome.storage.local.set({ showAlerts: $('alerts').checked }));
+// Maybe the key was just changed in another tab. When ForeverNote is off there is nothing to tell.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible')
+        checkAlerts().catch(() => { });
+});
 $('images').addEventListener('change', async () => {
     if ($('images').checked)
         $('images').checked = await chrome.permissions.request(IMAGES);
@@ -66,4 +79,6 @@ const connection = await getConnection();
 $('address').value = connection.address;
 $('key').value = connection.key;
 updateLink();
+$('alerts').checked = (await chrome.storage.local.get('showAlerts')).showAlerts !== false;
 $('images').checked = await chrome.permissions.contains(IMAGES);
+checkAlerts().catch(() => { });

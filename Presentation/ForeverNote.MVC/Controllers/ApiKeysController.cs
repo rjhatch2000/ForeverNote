@@ -29,7 +29,7 @@ namespace ForeverNote.MVC.Controllers
         public IActionResult Index()
         {
             // Only once: TempData forgets it after this
-            return View(new ApiKeysViewModel { Keys = _apiKeyService.GetKeys(UserId), NewKey = TempData[NEW_KEY] as string });
+            return View(new ApiKeysViewModel { Keys = _apiKeyService.GetKeys(UserId), NewKey = TempData[NEW_KEY] as string, CanSeeAlerts = true });
         }
 
         [HttpPost("")]
@@ -41,7 +41,14 @@ namespace ForeverNote.MVC.Controllers
                 return View(nameof(Index), model);
             }
 
-            TempData[NEW_KEY] = await _apiKeyService.Create(UserId, model.Name!.Trim(), model.HasFullAccess);
+            TempData[NEW_KEY] = await _apiKeyService.Create(UserId, model.Name!.Trim(), model.HasFullAccess, model.CanSeeAlerts);
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost("alerts")]
+        public async Task<IActionResult> Alerts(string id, bool canSeeAlerts)
+        {
+            await _apiKeyService.SetCanSeeAlerts(UserId, id, canSeeAlerts);
             return RedirectToAction(nameof(Index));
         }
 

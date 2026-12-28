@@ -1497,6 +1497,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("id");
 
+                    b.Property<bool>("CanSeeAlerts")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_see_alerts");
+
                     b.Property<DateTime>("CreatedOnUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_on_utc");

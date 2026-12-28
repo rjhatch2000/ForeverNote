@@ -34,31 +34,13 @@ namespace ForeverNote.MVC.Controllers
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> Poll()
         {
-            await _noteAlertService.RingDue();
-            var next = await _noteAlertService.GetNextTimeUtc();
-            return Json(new
-            {
-                // Not the time itself: the clock of the browser can be different
-                nextInMilliseconds = next == null ? (double?)null : Math.Max(0, (next.Value - DateTime.UtcNow).TotalMilliseconds),
-                alerts = (await _noteAlertService.GetRinging()).Select(x => new
-                {
-                    id = x.Alert.Id,
-                    // A number that JavaScript would round
-                    ring = x.Alert.RangOnUtc.Value.Ticks.ToString(CultureInfo.InvariantCulture),
-                    noteId = x.Alert.NoteId,
-                    title = string.IsNullOrWhiteSpace(x.Title) ? "(no title)" : x.Title,
-                    message = x.Alert.Message ?? "",
-                    time = x.Alert.RangOnUtc,
-                    isShown = x.Alert.ShownOnUtc != null,
-                    emailError = x.Alert.EmailError,
-                }),
-            });
+            return Json(await _noteAlertService.Poll());
         }
 
         [HttpPost("{id}/shown")]
         public async Task<IActionResult> Shown(string id, long ring)
         {
-            if (GetTime(ring) is not { } time)
+            if (NoteAlertService.GetTime(ring) is not { } time)
                 return BadRequest();
             await _noteAlertService.SetShown(id, time);
             return NoContent();
@@ -67,15 +49,10 @@ namespace ForeverNote.MVC.Controllers
         [HttpPost("{id}/dismiss")]
         public async Task<IActionResult> Dismiss(string id, long ring)
         {
-            if (GetTime(ring) is not { } time)
+            if (NoteAlertService.GetTime(ring) is not { } time)
                 return BadRequest();
             await _noteAlertService.Dismiss(id, time);
             return NoContent();
-        }
-
-        private static DateTime? GetTime(long ticks)
-        {
-            return ticks >= 0 && ticks <= DateTime.MaxValue.Ticks ? new DateTime(ticks, DateTimeKind.Utc) : null;
         }
 
         /// <summary>

@@ -18,11 +18,16 @@
             <div class="field">
                 <label for="key">Key</label>
                 <input id="key" type="password" required autocomplete="off">
-                <p class="muted">Make one in ForeverNote, at <a id="make-key" target="_blank">Settings, API keys</a>. One that can only add notes is enough.</p>
+                <p class="muted">Make one in ForeverNote, at <a id="make-key" target="_blank">Settings, API keys</a>. One that can add notes and see alerts is enough.</p>
             </div>
             <button type="submit">Connect</button>
             <p id="message" role="status"></p>
         </form>
+
+        <h2>Alerts</h2>
+        <p>When an alert of a note goes off, the browser shows it, also without an open page of ForeverNote.</p>
+        <label><input type="checkbox" id="alerts"> Show the alerts of my notes</label>
+        <p id="alerts-hint" class="error" hidden>The key can't see your alerts yet. Click Allow Alerts next to it in ForeverNote, at <a id="allow-alerts" target="_blank">Settings, API keys</a>.</p>
 
         <h2>Images</h2>
         <p>The images of a page are often on another website. To save them, the plugin has to be allowed to load data from all websites. It only does that when you save a page.</p>

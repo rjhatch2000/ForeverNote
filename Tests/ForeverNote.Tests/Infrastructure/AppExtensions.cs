@@ -117,13 +117,13 @@ public static class AppExtensions
     }
 
     /// <returns>The key, which is only shown once</returns>
-    public static async Task<string> AddKey(this App app, string name, bool hasFullAccess = false)
+    public static async Task<string> AddKey(this App app, string name, bool hasFullAccess = false, bool canSeeAlerts = false)
     {
         // Two at once would get each other's key
         await _keyLock.WaitAsync();
         try
         {
-            _ = await app.Client.Post("/settings/api-keys", new() { ["Name"] = name, ["HasFullAccess"] = hasFullAccess ? "true" : "false" });
+            _ = await app.Client.Post("/settings/api-keys", new() { ["Name"] = name, ["HasFullAccess"] = hasFullAccess ? "true" : "false", ["CanSeeAlerts"] = canSeeAlerts ? "true" : "false" });
             var match = Regex.Match(await app.Client.GetPage("/settings/api-keys"), "value=\"(fn_[A-Za-z0-9]{43})\"");
             Assert.True(match.Success, "The new key isn't shown.");
             return match.Groups[1].Value;

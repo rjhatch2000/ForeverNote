@@ -13,6 +13,8 @@ namespace ForeverNote.MVC.Models
 
         public bool HasFullAccess { get; set; }
 
+        public bool CanSeeAlerts { get; set; }
+
         [BindNever]
         public IList<ApiKey> Keys { get; set; } = [];
 

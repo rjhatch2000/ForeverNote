@@ -18,13 +18,18 @@ namespace ForeverNote.Services.Authentication
         /// Makes a key
         /// </summary>
         /// <returns>The key. This is the only time that it can be shown.</returns>
-        Task<string> Create(string userId, string name, bool hasFullAccess);
+        Task<string> Create(string userId, string name, bool hasFullAccess, bool canSeeAlerts);
 
         /// <summary>
         /// Finds a key that a program sent, and remembers that it was used
         /// </summary>
         /// <returns>Null when there is no such key, or its user can't sign in anymore</returns>
         Task<(ApiKey Key, User User)?> Use(string key);
+
+        /// <summary>
+        /// Changes whether a key of the user can see the alerts
+        /// </summary>
+        Task SetCanSeeAlerts(string userId, string id, bool canSeeAlerts);
 
         /// <summary>
         /// Deletes a key of the user, so it doesn't work anymore

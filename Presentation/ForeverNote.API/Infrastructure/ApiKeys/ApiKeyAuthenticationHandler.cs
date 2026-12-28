@@ -13,6 +13,7 @@ namespace ForeverNote.API.Infrastructure.ApiKeys
     {
         public const string SCHEME = "ApiKey";
         public const string FULL_ACCESS_CLAIM = "forevernote:full-access";
+        public const string ALERTS_CLAIM = "forevernote:alerts";
         public const string KEY_NAME_CLAIM = "forevernote:key-name";
         private const string START = "Bearer ";
 
@@ -54,6 +55,8 @@ namespace ForeverNote.API.Infrastructure.ApiKeys
                 claims.Add(Create(ClaimTypes.Email, user.Email));
             if (key.HasFullAccess)
                 claims.Add(Create(FULL_ACCESS_CLAIM, "true"));
+            if (key.HasFullAccess || key.CanSeeAlerts)
+                claims.Add(Create(ALERTS_CLAIM, "true"));
 
             return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, SCHEME)), SCHEME));
 

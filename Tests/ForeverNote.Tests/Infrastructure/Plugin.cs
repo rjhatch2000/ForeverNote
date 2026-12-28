@@ -1,6 +1,7 @@
 using Microsoft.Playwright;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace ForeverNote.Tests.Infrastructure;
 
@@ -47,6 +48,27 @@ public sealed class Plugin : IAsyncDisposable
         var hash = SHA256.HashData(Encoding.Unicode.GetBytes(char.ToUpperInvariant(path[0]) + path[1..]));
         return string.Concat(Convert.ToHexStringLower(hash)[..32].Select(x => (char)('a' + Convert.ToInt32(x.ToString(), 16))));
     }
+
+    /// <summary>
+    /// Runs a script in the part of the plugin that has no page, without waiting for it. Playwright can't do that itself.
+    /// The browser starts that part when something happens in the plugin.
+    /// </summary>
+    public async Task RunInBackground(string script)
+    {
+        var session = await _context.Browser!.NewBrowserCDPSessionAsync();
+        var targets = await session.SendAsync("Target.getTargets");
+        var id = targets!.Value.GetProperty("targetInfos").EnumerateArray()
+            .Single(x => x.GetProperty("type").GetString() == "service_worker" && x.GetProperty("url").GetString()!.StartsWith(_address))
+            .GetProperty("targetId").GetString()!;
+        var target = await session.SendAsync("Target.attachToTarget", new() { ["targetId"] = id, ["flatten"] = false });
+        _ = await session.SendAsync("Target.sendMessageToTarget", new()
+        {
+            ["sessionId"] = target!.Value.GetProperty("sessionId").GetString()!,
+            ["message"] = JsonSerializer.Serialize(new { id = 1, method = "Runtime.evaluate", @params = new { expression = script } }),
+        });
+    }
+
+    public IReadOnlyList<IPage> Pages => _context.Pages;
 
     public async Task<IPage> OpenWebsite(string url)
     {

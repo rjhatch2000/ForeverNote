@@ -21,6 +21,7 @@ namespace ForeverNote.API.Controllers
                 Name = User.FindFirstValue(ApiKeyAuthenticationHandler.KEY_NAME_CLAIM),
                 Email = User.FindFirstValue(ClaimTypes.Email),
                 HasFullAccess = User.HasClaim(x => x.Type == ApiKeyAuthenticationHandler.FULL_ACCESS_CLAIM),
+                CanSeeAlerts = User.HasClaim(x => x.Type == ApiKeyAuthenticationHandler.ALERTS_CLAIM),
             });
         }
     }
