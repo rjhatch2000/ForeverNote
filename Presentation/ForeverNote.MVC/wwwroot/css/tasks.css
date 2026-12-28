@@ -10,5 +10,7 @@
 .task-item input:checked ~ div .task-text { text-decoration: line-through; opacity: .6; }
 .task-due span:not(:empty) { margin-left: .4rem; }
 .task-repeat { font-size: .7rem; }
+#reward-message { position: fixed; right: 1rem; bottom: 1rem; left: 1rem; z-index: 1050; display: flex; justify-content: center; pointer-events: none; }
+#reward-message .alert { pointer-events: auto; }
 /* More classes than the color of dark mode */
 .list-group-item.task-item.task-picked { background-color: rgba(40, 167, 69, .2); box-shadow: inset 4px 0 #28a745; }

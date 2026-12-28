@@ -20,8 +20,9 @@ namespace ForeverNote.MVC.Models
     /// <param name="Task">The one that was drawn, or null</param>
     /// <param name="Resting">The first one that comes back is the first</param>
     /// <param name="Done">The one that was just done, or null</param>
+    /// <param name="HasEarnedReward">By doing that one</param>
     public record HatViewModel(
-        Hat Hat, IList<Hat> Hats, string Choices, int TaskCount, ProjectTask? Task, Project? Project, IList<Note> Notes, IList<ProjectTask> Resting, ProjectTask? Done);
+        Hat Hat, IList<Hat> Hats, string Choices, int TaskCount, ProjectTask? Task, Project? Project, IList<Note> Notes, IList<ProjectTask> Resting, ProjectTask? Done, bool HasEarnedReward);
 
     public record EditHatViewModel(Hat Hat, bool IsNew, IList<Project> Projects);
 
@@ -42,7 +43,8 @@ namespace ForeverNote.MVC.Models
 
     /// <param name="ProjectId">The project that the tasks go to, or null to choose one</param>
     /// <param name="IsDaily">For every day</param>
-    public record AddTasksViewModel(string? ProjectId, IList<Project>? Projects = null, bool IsDaily = false);
+    /// <param name="IsReward">Treats</param>
+    public record AddTasksViewModel(string? ProjectId, IList<Project>? Projects = null, bool IsDaily = false, bool IsReward = false);
 
     /// <param name="Tasks">Those for all days of the week</param>
     /// <param name="Today">Where the browser is</param>

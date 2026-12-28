@@ -44,6 +44,18 @@
             noteEditor.setTaskDone(taskId, isDone, noteVersion);
     }
 
+    // Until the next task is checked or unchecked
+    function showReward(isEarned) {
+        var message = document.getElementById('reward-message');
+        if (!message) {
+            message = document.createElement('div');
+            message.id = 'reward-message';
+            message.setAttribute('role', 'status');
+            document.body.append(message);
+        }
+        message.innerHTML = isEarned ? '<div class="alert alert-success shadow mb-0"><i class="fas fa-gift mr-2"></i>You earned a reward! <a href="/tasks/rewards" class="ml-1">Choose one</a></div>' : '';
+    }
+
     // For the lines of notes that became tasks
     window.projectTasks = {
         setDone: function (taskId, isDone) { return change({ dataset: { taskId: taskId } }, 'setdone', { isDone: isDone }); },
@@ -96,6 +108,10 @@
                 showMenuCount('Tasks', result.taskCount);
                 if (isTask && action === 'setdone')
                     showDone(item.dataset.taskId, values.isDone, result.noteVersion);
+                if (isTask && action === 'setdone') {
+                    showReward(result.hasEarnedReward);
+                    document.dispatchEvent(new Event('task-done'));
+                }
                 // The page of a project shows how far it is
                 var progress = document.querySelector('.project-progress');
                 if (progress && result.progress) {

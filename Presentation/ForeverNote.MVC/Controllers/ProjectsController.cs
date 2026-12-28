@@ -21,14 +21,16 @@ namespace ForeverNote.MVC.Controllers
         private readonly NotebookWrapper _notebookWrapper;
         private readonly LinkedTasks _linkedTasks;
         private readonly TasksInAHatImportService _importService;
+        private readonly RewardSetting _rewardSetting;
 
-        public ProjectsController(ProjectService projectService, INoteService noteService, NotebookWrapper notebookWrapper, LinkedTasks linkedTasks, TasksInAHatImportService importService)
+        public ProjectsController(ProjectService projectService, INoteService noteService, NotebookWrapper notebookWrapper, LinkedTasks linkedTasks, TasksInAHatImportService importService, RewardSetting rewardSetting)
         {
             _projectService = projectService;
             _noteService = noteService;
             _notebookWrapper = notebookWrapper;
             _linkedTasks = linkedTasks;
             _importService = importService;
+            _rewardSetting = rewardSetting;
         }
 
         // Postgres text can't contain \0
@@ -231,16 +233,17 @@ namespace ForeverNote.MVC.Controllers
         /// <param name="titles">One for each line</param>
         /// <param name="isInProject">Whether to go back to the page of the project</param>
         /// <param name="isDaily">For every day</param>
+        /// <param name="isReward">Treats</param>
         [HttpPost("tasks/add")]
-        public async Task<IActionResult> AddTasks(string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, bool isInProject, bool isDaily)
+        public async Task<IActionResult> AddTasks(string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, bool isInProject, bool isDaily, bool isReward)
         {
             var project = await _projectService.GetProject(projectId ?? "");
             _ = await _projectService.AddTasks(titles, new ProjectTask
             {
-                ProjectId = project?.Id ?? "", Effort = effort, Priority = priority, IsToDo = isToDo, Repeat = isDaily ? TaskRepeat.EVERY_DAY : null
+                ProjectId = project?.Id ?? "", Effort = effort, Priority = priority, IsToDo = isToDo, IsReward = isReward, Repeat = isDaily ? TaskRepeat.EVERY_DAY : null
             });
 
-            return Redirect((isInProject && project != null ? $"/projects/{project.Id}" : isDaily ? "/tasks/daily" : "/tasks") + "#add-tasks");
+            return Redirect((isInProject && project != null ? $"/projects/{project.Id}" : isDaily ? "/tasks/daily" : isReward ? "/tasks/rewards" : "/tasks") + "#add-tasks");
         }
 
         [HttpPost("tasks/save")]
@@ -300,7 +303,7 @@ namespace ForeverNote.MVC.Controllers
         [HttpPost("tasks/setdone")]
         public Task<IActionResult> SetDone(string id, bool isDone, string? noteId, string? timeZone)
         {
-            return Change(id, task => _projectService.SetDone(task, isDone, TaskRepeat.FindTimeZone(timeZone)), noteId);
+            return Change(id, task => _projectService.SetDone(task, isDone, TaskRepeat.FindTimeZone(timeZone)), noteId, isDone);
         }
 
         /// <param name="dueOn">Like 2026-12-31, or empty to remove the date</param>
@@ -344,7 +347,7 @@ namespace ForeverNote.MVC.Controllers
             });
         }
 
-        private async Task<IActionResult> Change(string id, Func<ProjectTask, Task> change, string? noteId = null)
+        private async Task<IActionResult> Change(string id, Func<ProjectTask, Task> change, string? noteId = null, bool isJustDone = false)
         {
             var task = await _projectService.GetTask(id);
             if (task == null)
@@ -356,7 +359,14 @@ namespace ForeverNote.MVC.Controllers
 
             var project = await _projectService.GetProject(task.ProjectId);
             var summary = project == null ? null : ProjectService.Summarize(project, await _projectService.GetTasks(project.Id), await _projectService.GetRepeatCounts());
-            return Json(new { taskCount = await _noteService.GetOpenTaskCountAsync(), progress = summary?.Progress, percent = summary?.Percent, noteVersion });
+            return Json(new
+            {
+                taskCount = await _noteService.GetOpenTaskCountAsync(),
+                progress = summary?.Progress,
+                percent = summary?.Percent,
+                noteVersion,
+                hasEarnedReward = isJustDone && await _rewardSetting.IsEarnedBy(task, project),
+            });
         }
     }
 }

@@ -21,13 +21,13 @@ public class TaskTimePageTests(OwnApp app, Infrastructure.Browser browser) : ICl
 
         // Another one every time
         var picked = page.Locate(".task-picked .task-text");
-        await page.Press(page.Locate("#time-pick"));
+        await page.Press(page.Locate("#task-pick"));
         await page.Page.EvaluateAsync("document.body.classList.add('dark-mode')");
         await Expect(page.Locate(".task-picked")).ToHaveCSSAsync("background-color", "rgba(40, 167, 69, 0.2)");
         for (var i = 0; i < 3; i++)
         {
             var last = await picked.InnerTextAsync();
-            await page.Press(page.Locate("#time-pick"));
+            await page.Press(page.Locate("#task-pick"));
             await Expect(picked).ToHaveTextAsync(last == first ? second : first);
         }
 
@@ -36,12 +36,12 @@ public class TaskTimePageTests(OwnApp app, Infrastructure.Browser browser) : ICl
         await WaitFor(() => app.Database.Get<bool>("select completed_on_utc is not null from project_tasks where id = $1", firstId));
         for (var i = 0; i < 3; i++)
         {
-            await page.Press(page.Locate("#time-pick"));
+            await page.Press(page.Locate("#task-pick"));
             await Expect(picked).ToHaveTextAsync(second);
         }
         _ = await page.Page.ReloadAsync();
         await Expect(page.Locate("#time-tasks .task-item")).ToHaveCountAsync(1);
-        await Expect(page.Locate("#time-pick")).ToHaveCountAsync(0);
+        await Expect(page.Locate("#task-pick")).ToHaveCountAsync(0);
         Assert.Empty(page.Dialogs);
     }
 }

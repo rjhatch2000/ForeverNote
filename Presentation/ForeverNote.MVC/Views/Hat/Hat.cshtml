@@ -39,7 +39,7 @@
                 @if (Model.Done != null)
                 {
                     <div id="hat-done" class="alert alert-success d-flex align-items-center" role="status">
-                        <span class="mr-auto text-break"><i class="fas fa-check mr-2"></i>Done: @Model.Done.Title</span>
+                        <span class="mr-auto text-break"><i class="fas fa-check mr-2"></i>Done: @Model.Done.Title@if (Model.HasEarnedReward) {<br /><i class="fas fa-gift mr-2"></i><text>You earned a reward! </text><a href="/tasks/rewards">Choose one</a>}</span>
                         <form method="post" asp-action="Undo" class="ml-2">
                             <input type="hidden" name="id" value="@hat.Id" />
                             <input type="hidden" name="taskId" value="@Model.Done.Id" />

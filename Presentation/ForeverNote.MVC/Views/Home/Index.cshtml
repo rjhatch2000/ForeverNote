@@ -55,6 +55,16 @@
             </div>
         }
 
+        @if (Model.RewardCount > 0)
+        {
+            <div id="reward-hint" class="card">
+                <div class="card-body py-2 d-flex align-items-center">
+                    <span class="mr-auto"><i class="fas fa-gift mr-2 text-success"></i>You earned @(Model.RewardCount == 1 ? "a reward" : $"{Model.RewardCount:N0} rewards").</span>
+                    <a href="/tasks/rewards" class="btn btn-success btn-sm text-nowrap ml-2">Choose</a>
+                </div>
+            </div>
+        }
+
         <div class="row">
             <div class="col-lg-7">
                 @if (Model.DueTasks.Notes.Count > 0 || Model.DueTasks.Tasks.Count > 0)

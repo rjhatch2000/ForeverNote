@@ -22,13 +22,15 @@ namespace ForeverNote.MVC.Controllers
         private readonly ProjectService _projectService;
         private readonly INoteService _noteService;
         private readonly LinkedTasks _linkedTasks;
+        private readonly RewardSetting _rewardSetting;
 
-        public HatController(HatService hatService, ProjectService projectService, INoteService noteService, LinkedTasks linkedTasks)
+        public HatController(HatService hatService, ProjectService projectService, INoteService noteService, LinkedTasks linkedTasks, RewardSetting rewardSetting)
         {
             _hatService = hatService;
             _projectService = projectService;
             _noteService = noteService;
             _linkedTasks = linkedTasks;
+            _rewardSetting = rewardSetting;
         }
 
         [HttpGet("")]
@@ -58,7 +60,8 @@ namespace ForeverNote.MVC.Controllers
                 task == null ? null : await _projectService.GetProject(task.ProjectId),
                 await _noteService.GetNotesByIds([.. task?.NoteIds ?? []]),
                 await _hatService.GetRestingTasks(hat),
-                doneTask?.CompletedOnUtc == null ? null : doneTask));
+                doneTask?.CompletedOnUtc == null ? null : doneTask,
+                doneTask != null && await _rewardSetting.IsEarnedBy(doneTask, await _projectService.GetProject(doneTask.ProjectId))));
         }
 
         [HttpGet("new")]

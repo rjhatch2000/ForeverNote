@@ -34,7 +34,7 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         foreach (var url in new[]
         {
             "/", "/notes", $"/notes/note/{noteId}", "/recent", "/search?q=xxx", "/notebooks", $"/notebooks/notebook/{notebookId}", $"/notebooks/notebook/{notebookId}/{noteId}",
-            "/pinned", "/tags", "/tasks", "/projects", "/projects/new", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/review/finished", "/hat", "/hat/new", $"/projects/{projectId}", $"/projects/{projectId}/edit", $"/projects/tasks/{taskId}", "/search?q=ppp", "/search?q=kkk", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
+            "/pinned", "/tags", "/tasks", "/projects", "/projects/new", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/review/finished", "/hat", "/hat/new", $"/projects/{projectId}", $"/projects/{projectId}/edit", $"/projects/tasks/{taskId}", "/search?q=ppp", "/search?q=kkk", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
         })
         {
             var response = await page.Page.GotoAsync(url);

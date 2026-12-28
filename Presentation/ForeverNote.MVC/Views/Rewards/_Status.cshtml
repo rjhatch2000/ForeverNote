@@ -1,0 +1,23 @@
+@using ForeverNote.Services.Projects
+@model RewardStatus
+
+@if (Model != null)
+{
+    <h4 class="mb-1">
+        <i class="fas fa-gift mr-1 @(Model.Available > 0 ? "text-success" : "text-muted")"></i>
+        @if (Model.Available > 0)
+        {
+            <text>You can take @(Model.Available == 1 ? "a reward" : $"{Model.Available:N0} rewards")</text>
+        }
+        else if (Model.Available == 0)
+        {
+            <text>No reward yet</text>
+        }
+        else
+        {
+            <text>You took @(Model.Available == -1 ? "a reward" : $"{-Model.Available:N0} rewards") too many</text>
+        }
+    </h4>
+    <div class="progress progress-sm my-2"><div class="progress-bar bg-success" style="width: @Model.Percent%"></div></div>
+    <small id="reward-progress" class="text-muted">@Model.Progress of @Model.Every @(Model.Every == 1 ? "task" : "tasks") done for the next one</small>
+}

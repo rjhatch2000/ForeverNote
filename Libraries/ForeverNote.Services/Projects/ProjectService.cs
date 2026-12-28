@@ -239,6 +239,7 @@ namespace ForeverNote.Services.Projects
                     Effort = example.Effort,
                     Priority = example.Priority,
                     IsToDo = example.IsToDo,
+                    IsReward = example.IsReward,
                     DueOn = dates?.ElementAtOrDefault(i).DueOn,
                     Repeat = dates == null ? example.Repeat : dates.ElementAtOrDefault(i).Repeat,
                     NoteIds = [.. example.NoteIds],

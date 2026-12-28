@@ -22,12 +22,12 @@
             @await Html.PartialAsync("_TimeChoices", Model.Minutes)
             @if (Model.Tasks.Count > 1)
             {
-                <button type="button" id="time-pick" class="btn btn-success btn-sm my-1"><i class="fas fa-random mr-1"></i>Pick One for Me</button>
+                <button type="button" id="task-pick" class="btn btn-success btn-sm my-1"><i class="fas fa-random mr-1"></i>Pick One for Me</button>
             }
         </div>
         @if (Model.Tasks.Count > 0)
         {
-            <div id="time-tasks" class="card">
+            <div id="time-tasks" class="card pick-tasks">
                 <div class="list-group list-group-flush">
                     @foreach (var row in Model.Tasks)
                     {

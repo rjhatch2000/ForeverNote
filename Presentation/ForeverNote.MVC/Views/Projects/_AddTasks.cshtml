@@ -7,7 +7,11 @@
         {
             <input type="hidden" name="isDaily" value="true" />
         }
-        <textarea name="titles" class="form-control mb-2" rows="2" placeholder="@(Model.IsDaily ? "New daily task" : "New task"), or several: one on each line" aria-label="New tasks" required></textarea>
+        @if (Model.IsReward)
+        {
+            <input type="hidden" name="isReward" value="true" />
+        }
+        <textarea name="titles" class="form-control mb-2" rows="2" placeholder="@(Model.IsDaily ? "New daily task" : Model.IsReward ? "New reward" : "New task"), or several: one on each line" aria-label="New tasks" required></textarea>
         <div class="d-flex flex-wrap align-items-center">
             @if (Model.ProjectId != null)
             {

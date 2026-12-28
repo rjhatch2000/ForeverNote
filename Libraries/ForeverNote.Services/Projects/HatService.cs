@@ -85,7 +85,7 @@ namespace ForeverNote.Services.Projects
         {
             var project = projects.GetValueOrDefault(task.ProjectId ?? "");
             var priority = ProjectService.GetPriority(task, project);
-            var isReward = task.IsReward || project?.IsReward == true;
+            var isReward = RewardService.IsReward(task, project);
             return (hat.ProjectIds.Count == 0 || hat.ProjectIds.Contains(project?.Id ?? "")) &&
                 (hat.Priorities.Count == 0 || hat.Priorities.Contains((int)priority)) &&
                 (hat.Efforts.Count == 0 || hat.Efforts.Contains((int)task.Effort)) &&

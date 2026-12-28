@@ -10,6 +10,8 @@ namespace ForeverNote.MVC.Models
         /// <summary>Tasks and unchecked items that are late or due today, wherever the browser is. Without the ones that wait.</summary>
         public TasksViewModel DueTasks { get; set; }
         public DailyTasksViewModel DailyTasks { get; set; }
+        /// <summary>That were earned and not taken</summary>
+        public int RewardCount { get; set; }
         /// <summary>It is time for the weekly review</summary>
         public bool IsReviewDue { get; set; }
         /// <summary>There are tasks that can be done now and have an effort, so they can be chosen by time</summary>

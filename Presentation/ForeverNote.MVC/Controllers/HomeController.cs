@@ -25,6 +25,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly ProjectService _projectService;
         private readonly HatService _hatService;
         private readonly ReviewSetting _reviewSetting;
+        private readonly RewardSetting _rewardSetting;
 
         public HomeController(
             INoteService noteService,
@@ -36,7 +37,8 @@ namespace ForeverNote.MVC.Controllers
             ITrashService trashService,
             ProjectService projectService,
             HatService hatService,
-            ReviewSetting reviewSetting
+            ReviewSetting reviewSetting,
+            RewardSetting rewardSetting
         )
         {
             _noteService = noteService;
@@ -49,6 +51,7 @@ namespace ForeverNote.MVC.Controllers
             _projectService = projectService;
             _hatService = hatService;
             _reviewSetting = reviewSetting;
+            _rewardSetting = rewardSetting;
         }
 
         public async Task<IActionResult> Index()
@@ -77,6 +80,7 @@ namespace ForeverNote.MVC.Controllers
                     []),
                 DailyTasks = new DailyTasksViewModel((await _projectService.GetDailyTasks()).Select(GetRow).ToList(), BrowserDay.GetToday(Request), []),
                 HasTasksForTime = tasksForNow.Any(x => x.Effort != TaskEffort.None),
+                RewardCount = Math.Max(0, (await _rewardSetting.GetStatus())?.Available ?? 0),
                 IsReviewDue = TaskReview.IsDue(await _reviewSetting.GetLast(), tasksForNow, BrowserDay.GetTimeZone(Request)),
                 WaitingTasks = (await _projectService.GetWaitingTasks()).Select(GetRow).ToList(),
                 PinnedNotes = shownPinnedNotes,
