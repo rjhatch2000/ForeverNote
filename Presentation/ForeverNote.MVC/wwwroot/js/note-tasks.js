@@ -57,7 +57,7 @@
         error.textContent = '';
         try {
             await make();
-            $(modal).modal('hide');
+            hideModal(modal);
         } catch (e) {
             error.textContent = e.message;
         }

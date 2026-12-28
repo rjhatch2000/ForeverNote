@@ -45,7 +45,7 @@ namespace ForeverNote.MVC.Controllers
             if (hat == null)
                 return RedirectToAction(nameof(Index));
 
-            var tasks = await _hatService.GetTasks(hat);
+            var tasks = await _hatService.GetTasks(hat, BrowserDay.GetToday(Request));
             // It can be done or changed on another page
             var task = tasks.FirstOrDefault(x => x.Id == hat.TaskId);
             var doneTask = await _projectService.GetTask(done ?? "");
@@ -113,7 +113,7 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Draw(string id, bool isSkip)
         {
             if (await _hatService.GetHat(id) is { } hat)
-                await _hatService.Draw(hat, isSkip);
+                await _hatService.Draw(hat, BrowserDay.GetToday(Request), isSkip);
 
             return Redirect($"/hat/{id}");
         }
@@ -130,7 +130,7 @@ namespace ForeverNote.MVC.Controllers
                 return Redirect($"/hat/{id}");
 
             await SetDone(task, true, timeZone);
-            await _hatService.Draw(hat);
+            await _hatService.Draw(hat, BrowserDay.GetToday(Request));
 
             return Redirect($"/hat/{id}?done={task.Id}");
         }

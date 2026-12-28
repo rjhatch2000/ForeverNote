@@ -1,3 +1,4 @@
+using ForeverNote.Core.Domain.Projects;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
@@ -57,13 +58,17 @@ namespace ForeverNote.MVC.Controllers
 
             var projects = (await _projectService.GetProjects()).ToDictionary(x => x.Id);
 
+            TaskRowViewModel GetRow(ProjectTask task) => new(task, projects.GetValueOrDefault(task.ProjectId ?? ""));
+
             return View(new HomeViewModel
             {
                 Scratchpad = scratchpad,
                 DueTasks = new TasksViewModel(
                     await _noteTaskList.Get(x => x.DueOn <= lastDay),
-                    (await _projectService.GetOpenTasks(lastDay)).Select(x => new TaskRowViewModel(x, projects.GetValueOrDefault(x.ProjectId ?? ""))).ToList(),
+                    (await _projectService.GetOpenTasks(lastDay)).Where(x => !x.IsWaitingOn).Select(GetRow).ToList(),
                     []),
+                DailyTasks = new DailyTasksViewModel((await _projectService.GetDailyTasks()).Select(GetRow).ToList(), BrowserDay.GetToday(Request), []),
+                WaitingTasks = (await _projectService.GetWaitingTasks()).Select(GetRow).ToList(),
                 PinnedNotes = shownPinnedNotes,
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,
                 RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),

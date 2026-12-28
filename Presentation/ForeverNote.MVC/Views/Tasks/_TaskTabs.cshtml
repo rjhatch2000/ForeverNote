@@ -1,0 +1,9 @@
+@* The lists of tasks. The model is the name of the one that is open. *@
+@model string
+
+<ul id="task-tabs" class="nav nav-pills mb-3">
+    @foreach (var (name, url) in new[] { ("Open", "/tasks"), ("Daily", "/tasks/daily"), ("Waiting On", "/tasks/waiting") })
+    {
+        <li class="nav-item"><a href="@url" class="nav-link @(name == Model ? "active" : "")">@name</a></li>
+    }
+</ul>

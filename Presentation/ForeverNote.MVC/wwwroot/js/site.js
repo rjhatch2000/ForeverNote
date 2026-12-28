@@ -253,7 +253,18 @@ function getTimeZone() {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+// For which day the daily tasks are, see BrowserDay.cs
+document.cookie = 'timeZone=' + encodeURIComponent(getTimeZone()) + '; path=/; max-age=31536000; samesite=lax';
+
 document.querySelectorAll('input[type=hidden][name=timeZone]').forEach(function (input) { input.value = getTimeZone(); });
+
+// Bootstrap ignores this while a pop-up is still opening, so then it closes right after that
+function hideModal(modal) {
+    var isHiding = false;
+    $(modal).one('hide.bs.modal', function () { isHiding = true; }).modal('hide');
+    if (!isHiding)
+        $(modal).one('shown.bs.modal', function () { $(modal).modal('hide'); });
+}
 
 function showTime(time) {
     time.textContent = new Date(time.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });

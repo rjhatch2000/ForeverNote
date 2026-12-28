@@ -72,7 +72,7 @@
         note.disabled = true;
         try {
             await change('linknote', note.dataset.noteId);
-            $(modal).modal('hide');
+            hideModal(modal);
         } catch (e) {
             note.disabled = false;
             error.textContent = e.message;

@@ -54,6 +54,11 @@ namespace ForeverNote.Core.Domain.Projects
         /// <summary>Someone or something else has to come first</summary>
         public bool IsWaitingOn { get; set; }
 
+        /// <summary>Who or what it waits on, or null when that isn't known</summary>
+        public string WaitingFor { get; set; }
+
+        public DateTime? WaitingSinceUtc { get; set; }
+
         /// <summary>A treat</summary>
         public bool IsReward { get; set; }
 
@@ -71,7 +76,7 @@ namespace ForeverNote.Core.Domain.Projects
         /// <summary>Null when it isn't done</summary>
         public DateTime? CompletedOnUtc { get; set; }
 
-        /// <summary>How long it rests after it was done, like 1w, before it has to be done again. See TaskRepeat. Null for once.</summary>
+        /// <summary>How long it rests after it was done, like 1w, before it has to be done again, or the days of a daily task. See TaskRepeat. Null for once.</summary>
         public string Repeat { get; set; }
 
         /// <summary>When a repeating task that is done has to be done again. It isn't done anymore from then on.</summary>

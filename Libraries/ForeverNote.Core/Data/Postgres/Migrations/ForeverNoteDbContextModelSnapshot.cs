@@ -1534,6 +1534,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("WaitingFor")
+                        .HasColumnType("text")
+                        .HasColumnName("waiting_for");
+
+                    b.Property<DateTime?>("WaitingSinceUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("waiting_since_utc");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");

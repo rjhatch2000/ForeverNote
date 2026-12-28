@@ -61,13 +61,23 @@
                                     <input type="number" id="task-repeat-count" name="repeatCount" class="form-control mr-2" style="width: 5rem" value="@TaskRepeat.GetCount(task.Repeat)" min="1" max="99" required aria-label="After how many" />
                                     <select id="task-repeat-unit" name="repeatUnit" class="custom-select">
                                         <option value="">Never</option>
+                                        <option value="@TaskRepeat.DAILY" selected="@TaskRepeat.IsDaily(task.Repeat)">Daily task, on these days:</option>
                                         @foreach (var (unit, name) in new[] { ("h", "hours"), ("d", "days"), ("w", "weeks"), ("m", "months"), ("y", "years") })
                                         {
                                             <option value="@unit" selected="@(unit == TaskRepeat.GetUnit(task.Repeat))">@name after it was done</option>
                                         }
                                     </select>
                                 </div>
-                                <small class="text-muted">With a due date, it comes back on its next date.</small>
+                                <div id="task-days" class="mt-2">
+                                    @foreach (var day in Enum.GetValues<DayOfWeek>())
+                                    {
+                                        <div class="custom-control custom-checkbox custom-control-inline">
+                                            <input type="checkbox" id="task-day-@day" name="days" value="@day" class="custom-control-input" checked="@(!TaskRepeat.IsDaily(task.Repeat) || TaskRepeat.IsOn(task.Repeat, day))" />
+                                            <label for="task-day-@day" class="custom-control-label font-weight-normal">@day.ToString()[..3]</label>
+                                        </div>
+                                    }
+                                </div>
+                                <small id="task-repeat-hint" class="text-muted">With a due date, it comes back on its next date.</small>
                             </div>
                         <div class="form-group col-sm-6">
                             <label for="task-priority">Priority</label>
@@ -95,6 +105,7 @@
                     <div class="custom-control custom-checkbox mb-2">
                         <input type="checkbox" id="task-waiting" name="isWaitingOn" value="true" class="custom-control-input" checked="@task.IsWaitingOn" />
                         <label for="task-waiting" class="custom-control-label font-weight-normal">Waiting on someone or something</label>
+                        <input type="text" id="task-waiting-for" name="waitingFor" class="form-control mt-1" value="@task.WaitingFor" placeholder="Who or what?" aria-label="Who or what it waits on" />
                     </div>
                     <div class="custom-control custom-checkbox mb-2">
                         <input type="checkbox" id="task-reward" name="isReward" value="true" class="custom-control-input" checked="@task.IsReward" />
@@ -159,9 +170,20 @@
     <script>
         (function () {
             var unit = document.getElementById('task-repeat-unit');
-            function showCount() { document.getElementById('task-repeat-count').hidden = !unit.value; }
-            unit.addEventListener('change', showCount);
-            showCount();
+            var due = document.getElementById('task-due');
+            var waiting = document.getElementById('task-waiting');
+            // Only the fields that go with the choices
+            function show() {
+                var isDaily = unit.value === 'on';
+                document.getElementById('task-repeat-count').hidden = !unit.value || isDaily;
+                document.getElementById('task-days').hidden = !isDaily;
+                document.getElementById('task-repeat-hint').hidden = isDaily;
+                due.disabled = isDaily; // It has days instead
+                document.getElementById('task-waiting-for').hidden = !waiting.checked;
+            }
+            unit.addEventListener('change', show);
+            waiting.addEventListener('change', show);
+            show();
         })();
     </script>
 }

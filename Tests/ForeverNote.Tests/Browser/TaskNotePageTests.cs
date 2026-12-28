@@ -183,6 +183,23 @@ public class TaskNotePageTests(App app, Infrastructure.Browser browser)
     }
 
     [Fact]
+    public async Task The_pop_up_closes_when_the_task_is_made_before_it_is_fully_open()
+    {
+        var id = await app.AddNote(NewName());
+        await using var page = await browser.Open(app, $"/notes/note/{id}");
+        // The answer of the server is there at once
+        _ = await page.Page.EvaluateAsync("""
+            const list = document.querySelector('.note-task-list').outerHTML;
+            window.postForm = async () => ({ ok: true, text: async () => list });
+            noteTasks.open('quick');
+            document.getElementById('note-task-form').requestSubmit();
+            """);
+        await Expect(page.Locate("#note-task-form [type=submit]")).ToBeEnabledAsync();
+        await page.Page.WaitForTimeoutAsync(1000);
+        await Expect(page.Locate("#note-task-modal")).ToBeHiddenAsync();
+    }
+
+    [Fact]
     public async Task A_repeating_item_becomes_a_repeating_task()
     {
         var id = await app.AddHtmlNote(NewName(), "<ul class=\"checklist\"><li data-due=\"2031-02-03\" data-repeat=\"1w\">water</li></ul>");

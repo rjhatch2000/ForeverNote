@@ -197,18 +197,23 @@ namespace ForeverNote.MVC.Controllers
 
         /// <param name="titles">One for each line</param>
         /// <param name="isInProject">Whether to go back to the page of the project</param>
+        /// <param name="isDaily">For every day</param>
         [HttpPost("tasks/add")]
-        public async Task<IActionResult> AddTasks(string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, bool isInProject)
+        public async Task<IActionResult> AddTasks(string? titles, string? projectId, TaskEffort effort, TaskPriority priority, bool isToDo, bool isInProject, bool isDaily)
         {
             var project = await _projectService.GetProject(projectId ?? "");
-            _ = await _projectService.AddTasks(titles, new ProjectTask { ProjectId = project?.Id ?? "", Effort = effort, Priority = priority, IsToDo = isToDo });
+            _ = await _projectService.AddTasks(titles, new ProjectTask
+            {
+                ProjectId = project?.Id ?? "", Effort = effort, Priority = priority, IsToDo = isToDo, Repeat = isDaily ? TaskRepeat.EVERY_DAY : null
+            });
 
-            return Redirect((isInProject && project != null ? $"/projects/{project.Id}" : "/tasks") + "#add-tasks");
+            return Redirect((isInProject && project != null ? $"/projects/{project.Id}" : isDaily ? "/tasks/daily" : "/tasks") + "#add-tasks");
         }
 
         [HttpPost("tasks/save")]
         public async Task<IActionResult> SaveTask(string id, string? title, string? description, string? projectId, TaskEffort effort, TaskPriority priority,
-            bool isToDo, bool isWaitingOn, bool isReward, string? dueOn, int repeatCount, string? repeatUnit, bool isDone, string? timeZone)
+            bool isToDo, bool isWaitingOn, bool isReward, string? dueOn, int repeatCount, string? repeatUnit, DayOfWeek[]? days, string? waitingFor,
+            bool isDone, string? timeZone)
         {
             var task = await _projectService.GetTask(id);
             if (task == null)
@@ -223,10 +228,12 @@ namespace ForeverNote.MVC.Controllers
             task.Effort = effort;
             task.Priority = priority;
             task.IsToDo = isToDo;
-            task.IsWaitingOn = isWaitingOn;
+            ProjectService.SetWaiting(task, isWaitingOn, Clean(waitingFor).ReplaceLineEndings(" "));
             task.IsReward = isReward;
             var date = NoteBody.ParseDueOn(dueOn);
             var repeat = TaskRepeat.Create(repeatCount, repeatUnit ?? "");
+            if (repeatUnit == TaskRepeat.DAILY)
+                (date, repeat) = (null, TaskRepeat.CreateDaily(days ?? []));
             // It can also have the day of the month that it is meant for
             if (date == task.DueOn && repeat != null && task.Repeat?.Split('-')[0] == repeat)
                 repeat = task.Repeat;
@@ -254,7 +261,7 @@ namespace ForeverNote.MVC.Controllers
             return Redirect(GetListPath(task));
         }
 
-        private static string GetListPath(ProjectTask task) => string.IsNullOrEmpty(task.ProjectId) ? "/tasks" : $"/projects/{task.ProjectId}";
+        private static string GetListPath(ProjectTask task) => string.IsNullOrEmpty(task.ProjectId) ? TaskRepeat.IsDaily(task.Repeat) ? "/tasks/daily" : "/tasks" : $"/projects/{task.ProjectId}";
 
         /// <param name="noteId">The note that is open in the browser, if any</param>
         [HttpPost("tasks/setdone")]
@@ -273,9 +280,26 @@ namespace ForeverNote.MVC.Controllers
 
             return await Change(id, task =>
             {
+                // It has days instead
+                if (TaskRepeat.IsDaily(task.Repeat))
+                    return System.Threading.Tasks.Task.CompletedTask;
+
                 // Another date is also another day of the month
                 (task.DueOn, task.Repeat) = (date, task.Repeat?.Split('-')[0]);
                 ProjectService.SetReady(task, TaskRepeat.FindTimeZone(timeZone));
+                return System.Threading.Tasks.Task.CompletedTask;
+            });
+        }
+
+        /// <summary>
+        /// What it waited on is there, so it can be done
+        /// </summary>
+        [HttpPost("tasks/stopwaiting")]
+        public Task<IActionResult> StopWaiting(string id)
+        {
+            return Change(id, task =>
+            {
+                ProjectService.SetWaiting(task, false);
                 return System.Threading.Tasks.Task.CompletedTask;
             });
         }

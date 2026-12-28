@@ -24,6 +24,7 @@
 
 <section class="content">
     <div class="container-fluid">
+        @await Html.PartialAsync("_TaskTabs", "Open")
         @await Html.PartialAsync("~/Views/Projects/_AddTasks.cshtml", new AddTasksViewModel(null, Model.Projects))
         @if (Model.Notes.Count == 0 && Model.Tasks.Count == 0)
         {

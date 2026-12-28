@@ -1,0 +1,14 @@
+@model IList<TaskRowViewModel>
+
+<div id="waiting-tasks" class="card">
+    @if (ViewData["IsHome"] is true)
+    {
+        <div class="card-header"><strong>Waiting on</strong></div>
+    }
+    <div class="list-group list-group-flush">
+        @foreach (var row in Model)
+        {
+            @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, new ViewDataDictionary(ViewData) { ["IsWaitingList"] = true })
+        }
+    </div>
+</div>

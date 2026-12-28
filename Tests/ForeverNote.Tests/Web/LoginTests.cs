@@ -15,7 +15,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Pages_need_a_login()
     {
         using var visitor = app.CreateClient();
-        foreach (var url in new[] { "/", "/notes", "/notebooks", "/pinned", "/recent", "/search?q=a", "/tags", "/tasks", "/projects", "/projects/new", "/projects/tasks/x", "/hat", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Export", "/Account/ChangePassword" })
+        foreach (var url in new[] { "/", "/notes", "/notebooks", "/pinned", "/recent", "/search?q=a", "/tags", "/tasks", "/projects", "/projects/new", "/projects/tasks/x", "/tasks/daily", "/tasks/waiting", "/hat", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Export", "/Account/ChangePassword" })
         {
             using var response = await visitor.Get(url);
             Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{url} gave {response.StatusCode}");
@@ -28,7 +28,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Changes_need_the_token_of_a_form()
     {
         using var client = await app.SignIn();
-        foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/hat/done", "/hat/draw", "/settings", "/settings/api-keys" })
+        foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/projects/tasks/stopwaiting", "/hat/done", "/hat/draw", "/settings", "/settings/api-keys" })
         {
             using var response = await client.Http.PostAsync(url, new FormUrlEncodedContent([]));
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{url} gave {response.StatusCode}");

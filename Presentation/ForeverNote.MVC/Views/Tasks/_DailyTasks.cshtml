@@ -1,0 +1,23 @@
+@* The daily tasks for today, also the ones that are done. tasks.js counts them again after a change. *@
+@model DailyTasksViewModel
+
+@{
+    var tasks = Model.TasksOfToday;
+}
+
+<div id="daily-tasks" class="card" data-day="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+    <div class="card-header d-flex">
+        <strong class="mr-auto">Daily tasks</strong>
+        <span class="text-muted"><span class="daily-done">@tasks.Count(x => x.Task.CompletedOnUtc != null)</span> of @tasks.Count done</span>
+    </div>
+    <div class="list-group list-group-flush">
+        @foreach (var row in tasks)
+        {
+            @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row, new ViewDataDictionary(ViewData) { ["IsDailyList"] = true })
+        }
+    </div>
+    @if (ViewData["IsHome"] is true)
+    {
+        <div class="card-footer py-2"><a href="/tasks/daily">All daily tasks</a></div>
+    }
+</div>

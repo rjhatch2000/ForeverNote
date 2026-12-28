@@ -1,0 +1,48 @@
+@model DailyTasksViewModel
+
+@{
+    ViewData["Title"] = "Daily Tasks";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
+}
+
+<link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Daily Tasks</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        @await Html.PartialAsync("_TaskTabs", "Daily")
+        @await Html.PartialAsync("~/Views/Projects/_AddTasks.cshtml", new AddTasksViewModel(null, Model.Projects, IsDaily: true))
+        @if (Model.TasksOfToday.Count > 0)
+        {
+            @await Html.PartialAsync("_DailyTasks", Model)
+        }
+        else
+        {
+            <p id="no-daily-tasks" class="text-muted">No daily tasks for today. What you do every day, or on some days of the week, is shown here and on the Home page. Every day it starts unchecked again.</p>
+        }
+        @if (Model.OtherTasks.Count > 0)
+        {
+            <div id="other-daily-tasks" class="card">
+                <div class="card-header"><strong>Not for today</strong></div>
+                <div class="list-group list-group-flush">
+                    @foreach (var row in Model.OtherTasks)
+                    {
+                        @await Html.PartialAsync("~/Views/Projects/_TaskRow.cshtml", row)
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/projects.js" asp-append-version="true"></script>
+    <script src="~/js/due-dates.js" asp-append-version="true"></script>
+    <script src="~/js/tasks.js" asp-append-version="true"></script>
+}

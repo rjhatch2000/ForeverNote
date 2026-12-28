@@ -84,7 +84,7 @@ namespace ForeverNote.Services.Projects
                 list.Count(x => x.CompletedOnUtc == null),
                 list.Count(x => x.CompletedOnUtc != null),
                 list.Sum(x => repeatCounts.TryGetValue(x.Id, out var count) ? count : x.CompletedOnUtc > lately ? 1 : 0),
-                Sort(list.Where(x => x.CompletedOnUtc == null && !x.IsWaitingOn)).FirstOrDefault());
+                Sort(list.Where(x => x.CompletedOnUtc == null && !x.IsWaitingOn && !TaskRepeat.IsDaily(x.Repeat))).FirstOrDefault());
         }
 
         public async Task SaveProject(Project project)
@@ -115,10 +115,16 @@ namespace ForeverNote.Services.Projects
             .Where(x => !x.IsDeleted && !_projectRepository.Table.Any(p => p.Id == x.ProjectId && p.IsDeleted));
 
         /// <summary>
-        /// The ones to do now: not those of projects that are on hold or finished
+        /// Not those of projects that are on hold or finished
         /// </summary>
-        private IQueryable<ProjectTask> OpenTasks => Tasks
-            .Where(x => x.CompletedOnUtc == null && !_projectRepository.Table.Any(p => p.Id == x.ProjectId && p.Status != ProjectStatus.Active));
+        private IQueryable<ProjectTask> ActiveTasks => Tasks
+            .Where(x => !_projectRepository.Table.Any(p => p.Id == x.ProjectId && p.Status != ProjectStatus.Active));
+
+        /// <summary>
+        /// The ones to do now. The daily ones have their own list.
+        /// </summary>
+        private IQueryable<ProjectTask> OpenTasks => ActiveTasks
+            .Where(x => x.CompletedOnUtc == null && (x.Repeat == null || !x.Repeat.StartsWith(TaskRepeat.DAILY)));
 
         /// <summary>
         /// All tasks, also the ones that are done
@@ -133,6 +139,37 @@ namespace ForeverNote.Services.Projects
         public async Task<IList<ProjectTask>> GetOpenTasks(DateOnly? lastDueOn = null)
         {
             return Sort(await OpenTasks.Where(x => lastDueOn == null || x.DueOn <= lastDueOn).ToListAsync()).ToList();
+        }
+
+        /// <summary>
+        /// The daily tasks for all days of the week, also the ones that are done
+        /// </summary>
+        public async Task<IList<ProjectTask>> GetDailyTasks()
+        {
+            return Sort(await ActiveTasks.Where(x => x.Repeat.StartsWith(TaskRepeat.DAILY)).ToListAsync()).ToList();
+        }
+
+        /// <summary>
+        /// The ones that wait on someone or something: first the ones with a due date, then the ones that wait the longest
+        /// </summary>
+        public async Task<IList<ProjectTask>> GetWaitingTasks()
+        {
+            return await ActiveTasks
+                .Where(x => x.IsWaitingOn && x.CompletedOnUtc == null)
+                .OrderBy(x => x.DueOn ?? DateOnly.MaxValue)
+                .ThenBy(x => x.WaitingSinceUtc)
+                .ThenBy(x => x.CreatedOnUtc)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Changes the task without saving it
+        /// </summary>
+        public static void SetWaiting(ProjectTask task, bool isWaitingOn, string waitingFor = null)
+        {
+            task.WaitingSinceUtc = !isWaitingOn ? null : task.IsWaitingOn ? task.WaitingSinceUtc : DateTime.UtcNow;
+            task.WaitingFor = isWaitingOn && !string.IsNullOrEmpty(waitingFor) ? waitingFor : null;
+            task.IsWaitingOn = isWaitingOn;
         }
 
         public async Task<int> GetOpenTaskCount()
@@ -165,7 +202,7 @@ namespace ForeverNote.Services.Projects
                     Priority = example.Priority,
                     IsToDo = example.IsToDo,
                     DueOn = dates?.ElementAtOrDefault(i).DueOn,
-                    Repeat = dates?.ElementAtOrDefault(i).Repeat,
+                    Repeat = dates == null ? example.Repeat : dates.ElementAtOrDefault(i).Repeat,
                     NoteIds = [.. example.NoteIds],
                     // They stay in this order
                     CreatedOnUtc = now.AddMilliseconds(i),
@@ -228,8 +265,13 @@ namespace ForeverNote.Services.Projects
                 var completion = await _completionRepository.Table.FirstOrDefaultAsync(x => x.TaskId == task.Id && x.DoneOnUtc == task.CompletedOnUtc);
                 if (completion != null)
                 {
-                    task.DueOn = completion.DueOn;
-                    task.Repeat = completion.Repeat;
+                    // Unless another date or repeat was chosen in the meantime
+                    if (completion.DueOn != null &&
+                        (task.DueOn, task.Repeat) == TaskRepeat.GetNext(completion.DueOn.Value, completion.Repeat, TaskRepeat.GetDay(completion.DoneOnUtc, timeZone)))
+                    {
+                        task.DueOn = completion.DueOn;
+                        task.Repeat = completion.Repeat;
+                    }
                     _ = await _completionRepository.DeleteAsync(completion);
                 }
                 task.CompletedOnUtc = null;

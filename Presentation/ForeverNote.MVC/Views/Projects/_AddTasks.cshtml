@@ -3,7 +3,11 @@
 
 <form id="add-tasks" class="card" action="/projects/tasks/add" method="post" asp-antiforgery="true" autocomplete="off">
     <div class="card-body pb-2">
-        <textarea name="titles" class="form-control mb-2" rows="2" placeholder="New task, or several: one on each line" aria-label="New tasks" required></textarea>
+        @if (Model.IsDaily)
+        {
+            <input type="hidden" name="isDaily" value="true" />
+        }
+        <textarea name="titles" class="form-control mb-2" rows="2" placeholder="@(Model.IsDaily ? "New daily task" : "New task"), or several: one on each line" aria-label="New tasks" required></textarea>
         <div class="d-flex flex-wrap align-items-center">
             @if (Model.ProjectId != null)
             {

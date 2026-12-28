@@ -51,10 +51,13 @@ namespace ForeverNote.Services.Projects
         /// <summary>
         /// The tasks in a hat: what can be done now
         /// </summary>
-        public async Task<IList<ProjectTask>> GetTasks(Hat hat)
+        /// <param name="today">Where the browser is, for the daily tasks</param>
+        public async Task<IList<ProjectTask>> GetTasks(Hat hat, DateOnly today)
         {
             var projects = await GetProjects();
-            return (await _projectService.GetOpenTasks()).Where(x => !x.IsWaitingOn && IsIn(hat, x, projects)).ToList();
+            return (await _projectService.GetOpenTasks())
+                .Concat((await _projectService.GetDailyTasks()).Where(x => x.CompletedOnUtc == null && TaskRepeat.IsOn(x.Repeat, today.DayOfWeek)))
+                .Where(x => !x.IsWaitingOn && IsIn(hat, x, projects)).ToList();
         }
 
         /// <summary>
@@ -89,10 +92,11 @@ namespace ForeverNote.Services.Projects
         /// <summary>
         /// Draws a task, or none when the hat is empty
         /// </summary>
+        /// <param name="today">Where the browser is, for the daily tasks</param>
         /// <param name="isSkip">Not the one that was drawn before, if there is another one</param>
-        public async Task Draw(Hat hat, bool isSkip = false)
+        public async Task Draw(Hat hat, DateOnly today, bool isSkip = false)
         {
-            var ids = (await GetTasks(hat)).Select(x => x.Id).ToList();
+            var ids = (await GetTasks(hat, today)).Select(x => x.Id).ToList();
             var skipped = hat.SkippedTaskIds.Where(ids.Contains).ToHashSet();
             if (isSkip && hat.TaskId != null && ids.Contains(hat.TaskId))
                 _ = skipped.Add(hat.TaskId);

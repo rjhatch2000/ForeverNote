@@ -36,7 +36,18 @@ namespace ForeverNote.MVC.Models
     public record TaskRowViewModel(ProjectTask Task, Project? Project = null);
 
     /// <param name="ProjectId">The project that the tasks go to, or null to choose one</param>
-    public record AddTasksViewModel(string? ProjectId, IList<Project>? Projects = null);
+    /// <param name="IsDaily">For every day</param>
+    public record AddTasksViewModel(string? ProjectId, IList<Project>? Projects = null, bool IsDaily = false);
+
+    /// <param name="Tasks">Those for all days of the week</param>
+    /// <param name="Today">Where the browser is</param>
+    /// <param name="Projects">To choose from, for new tasks</param>
+    public record DailyTasksViewModel(IList<TaskRowViewModel> Tasks, DateOnly Today, IList<Project> Projects)
+    {
+        public IList<TaskRowViewModel> TasksOfToday => Tasks.Where(x => TaskRepeat.IsOn(x.Task.Repeat, Today.DayOfWeek)).ToList();
+
+        public IList<TaskRowViewModel> OtherTasks => Tasks.Except(TasksOfToday).ToList();
+    }
 
     /// <param name="Projects">To choose from, for new tasks</param>
     public record TasksViewModel(IList<NoteTasksViewModel> Notes, IList<TaskRowViewModel> Tasks, IList<Project> Projects);

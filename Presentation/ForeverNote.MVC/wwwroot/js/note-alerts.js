@@ -73,7 +73,7 @@
             var values = Object.fromEntries(new FormData(form));
             values.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             var html = await post('/alerts/save', values);
-            $(modal).modal('hide');
+            hideModal(modal);
             if (section) {
                 var list = section.querySelector('.alert-list');
                 list.innerHTML = html;

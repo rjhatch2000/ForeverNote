@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Projects;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
@@ -37,11 +38,29 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Index()
         {
             var projects = await _projectService.GetProjects();
-            var projectsById = projects.ToDictionary(x => x.Id);
             return View(new TasksViewModel(
                 await _noteTaskList.Get(),
-                (await _projectService.GetOpenTasks()).Select(x => new TaskRowViewModel(x, projectsById.GetValueOrDefault(x.ProjectId ?? ""))).ToList(),
+                GetRows(await _projectService.GetOpenTasks(), projects),
                 projects));
+        }
+
+        [HttpGet("daily")]
+        public async Task<IActionResult> Daily()
+        {
+            var projects = await _projectService.GetProjects();
+            return View(new DailyTasksViewModel(GetRows(await _projectService.GetDailyTasks(), projects), BrowserDay.GetToday(Request), projects));
+        }
+
+        [HttpGet("waiting")]
+        public async Task<IActionResult> Waiting()
+        {
+            return View(GetRows(await _projectService.GetWaitingTasks(), await _projectService.GetProjects()));
+        }
+
+        private static IList<TaskRowViewModel> GetRows(IList<ProjectTask> tasks, IList<Project> projects)
+        {
+            var projectsById = projects.ToDictionary(x => x.Id);
+            return tasks.Select(x => new TaskRowViewModel(x, projectsById.GetValueOrDefault(x.ProjectId ?? ""))).ToList();
         }
 
         [HttpPost("SetDone")]

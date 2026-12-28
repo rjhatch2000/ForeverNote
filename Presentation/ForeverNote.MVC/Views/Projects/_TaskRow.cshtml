@@ -1,3 +1,4 @@
+@using ForeverNote.Services.Projects
 @model TaskRowViewModel
 
 @{
@@ -11,14 +12,26 @@
     <div class="mr-auto">
         <a href="/projects/tasks/@task.Id" class="task-text text-break">@task.Title</a>
         @await Html.PartialAsync("~/Views/Projects/_TaskBadges.cshtml", task)
-        @if (task.ReadyOnUtc != null)
+        @if (task.ReadyOnUtc != null && ViewData["IsDailyList"] is not true)
         {
             <small class="text-muted text-nowrap task-back">Back @await Html.PartialAsync("_Time", task.ReadyOnUtc.Value)</small>
+        }
+        @if (task.IsWaitingOn && (task.WaitingFor != null || task.WaitingSinceUtc != null))
+        {
+            <small class="d-block text-muted text-break task-waiting">Waiting @(task.WaitingFor == null ? "" : $"on {task.WaitingFor}") @if (task.WaitingSinceUtc != null) {<text>since @await Html.PartialAsync("_Time", task.WaitingSinceUtc.Value)</text>}</small>
         }
         @if (Model.Project != null)
         {
             <small class="d-block text-break"><a href="/projects/@Model.Project.Id">@Model.Project.Name</a></small>
         }
     </div>
+    @if (task.IsWaitingOn && ViewData["IsWaitingList"] is true)
+    {
+        <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-stop-waiting" title="It can be done now">Stop Waiting</button>
+    }
+    @* A daily task has days instead *@
+    @if (!TaskRepeat.IsDaily(task.Repeat))
+    {
     <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span></button>
+    }
 </div>

@@ -37,6 +37,9 @@
 
     function showDone(taskId, isDone, noteVersion) {
         document.querySelectorAll('.task-item[data-task-id="' + taskId + '"] input[type=checkbox]').forEach(function (box) { box.checked = isDone; });
+        var daily = document.getElementById('daily-tasks');
+        if (daily)
+            daily.querySelector('.daily-done').textContent = daily.querySelectorAll('.task-item input:checked').length;
         if (noteVersion)
             noteEditor.setTaskDone(taskId, isDone, noteVersion);
     }
@@ -156,6 +159,35 @@
             location.reload();
         }
         button.disabled = false;
+    });
+
+    async function reload() {
+        if (!window.noteEditor || await noteEditor.save())
+            location.reload();
+    }
+
+    document.addEventListener('click', async function (event) {
+        var button = event.target.closest('.task-stop-waiting');
+        if (!button)
+            return;
+        button.disabled = true;
+        // It can move to another place on the page
+        if (await change(button.closest('.task-item'), 'stopwaiting', {}))
+            await reload();
+        button.disabled = false;
+    });
+
+    // A page that is still open the next morning has the daily tasks of yesterday
+    var openedOn = new Date().toDateString();
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden || !document.querySelector('.task-item') || new Date().toDateString() === openedOn)
+            return;
+        // Not while something is typed that isn't saved. The editor saves its own text.
+        var isTyped = Array.from(document.querySelectorAll('.content input[type=text], .content textarea')).some(function (field) {
+            return !field.closest('.note-editor, #scratchpad') && field.value !== field.defaultValue;
+        });
+        if (!isTyped)
+            reload();
     });
 
     // The browser kept the page as it was when it was left, but the notes may have changed since

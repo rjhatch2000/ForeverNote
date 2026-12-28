@@ -14,7 +14,7 @@
 {
     <span class="badge badge-info">To do</span>
 }
-@if (Model.IsWaitingOn)
+@if (Model.IsWaitingOn && ViewData["IsWaitingList"] is not true)
 {
     <span class="badge badge-dark">Waiting</span>
 }
@@ -24,5 +24,5 @@
 }
 @if (Model.Repeat != null)
 {
-    <span class="badge badge-light border" title="Comes back after @TaskRepeat.Describe(Model.Repeat)"><i class="fas fa-redo-alt mr-1"></i>@TaskRepeat.Describe(Model.Repeat)</span>
+    <span class="badge badge-light border" title="@(TaskRepeat.IsDaily(Model.Repeat) ? "Daily task" : $"Comes back after {TaskRepeat.Describe(Model.Repeat)}")"><i class="fas fa-redo-alt mr-1"></i>@TaskRepeat.Describe(Model.Repeat)</span>
 }

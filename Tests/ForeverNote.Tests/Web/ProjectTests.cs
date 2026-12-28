@@ -163,7 +163,7 @@ public class ProjectTests(OwnApp app) : IClassFixture<OwnApp>
             "concat_ws('|', title, description, project_id, effort, priority, is_to_do::text, is_waiting_on::text, is_reward::text, due_on, (completed_on_utc is not null)::text)"));
         var form = await GetContent($"/projects/tasks/{id}");
         Assert.Contains("value=\"2031-02-03\"", form);
-        Assert.Equal(4, Regex.Count(form, "checked=\"checked\""));
+        Assert.Equal(4, Regex.Count(form, "(?<!task-day-[^>]*)checked=\"checked\""));
 
         await Save(id, new() { ["title"] = "", ["projectId"] = "nope" });
         Assert.Equal($"{title}!||0|0|false|false", await GetTask<string>(id, "concat_ws('|', title, project_id, effort, priority, is_to_do::text, (completed_on_utc is not null)::text)"));

@@ -58,6 +58,10 @@
                     </div>
                 }
 
+                @if (Model.DailyTasks.TasksOfToday.Count > 0)
+                {
+                    @await Html.PartialAsync("~/Views/Tasks/_DailyTasks.cshtml", Model.DailyTasks, new ViewDataDictionary(ViewData) { ["IsHome"] = true })
+                }
                 <form id="quick-note" class="card" asp-controller="Notes" asp-action="CreateNoteFromModal" method="post">
                     <div class="card-body">
                         <input type="text" name="Title" class="form-control mb-2" placeholder="Title of a new note" aria-label="Title" autocomplete="off" required />
@@ -73,6 +77,10 @@
             </div>
             <div class="col-lg-5">
                 @await Html.PartialAsync("_Scratchpad", Model.Scratchpad)
+                @if (Model.WaitingTasks.Count > 0)
+                {
+                    @await Html.PartialAsync("~/Views/Tasks/_WaitingTasks.cshtml", Model.WaitingTasks, new ViewDataDictionary(ViewData) { ["IsHome"] = true })
+                }
             </div>
         </div>
 
