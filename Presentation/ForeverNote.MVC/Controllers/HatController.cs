@@ -39,6 +39,12 @@ namespace ForeverNote.MVC.Controllers
             return Redirect($"/hat/{(await _hatService.GetLastHat()).Id}");
         }
 
+        /// <summary>
+        /// A coin to flip and dice to roll. The browser does all of it.
+        /// </summary>
+        [HttpGet("coin")]
+        public IActionResult Coin() => View();
+
         /// <param name="done">The task that was just done</param>
         [HttpGet("{id}")]
         public async Task<IActionResult> Hat(string id, string? done)

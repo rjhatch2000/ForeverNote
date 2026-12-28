@@ -1,0 +1,14 @@
+/* The coin and the dice */
+#coin, #dice { min-height: 7rem; }
+#coin { display: flex; align-items: center; justify-content: center; width: 7rem; margin: 0 auto; border: .4rem double #a97c12; border-radius: 50%; background: #f0c24b; color: #4d3800; font-size: 1.25rem; font-weight: 700; }
+#coin.is-tails { border-color: #7d858c; background: #cfd5da; color: #343a40; }
+#dice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+.die { display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; margin: .25rem; border: 2px solid currentColor; border-radius: .5rem; font-size: 1.4rem; font-weight: 700; }
+
+@media (prefers-reduced-motion: no-preference) {
+    #coin.is-moving { animation: coin-flip .25s linear infinite; }
+    #dice.is-moving .die { animation: die-roll .25s linear infinite; }
+}
+
+@keyframes coin-flip { to { transform: rotateY(360deg); } }
+@keyframes die-roll { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
