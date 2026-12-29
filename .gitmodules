@@ -1,6 +1,3 @@
 [submodule "submodules/AdminLTE"]
 	path = submodules/AdminLTE
 	url = https://github.com/ColorlibHQ/AdminLTE.git
-[submodule "submodules/BlazorContextMenu"]
-	path = submodules/BlazorContextMenu
-	url = https://github.com/stavroskasidis/BlazorContextMenu.git
