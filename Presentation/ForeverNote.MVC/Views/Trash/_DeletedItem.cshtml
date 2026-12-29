@@ -1,12 +1,12 @@
 @model (string Id, string Kind, string Name)
 
 <div class="list-group-item d-flex flex-wrap align-items-center py-2" data-deleted-id="@Model.Id">
-    <span class="mr-auto text-break"><small class="text-muted mr-1">@Model.Kind</small> @Model.Name</span>
+    <span class="mr-auto text-break">@Model.Name</span>
     <form method="post" action="/trash/Restore@(Model.Kind)" asp-antiforgery="true" class="ml-2">
         <input type="hidden" name="id" value="@Model.Id" />
         <button type="submit" class="btn btn-default btn-sm">Restore</button>
     </form>
-    <form method="post" action="/trash/Delete@(Model.Kind)Forever" asp-antiforgery="true" class="ml-2" onsubmit="return confirm('Permanently delete this @(Model.Kind == "Project" ? "project and its tasks" : "task")? This cannot be undone.')">
+    <form method="post" action="/trash/Delete@(Model.Kind)Forever" asp-antiforgery="true" class="ml-2" onsubmit="return confirm('Permanently delete this @(Model.Kind == "Project" ? "project with its tasks and the projects inside it" : "task")? This cannot be undone.')">
         <input type="hidden" name="id" value="@Model.Id" />
         <button type="submit" class="btn btn-danger btn-sm">Delete Forever</button>
     </form>

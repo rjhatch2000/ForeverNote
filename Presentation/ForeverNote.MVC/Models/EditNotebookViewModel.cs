@@ -19,6 +19,10 @@ namespace ForeverNote.MVC.Models
         [DisplayName("Parent Notebook")]
         public string ParentNotebookId { get; set; }
 
+        /// <summary>Null to keep the one it has</summary>
+        [DisplayName("Sort Order")]
+        public int? DisplayOrder { get; set; }
+
         /// <summary>A new picture, or null to keep the one it has</summary>
         public IFormFile Picture { get; set; }
 

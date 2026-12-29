@@ -94,6 +94,7 @@ namespace ForeverNote.MVC.Controllers
                 Name = model.Title,
                 Description = model.Description?.Trim(),
                 ParentNotebookId = model.SelectedParentNotebookId,
+                DisplayOrder = model.DisplayOrder ?? Core.Domain.Notebooks.Notebook.DEFAULT_DISPLAY_ORDER,
             };
             await _notebookService.InsertNotebook(notebook);
             await SetPicture(notebook, model.Picture);
@@ -112,6 +113,7 @@ namespace ForeverNote.MVC.Controllers
                 Name = notebook.Name,
                 Description = notebook.Description,
                 ParentNotebookId = notebook.ParentNotebookId,
+                DisplayOrder = notebook.DisplayOrder,
                 PictureUrl = notebook.GetPictureUrl(),
                 // A notebook can't be moved into itself, or into one of the notebooks below it
                 AvailableNotebooks = await _notebookWrapper.GetNotebookSelectList(ignoreNotebookId: notebook.Id),
@@ -202,6 +204,8 @@ namespace ForeverNote.MVC.Controllers
 
             if (model.Description != null)
                 notebook.Description = model.Description.Trim();
+
+            notebook.DisplayOrder = model.DisplayOrder ?? notebook.DisplayOrder;
 
             await _notebookService.UpdateNotebook(notebook);
             if (model.RemovePicture && model.Picture == null)

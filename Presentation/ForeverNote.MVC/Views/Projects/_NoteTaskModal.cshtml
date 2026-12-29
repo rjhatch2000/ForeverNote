@@ -5,7 +5,7 @@
 @model Note
 
 @{
-    var projects = (await ProjectService.GetProjects()).Where(x => x.Status == ProjectStatus.Active).ToList();
+    var projects = (await ProjectService.GetProjects()).Where(x => x.IsActive).ToList();
     // The note is background for that one
     var likely = string.IsNullOrEmpty(Model.NotebookId) ? null : projects.FirstOrDefault(x => x.NotebookId == Model.NotebookId);
 }
@@ -31,7 +31,7 @@
                         <option value="">No project</option>
                         @foreach (var project in projects)
                         {
-                            <option value="@project.Id" selected="@(project == likely)">@project.Name</option>
+                            <option value="@project.Id" selected="@(project == likely)">@project.PathName</option>
                         }
                     </select>
                 </div>

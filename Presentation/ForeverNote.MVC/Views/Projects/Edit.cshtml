@@ -4,7 +4,7 @@
 @{
     var project = Model.Project;
     ViewData["Title"] = Model.IsNew ? "New Project" : project.Name;
-    ForeverNoteHtml.SetActiveMenuItemSystemName("Projects");
+    ForeverNoteHtml.SetActiveMenuItemSystemName(!Model.IsNew && project.IsActive ? $"project-{project.Id}" : "Projects");
 }
 
 <section class="content-header">
@@ -28,6 +28,20 @@
                             <label for="project-description">Description</label>
                             <textarea id="project-description" name="description" class="form-control" rows="3">@project.Description</textarea>
                         </div>
+                        @if (Model.Parents.Count > 0)
+                        {
+                            <div class="form-group">
+                                <label for="project-parent">Part of</label>
+                                <select id="project-parent" name="parentId" class="custom-select">
+                                    <option value="">No other project</option>
+                                    @foreach (var parent in Model.Parents)
+                                    {
+                                        <option value="@parent.Id" selected="@(parent.Id == project.ParentId)">@parent.PathName</option>
+                                    }
+                                </select>
+                                <small class="text-muted">It has the tags of that project too, and its priority if it has none itself. When that project is on hold or finished, so is this one.</small>
+                            </div>
+                        }
                         <div class="form-row">
                         <div class="form-group col-sm-6">
                             <label for="project-status">Status</label>
@@ -55,7 +69,7 @@
                         <div class="form-group">
                             <label for="project-tags">Tags</label>
                             <input type="text" id="project-tags" name="tags" class="form-control" value="@string.Join(", ", project.Tags)" placeholder="Separate them with commas" />
-                            <small class="text-muted">Its tasks have them too. On the board, a tag shows related projects together.</small>
+                            <small class="text-muted">Its tasks and the projects inside it have them too. On the board, a tag shows related projects together.</small>
                         </div>
                     <div class="custom-control custom-checkbox mb-2">
                         <input type="checkbox" id="project-ongoing" name="isOngoing" value="true" class="custom-control-input" checked="@project.IsOngoing" />
@@ -68,7 +82,7 @@
                     </div>
                     <div class="card-footer">
                         <button type="submit" class="btn btn-success">Save</button>
-                        <a href="/projects/@(Model.IsNew ? "" : project.Id)" class="btn btn-default">Cancel</a>
+                        <a href="/projects/@(Model.IsNew ? project.ParentId : project.Id)" class="btn btn-default">Cancel</a>
                     </div>
                 </form>
             </div>

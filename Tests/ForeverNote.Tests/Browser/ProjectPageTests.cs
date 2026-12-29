@@ -43,6 +43,60 @@ public class ProjectPageTests(App app, Infrastructure.Browser browser)
     }
 
     [Fact]
+    public async Task Projects_in_the_menu()
+    {
+        var id = await app.AddProject(NewName("Outer (9)"));
+        var insideId = await app.AddProject(NewName("Inner"), new() { ["parentId"] = id });
+        var title = NewName();
+        _ = await app.AddTask(title, insideId);
+        await using var page = await browser.Open(app, $"/projects/{insideId}");
+        var item = page.Locate($"[data-menu-item='project-{id}']");
+        var inside = page.Locate($"[data-menu-item='project-{insideId}']");
+        await Expect(inside).ToBeVisibleAsync();
+
+        // The counts follow, and the arrow stays
+        await page.Press(page.Locate("#open-tasks .project-task", title).Locator("input"));
+        await Expect(inside.Locator("> .nav-link .menu-count")).ToHaveTextAsync("(0)");
+        await Expect(item.Locator("> .nav-link .menu-count")).ToHaveTextAsync("(0)");
+        await Expect(item.Locator("> .nav-link")).ToHaveAttributeAsync("title", new Regex(@"Outer \(9\).* \(0\)$"));
+        await Expect(item.Locator("> .nav-link .menu-toggle")).ToBeVisibleAsync();
+
+        await inside.Locator(".menu-actions > .btn").ClickAsync();
+        await inside.Locator(".menu-actions .dropdown-item", new() { HasText = "Add Subproject" }).ClickAsync();
+        await Expect(page.Locate("#project-parent")).ToHaveValueAsync(insideId);
+    }
+
+    [Fact]
+    public async Task A_long_project_in_the_menu_stays_on_one_line_with_its_count()
+    {
+        var name = NewName("Bulk Customer Deletion And Everything After It");
+        var id = await app.AddProject(name);
+        _ = await app.AddNotebook(NewName());
+        await using var page = await browser.Open(app, $"/projects/{id}");
+        var item = page.Locate($"[data-menu-item='project-{id}']");
+        var link = item.Locator("> .nav-link");
+
+        Assert.True(await link.Locator("p").EvaluateAsync<bool>("p => p.scrollWidth > p.clientWidth"), "the name is cut off");
+        Assert.InRange((await link.BoundingBoxAsync())!.Height, 1, 45);
+        await Expect(link).ToHaveAttributeAsync("title", $"{name} (0)");
+        var count = (await link.Locator(".menu-count").BoundingBoxAsync())!;
+        var actions = (await item.Locator(".menu-actions > .btn").BoundingBoxAsync())!;
+        Assert.True(count.X + count.Width <= actions.X, "the count is next to the button");
+
+        // "Find in menu" finds it by the part that is cut off
+        await page.Locate("[data-widget=sidebar-search] input").PressSequentiallyAsync("Everything After");
+        await Expect(page.Locate(".sidebar-search-results a").First).ToContainTextAsync("Everything After");
+
+        // The actions look like those of a notebook
+        const string color = "x => getComputedStyle(x).color";
+        foreach (var isDark in new[] { false, true })
+        {
+            _ = await page.Page.EvaluateAsync("isDark => document.body.classList.toggle('dark-mode', isDark)", isDark);
+            Assert.Equal(await page.Locate(".notebook-actions .dropdown-item").First.EvaluateAsync<string>(color), await item.Locator(".menu-actions .dropdown-item").First.EvaluateAsync<string>(color));
+        }
+    }
+
+    [Fact]
     public async Task Enter_starts_another_line_on_a_phone()
     {
         var id = await app.AddProject(NewName());

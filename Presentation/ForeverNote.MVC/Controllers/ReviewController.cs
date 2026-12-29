@@ -64,8 +64,8 @@ namespace ForeverNote.MVC.Controllers
                 Dated = new TasksViewModel(await _noteTaskList.Get(x => x.DueOn <= lastDay), openTasks.Where(x => x.DueOn <= lastDay).Select(GetRow).ToList(), []),
                 Waiting = (await _projectService.GetWaitingTasks()).Select(GetRow).ToList(),
                 StuckProjects = projects
-                    .Where(x => x.Status == ProjectStatus.Active)
-                    .Select(x => (Project: x, Reason: GetStuckReason(x, tasksByProject[x.Id].ToList())!))
+                    .Where(x => x.IsActive)
+                    .Select(x => (Project: x, Reason: GetStuckReason(x, tasksByProject[x.Id].ToList(), projects.Where(y => y != x && y.IsPartOf(x.Id)).ToList())!))
                     .Where(x => x.Reason != null)
                     .ToList(),
                 ProjectsOnHold = projects.Where(x => x.Status == ProjectStatus.OnHold).ToList(),
@@ -76,16 +76,20 @@ namespace ForeverNote.MVC.Controllers
             });
         }
 
+        /// <param name="inside">The projects inside it</param>
         /// <returns>Null when there is something to do, now or when a repeating task comes back</returns>
-        private static string? GetStuckReason(Project project, IList<ProjectTask> tasks)
+        private static string? GetStuckReason(Project project, IList<ProjectTask> tasks, IList<Project> inside)
         {
+            // Those need a next step themselves
+            if (inside.Any(x => x.IsActive))
+                return null;
             var open = tasks.Where(x => x.CompletedOnUtc == null).ToList();
             if (open.Any(x => !x.IsWaitingOn) || tasks.Any(x => x.ReadyOnUtc != null))
                 return null;
             if (open.Count > 0)
                 return "Everything is waiting";
             // Nothing to do is normal for one without an end
-            return project.IsOngoing ? null : tasks.Count == 0 ? "No tasks yet" : "Everything is done. Is it finished?";
+            return project.IsOngoing ? null : inside.Any(x => x.PathStatus == ProjectStatus.OnHold) ? "The rest is on hold" : tasks.Count + inside.Count == 0 ? "No tasks yet" : "Everything is done. Is it finished?";
         }
 
         [HttpPost("finish")]

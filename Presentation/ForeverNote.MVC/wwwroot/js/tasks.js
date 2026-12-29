@@ -113,11 +113,11 @@
                     showReward(result.hasEarnedReward);
                     document.dispatchEvent(new Event('task-done'));
                 }
-                // The page of a project shows how far it is
-                var progress = document.querySelector('.project-progress');
+                // The page of a project shows how far it is. The projects inside it have a progress too.
+                var progress = document.querySelector('#project-progress .project-progress');
                 if (progress && result.progress) {
                     progress.textContent = result.progress;
-                    var bar = document.querySelector('.progress-bar');
+                    var bar = document.querySelector('#project-progress .progress-bar');
                     if (bar)
                         bar.style.width = result.percent + '%';
                 }

@@ -1486,9 +1486,17 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<bool>("NavigationExpanded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("navigation_expanded");
+
                     b.Property<string>("NotebookId")
                         .HasColumnType("text")
                         .HasColumnName("notebook_id");
+
+                    b.Property<string>("ParentId")
+                        .HasColumnType("text")
+                        .HasColumnName("parent_id");
 
                     b.Property<int>("Priority")
                         .HasColumnType("integer")

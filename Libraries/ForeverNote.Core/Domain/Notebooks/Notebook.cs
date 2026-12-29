@@ -69,10 +69,16 @@ namespace ForeverNote.Core.Domain.Notebooks
         /////// </summary>
         ////public int SearchBoxDisplayOrder { get; set; }
 
+        /// <summary>The order of a notebook that didn't get another one</summary>
+        public const int DEFAULT_DISPLAY_ORDER = 999;
+
+        /// <summary>Puts the Inbox at the top</summary>
+        public const int INBOX_DISPLAY_ORDER = -999;
+
         /// <summary>
-        /// Gets or sets the display order
+        /// Gets or sets the display order, between the notebooks with the same parent. The lowest one comes first, and the same ones go by name.
         /// </summary>
-        public int DisplayOrder { get; set; }
+        public int DisplayOrder { get; set; } = DEFAULT_DISPLAY_ORDER;
 
         //////TODO: What is this Flag?
         /////// <summary>

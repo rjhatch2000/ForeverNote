@@ -1,0 +1,21 @@
+@model PrintProjectPart
+
+@if (!string.IsNullOrWhiteSpace(Model.Project.Description))
+{
+    <p class="print-description part-details">@Model.Project.Description</p>
+}
+@if (Model.Open.Count > 0)
+{
+    @await Html.PartialAsync("_Tasks", Model.Open)
+}
+else
+{
+    <p>Nothing to do here.</p>
+}
+@if (Model.Done.Count > 0)
+{
+    <section class="part-done">
+        <h2>Done</h2>
+        @await Html.PartialAsync("_Tasks", Model.Done)
+    </section>
+}

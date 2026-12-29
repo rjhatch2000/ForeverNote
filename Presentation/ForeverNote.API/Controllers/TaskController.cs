@@ -35,8 +35,8 @@ namespace ForeverNote.API.Controllers
             return Ok(new
             {
                 Projects = (await _projectService.GetProjects())
-                    .Where(x => x.Status != ProjectStatus.Finished)
-                    .Select(x => new { x.Id, x.Name, IsOnHold = x.Status == ProjectStatus.OnHold }),
+                    .Where(x => x.PathStatus != ProjectStatus.Finished)
+                    .Select(x => new { x.Id, Name = x.PathName, IsOnHold = x.PathStatus == ProjectStatus.OnHold }),
                 Priorities = Enum.GetValues<TaskPriority>().Where(x => x != 0).Select(x => x.ToString()),
                 Efforts = Enum.GetValues<TaskEffort>().Where(x => x != 0).Select(x => new { Name = x.ToString(), Minutes = TaskTime.GetMinutes(x) }),
             });

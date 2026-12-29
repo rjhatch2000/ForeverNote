@@ -37,9 +37,11 @@ namespace ForeverNote.MVC.Models
         public IList<ProjectTask> Apply(IEnumerable<ProjectTask> tasks, IList<Project> projects)
         {
             var words = (Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            // With the projects inside it
+            var projectIds = projects.Where(x => x.IsPartOf(Project ?? "")).Select(x => x.Id).ToHashSet();
             var found = ProjectService.Sort(tasks.Where(x =>
                 words.All(word => Contains(x.Title, word) || Contains(x.Description, word) || x.Tags.Any(tag => Contains(tag, word))) &&
-                (string.IsNullOrEmpty(Project) || (x.ProjectId ?? "") == (Project == NO_PROJECT ? "" : Project)) &&
+                (string.IsNullOrEmpty(Project) || (Project == NO_PROJECT ? string.IsNullOrEmpty(x.ProjectId) : projectIds.Contains(x.ProjectId ?? ""))) &&
                 (State == TaskGridState.All || (State == TaskGridState.Done) == (x.CompletedOnUtc != null)) &&
                 (Priority == null || x.Priority == Priority) &&
                 (Effort == null || x.Effort == Effort) &&

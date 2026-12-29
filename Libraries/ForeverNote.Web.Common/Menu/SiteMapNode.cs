@@ -29,6 +29,11 @@ namespace ForeverNote.Web.Common.Menu
         /// <summary>
         /// Gets or sets the name of the controller.
         /// </summary>
+        /// <summary>
+        /// Shown after the title, also when the title is too long for the menu
+        /// </summary>
+        public int? Count { get; set; }
+
         public string ControllerName { get; set; }
 
         /// <summary>

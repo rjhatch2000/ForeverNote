@@ -25,26 +25,41 @@
 </section>
 
 <section class="content">
-    @if (isEmpty)
-    {
-        <p class="text-muted ml-2">The trash is empty.</p>
-    }
-    @if (Model.Projects.Count + Model.Tasks.Count > 0)
-    {
-        <div id="deleted-tasks" class="card">
-            <div class="list-group list-group-flush">
-                @foreach (var project in Model.Projects)
-                {
-                    @await Html.PartialAsync("_DeletedItem", (project.Id, Kind: "Project", project.Name))
-                }
-                @foreach (var task in Model.Tasks)
-                {
-                    @await Html.PartialAsync("_DeletedItem", (task.Id, Kind: "Task", task.Title))
-                }
+    <div class="container-fluid">
+        @if (isEmpty)
+        {
+            <p class="text-muted">The trash is empty.</p>
+        }
+        @if (Model.Projects.Count > 0)
+        {
+            <h4 class="border-bottom pb-2 mb-3"><i class="fas fa-tasks mr-2 text-muted"></i>Projects <small class="text-muted">(@Model.Projects.Count)</small></h4>
+            <div id="deleted-projects" class="card mb-4">
+                <div class="list-group list-group-flush">
+                    @foreach (var project in Model.Projects)
+                    {
+                        @await Html.PartialAsync("_DeletedItem", (project.Id, Kind: "Project", project.Name))
+                    }
+                </div>
             </div>
+        }
+        @if (Model.Tasks.Count > 0)
+        {
+            <h4 class="border-bottom pb-2 mb-3"><i class="fas fa-check-square mr-2 text-muted"></i>Tasks <small class="text-muted">(@Model.Tasks.Count)</small></h4>
+            <div id="deleted-tasks" class="card mb-4">
+                <div class="list-group list-group-flush">
+                    @foreach (var task in Model.Tasks)
+                    {
+                        @await Html.PartialAsync("_DeletedItem", (task.Id, Kind: "Task", task.Title))
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.Cards.Total > 0)
+        {
+            <h4 class="border-bottom pb-2 mb-3"><i class="fas fa-file-alt mr-2 text-muted"></i>Notes <small class="text-muted">(@Model.Cards.Total)</small></h4>
+        }
+        <div id="deleted-notes" class="row">
+            @await Html.PartialAsync("_NoteCards", Model.Cards)
         </div>
-    }
-    <div class="row">
-        @await Html.PartialAsync("_NoteCards", Model.Cards)
     </div>
 </section>

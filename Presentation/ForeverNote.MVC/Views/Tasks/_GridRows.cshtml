@@ -23,7 +23,7 @@
                 <select class="custom-select custom-select-sm grid-project" autocomplete="off" aria-label="Project">
                     @if (projects.TryGetValue(task.ProjectId ?? "", out var project))
                     {
-                        <option value="@project.Id">@project.Name</option>
+                        <option value="@project.Id">@project.PathName</option>
                     }
                     else
                     {

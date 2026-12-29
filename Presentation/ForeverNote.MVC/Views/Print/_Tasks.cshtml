@@ -14,7 +14,7 @@
                     @task.Title
                     @if (project != null)
                     {
-                        <small>@project.Name</small>
+                        <small>@project.PathName</small>
                     }
                     @if (task.IsWaitingOn && task.CompletedOnUtc == null)
                     {

@@ -96,7 +96,7 @@ namespace ForeverNote.Services.Notes
                     Name = x.Name,
                     Description = x.Description,
                     IsInbox = x.IsInbox,
-                    DisplayOrder = x.DisplayOrder,
+                    SortOrder = x.DisplayOrder,
                     CreatedOnUtc = x.CreatedOnUtc,
                     UpdatedOnUtc = x.UpdatedOnUtc,
                 }).ToList(),

@@ -11,7 +11,7 @@ namespace ForeverNote.Core.Domain.Projects
 
         private IList<string> _projectIds;
 
-        /// <summary>Empty for all. An empty id stands for the tasks without a project.</summary>
+        /// <summary>With the projects inside them. Empty for all. An empty id stands for the tasks without a project.</summary>
         public IList<string> ProjectIds
         {
             get => _projectIds ??= [];

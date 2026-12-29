@@ -16,6 +16,9 @@ namespace ForeverNote.MVC.Models
         [DisplayName("Description")]
         public string Description { get; set; }
 
+        /// <summary>Null for the default</summary>
+        public int? DisplayOrder { get; set; }
+
         public IFormFile Picture { get; set; }
     }
 }

@@ -115,6 +115,7 @@ namespace ForeverNote.Services.Projects
                     // Tasks in a Hat doesn't have these
                     var old = oldProjects[project.Id];
                     (project.Status, project.IsOngoing, project.NotebookId) = (old.Status, old.IsOngoing, old.NotebookId);
+                    (project.ParentId, project.NavigationExpanded) = (old.ParentId, old.NavigationExpanded);
                     replacedProjects.Add(project);
                 }
                 foreach (var task in tasks.Where(x => oldTasks.ContainsKey(x.Id)))

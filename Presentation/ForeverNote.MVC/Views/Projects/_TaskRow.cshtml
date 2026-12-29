@@ -22,7 +22,7 @@
         }
         @if (Model.Project != null)
         {
-            <small class="d-block text-break"><a href="/projects/@Model.Project.Id">@Model.Project.Name</a></small>
+            <small class="d-block text-break"><a href="/projects/@Model.Project.Id">@Model.Project.PathName</a></small>
         }
         @if (ViewData["IsReviewList"] is true)
         {

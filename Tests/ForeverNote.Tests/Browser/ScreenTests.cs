@@ -22,6 +22,8 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         _ = await app.AddFile(noteId, new string('f', 100) + ".mp4", [1]);
         _ = await app.AddAlert(noteId, new(2090, 1, 1), new string('a', 100), "2w");
         var projectId = await app.AddProject(NewName(new string('p', 60)), new() { ["description"] = new string('d', 200), ["notebookId"] = notebookId, ["priority"] = "Urgent" });
+        var insideId = await app.AddProject(NewName(new string('i', 60)), new() { ["parentId"] = projectId, ["status"] = "OnHold" });
+        var deepId = await app.AddProject(NewName(new string('j', 60)), new() { ["parentId"] = insideId });
         var taskId = await app.AddTask(NewName(new string('k', 100)), projectId, "Urgent", "XXL");
         _ = await app.AddTask(NewName(new string('l', 100)));
         await app.SetTask(taskId, "setdue", "dueOn", "2020-01-01");
@@ -34,7 +36,7 @@ public abstract class ScreenTests(App app, Infrastructure.Browser browser, Scree
         foreach (var url in new[]
         {
             "/", "/notes", $"/notes/note/{noteId}", "/recent", "/search?q=xxx", "/notebooks", $"/notebooks/notebook/{notebookId}", $"/notebooks/notebook/{notebookId}/{noteId}",
-            "/pinned", "/tags", "/tasks", "/projects", "/projects/new", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/board", "/print/daily", "/print/tasks", $"/print/project/{projectId}", "/tasks/review/finished", "/hat", "/hat/new", "/hat/coin", "/hat/bingo", $"/projects/{projectId}", $"/projects/{projectId}/edit", $"/projects/tasks/{taskId}", "/search?q=ppp", "/search?q=kkk", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
+            "/pinned", "/tags", "/tasks", "/projects", "/projects/new", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/board", "/print/daily", "/print/tasks", $"/print/project/{projectId}", "/tasks/review/finished", "/hat", "/hat/new", "/hat/coin", "/hat/bingo", $"/projects/{projectId}", $"/projects/{projectId}/edit", $"/projects/{deepId}", $"/projects/{deepId}/edit", $"/projects/tasks/{taskId}", "/search?q=ppp", "/search?q=kkk", "/alerts", "/trash", "/settings", "/settings/api-keys", "/scheduletasks", "/Notes/Import", "/Account/ChangePassword",
         })
         {
             var response = await page.Page.GotoAsync(url);

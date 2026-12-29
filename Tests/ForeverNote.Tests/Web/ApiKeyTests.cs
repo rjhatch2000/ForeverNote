@@ -125,6 +125,7 @@ public class ApiKeyTests(App app)
         Assert.Equal(pictureId, await app.GetNotebook<string>(id, "picture_id"));
         Assert.Equal("changed", await app.GetNotebook<string>(inboxId, "description"));
         Assert.True(await app.GetNotebook<bool>(inboxId, "is_inbox"));
+        Assert.Equal(-999, await app.GetNotebook<int>(inboxId, "display_order"));
     }
 
     [Fact]

@@ -47,8 +47,9 @@ namespace ForeverNote.MVC.Controllers
             if (project == null)
                 return Redirect("/projects");
 
-            var tasks = GetRows(await _projectService.GetTasks(id), []).ToLookup(x => x.Task.CompletedOnUtc != null);
-            return View(new PrintProjectViewModel(project, tasks[false].ToList(), tasks[true].OrderByDescending(x => x.Task.CompletedOnUtc).ToList()));
+            var tasks = GetRows(await _projectService.GetTasksIn(id), []).ToLookup(x => (x.Task.ProjectId, IsDone: x.Task.CompletedOnUtc != null));
+            PrintProjectPart GetPart(Project project) => new(project, tasks[(project.Id, false)].ToList(), tasks[(project.Id, true)].OrderByDescending(x => x.Task.CompletedOnUtc).ToList());
+            return View(new PrintProjectViewModel(GetPart(project), (await _projectService.GetProjects()).Where(x => x.Id != id && x.IsPartOf(id)).Select(GetPart).ToList()));
         }
 
         /// <summary>
@@ -60,7 +61,7 @@ namespace ForeverNote.MVC.Controllers
             var projects = await _projectService.GetProjects();
             var rows = GetRows(filter.Apply(await _projectService.GetTasks(), projects), projects);
             IList<(string?, IList<TaskRowViewModel>)> groups = filter.Sort == TaskGridSort.Project
-                ? rows.GroupBy(x => x.Project?.Id).Select(x => ((string?)(x.First().Project?.Name ?? "No project"), (IList<TaskRowViewModel>)x.Select(y => y with { Project = null }).ToList())).ToList()
+                ? rows.GroupBy(x => x.Project?.Id).Select(x => ((string?)(x.First().Project?.PathName ?? "No project"), (IList<TaskRowViewModel>)x.Select(y => y with { Project = null }).ToList())).ToList()
                 : [(null, rows)];
             return View(new PrintTasksViewModel(groups, "/tasks/grid" + Request.QueryString));
         }

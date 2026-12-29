@@ -22,7 +22,7 @@ namespace ForeverNote.MVC.Models
 
         /// <summary>Where a new task can go: only what the filter shows</summary>
         public IList<BoardChoice> ProjectsForNew => Board.ProjectIds.Count > 0
-            ? Projects.Where(x => x.IsChosen).ToList()
+            ? Projects.Where(x => Board.IsChosen(x.Value)).ToList()
             // Not the ones on hold, because those aren't shown
             : Projects.Where(x => x.Value == TaskBoard.NO_PROJECT || Board.IsActive(x.Value)).OrderBy(x => x.Value != TaskBoard.NO_PROJECT).ToList();
 

@@ -84,6 +84,9 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         var note = await app.AddNote(NewName("Colors"), "x", notebook);
         var projectName = NewName("Paint: a/b");
         var project = await app.AddProject(projectName, new() { ["description"] = "In <spring>", ["notebookId"] = notebook, ["tags"] = "home" });
+        _ = await app.AddProject("Inside", new() { ["parentId"] = project });
+        // Another one with the same name
+        _ = await app.AddProject("Inside");
         var other = await app.AddTask(NewName("Buy"), "", "Next", "S");
         var linked = (await app.AddTasksFromNote(note, "Choose", project))[0];
         _ = await app.Client.Post("/projects/tasks/save", new()
@@ -130,6 +133,7 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
             }
             var page = Read("Projects/" + projectName.Replace(':', '-').Replace('/', '-') + ".html");
             Assert.Contains("In &lt;spring&gt;", page);
+            Assert.NotEmpty(Read(" - Inside.html"));
             Assert.Contains("Priority: Urgent, Effort: XL, Due: 2031-02-03, Waiting on: Sam, Tags: home, wall", page);
             // The link to the note works
             var link = Uri.UnescapeDataString(System.Text.RegularExpressions.Regex.Match(page, "<a href=\"\\.\\./([^\"]+)\"").Groups[1].Value);

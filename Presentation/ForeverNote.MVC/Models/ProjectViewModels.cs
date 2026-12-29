@@ -6,13 +6,24 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ForeverNote.MVC.Models
 {
+    /// <param name="Projects">Also the ones inside others, which come after the one that they are part of</param>
     public record ProjectsViewModel(IList<ProjectSummary> Projects, int LooseTaskCount);
 
-    /// <param name="NotebookName">Null when there is none</param>
-    /// <param name="Tasks">All of its tasks</param>
-    public record ProjectViewModel(ProjectSummary Summary, string? NotebookName, IList<ProjectTask> Tasks);
+    /// <param name="Inside">The projects inside it, at all levels</param>
+    public record ProjectCardViewModel(ProjectSummary Summary, IList<ProjectSummary> Inside)
+    {
+        /// <param name="all">With the ones inside it</param>
+        public static ProjectCardViewModel Create(ProjectSummary summary, IEnumerable<ProjectSummary> all) =>
+            new(summary, all.Where(x => x != summary && x.Project.IsPartOf(summary.Project.Id)).ToList());
+    }
 
-    public record EditProjectViewModel(Project Project, bool IsNew, IList<SelectListItem> Notebooks);
+    /// <param name="NotebookName">Null when there is none</param>
+    /// <param name="Tasks">All of its own tasks</param>
+    /// <param name="Inside">The projects inside it, at all levels</param>
+    public record ProjectViewModel(ProjectSummary Summary, string? NotebookName, IList<ProjectTask> Tasks, IList<ProjectSummary> Inside);
+
+    /// <param name="Parents">The projects that it can be part of</param>
+    public record EditProjectViewModel(Project Project, bool IsNew, IList<SelectListItem> Notebooks, IList<Project> Parents);
 
     public record EditTaskViewModel(ProjectTask Task, IList<Project> Projects, TaskNotesViewModel Notes, IList<TaskCompletion> Completions);
 
@@ -99,7 +110,7 @@ namespace ForeverNote.MVC.Models
                 parts.Add(hat.IsRepeating.Value ? "repeating" : "not repeating");
             if (hat.ProjectIds.Count > 0)
             {
-                var names = projects.Where(x => hat.ProjectIds.Contains(x.Id)).Select(x => x.Name).ToList();
+                var names = projects.Where(x => hat.ProjectIds.Contains(x.Id)).Select(x => x.PathName).ToList();
                 if (hat.ProjectIds.Contains(""))
                     names.Add("no project");
                 parts.Add(names.Count == 0 ? "projects that are gone" : string.Join(", ", names));

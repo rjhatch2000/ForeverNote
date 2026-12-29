@@ -1,5 +1,6 @@
 ﻿using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Notebooks;
+using ForeverNote.Core.Domain.Projects;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Services.Media;
@@ -184,7 +185,24 @@ namespace ForeverNote.Web.Common.Menu
             notesNode.Title = string.Format(notesNode.Title, await _noteService.GetNoteCountAsync());
 
             var projectsNode = RootNode.ChildNodes.First(x => x.SystemName == "Projects");
-            projectsNode.Title = string.Format(projectsNode.Title, await _projectService.GetActiveProjectCount());
+            var projects = await _projectService.GetProjects();
+            // The others are only on the page with all projects
+            var activeProjects = projects.Where(x => x.IsActive).ToLookup(x => x.Parent?.Id ?? "");
+            var openCounts = await _projectService.GetOpenCounts(projects);
+            projectsNode.Title = string.Format(projectsNode.Title, activeProjects.Sum(x => x.Count()));
+            projectsNode.ChildNodes = prepareProjectNodes("");
+
+            IList<SiteMapNode> prepareProjectNodes(string parentId) => activeProjects[parentId].Select(x => new SiteMapNode()
+            {
+                SystemName = $"project-{x.Id}",
+                Url = $"/projects/{x.Id}",
+                Title = x.Name,
+                Count = openCounts[x.Id],
+                IconClass = "fas fa-tasks",
+                Visible = true,
+                Expanded = x.NavigationExpanded,
+                ChildNodes = prepareProjectNodes(x.Id),
+            }).ToList();
 
             var tasksNode = RootNode.ChildNodes.First(x => x.SystemName == "Tasks");
             tasksNode.Title = string.Format(tasksNode.Title, await _noteService.GetOpenTaskCountAsync());

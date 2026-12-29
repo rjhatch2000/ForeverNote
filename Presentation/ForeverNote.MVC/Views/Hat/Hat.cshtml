@@ -60,7 +60,7 @@
                                 <h3 class="mt-3"><a href="/projects/tasks/@task.Id" class="text-break">@task.Title</a></h3>
                                 @if (Model.Project != null)
                                 {
-                                    <div class="text-break"><a href="/projects/@Model.Project.Id">@Model.Project.Name</a></div>
+                                    <div class="text-break"><a href="/projects/@Model.Project.Id">@Model.Project.PathName</a></div>
                                 }
                                 <div class="mt-1">@await Html.PartialAsync("~/Views/Projects/_TaskBadges.cshtml", task)</div>
                                 @if (task.DueOn != null)

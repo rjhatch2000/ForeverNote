@@ -34,37 +34,67 @@ namespace ForeverNote.Services.Projects
         }
 
         /// <summary>
-        /// A task without a priority has the one of its project
+        /// A task without a priority has the one of its project, or of the project around that one
         /// </summary>
         /// <param name="project">Null when it has none</param>
         public static TaskPriority GetPriority(ProjectTask task, Project project)
         {
-            return task.Priority == TaskPriority.None ? project?.Priority ?? TaskPriority.None : task.Priority;
+            return task.Priority == TaskPriority.None ? project?.PathPriority ?? TaskPriority.None : task.Priority;
         }
 
         #region Projects
 
         /// <summary>
-        /// The most important ones first
+        /// The most important ones first. Every project is followed by the ones inside it.
         /// </summary>
         public async Task<IList<Project>> GetProjects()
         {
-            return (await _projectRepository.Table.Where(x => !x.IsDeleted).ToListAsync())
+            return ProjectTree.Flatten((await GetAllProjects())
+                .Where(x => !x.IsInTrash)
                 .OrderBy(x => x.Status)
-                .ThenBy(x => Rank(x.Priority))
-                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
+                .ThenBy(x => Rank(x.PathPriority))
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase));
+        }
+
+        // Also the ones in the trash
+        private async Task<IList<Project>> GetAllProjects()
+        {
+            var projects = await _projectRepository.Table.ToListAsync();
+            ProjectTree.Link(projects);
+            return projects;
         }
 
         /// <returns>Null when there is none, or when it is in the trash</returns>
         public async Task<Project> GetProject(string id)
         {
-            return await _projectRepository.Table.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+            return (await GetAllProjects()).FirstOrDefault(x => x.Id == id && !x.IsInTrash);
         }
 
         public async Task<int> GetActiveProjectCount()
         {
-            return await _projectRepository.Table.CountAsync(x => !x.IsDeleted && x.Status == ProjectStatus.Active);
+            return (await GetAllProjects()).Count(x => !x.IsInTrash && x.IsActive);
+        }
+
+        /// <summary>
+        /// How many tasks aren't done in each project and the ones inside it, by its id
+        /// </summary>
+        /// <param name="projects">All projects</param>
+        public async Task<IDictionary<string, int>> GetOpenCounts(IList<Project> projects)
+        {
+            var counts = await (await QueryTasks())
+                .Where(x => x.CompletedOnUtc == null && x.ProjectId != null)
+                .GroupBy(x => x.ProjectId)
+                .Select(x => new { x.Key, Count = x.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+            return projects.ToDictionary(x => x.Id, x => projects.Where(y => y.IsPartOf(x.Id)).Sum(y => counts.GetValueOrDefault(y.Id)));
+        }
+
+        /// <summary>
+        /// Remembers whether the menu shows the projects inside this one
+        /// </summary>
+        public async Task SetNavigationExpanded(string id, bool isExpanded)
+        {
+            await _projectRepository.UpdateField(id, x => x.NavigationExpanded, isExpanded);
         }
 
         private static DateTime Lately => DateTime.UtcNow.AddDays(-30);
@@ -82,18 +112,24 @@ namespace ForeverNote.Services.Projects
                 .ToDictionaryAsync(x => x.Key, x => x.Count);
         }
 
-        /// <param name="tasks">All of its tasks</param>
+        /// <summary>
+        /// How far a project is, together with the ones inside it
+        /// </summary>
+        /// <param name="projects">All projects, or at least the ones inside it</param>
+        /// <param name="tasks">By the id of their project, at least those of these projects</param>
         /// <param name="repeatCounts">See <see cref="GetRepeatCounts"/></param>
-        public static ProjectSummary Summarize(Project project, IEnumerable<ProjectTask> tasks, IDictionary<string, int> repeatCounts)
+        public static ProjectSummary Summarize(Project project, IEnumerable<Project> projects, ILookup<string, ProjectTask> tasks, IDictionary<string, int> repeatCounts)
         {
             var lately = Lately;
-            var list = tasks.ToList();
+            var inside = projects.Where(x => x.Id != project.Id && x.IsPartOf(project.Id)).ToList();
+            var list = inside.Prepend(project).SelectMany(x => tasks[x.Id]).ToList();
+            var inactiveIds = inside.Where(x => !x.IsActiveIn(project.Id)).Select(x => x.Id).ToHashSet();
             return new ProjectSummary(
                 project,
                 list.Count(x => x.CompletedOnUtc == null),
                 list.Count(x => x.CompletedOnUtc != null),
                 list.Sum(x => repeatCounts.TryGetValue(x.Id, out var count) ? count : x.CompletedOnUtc > lately ? 1 : 0),
-                Sort(list.Where(x => x.CompletedOnUtc == null && !x.IsWaitingOn && !TaskRepeat.IsDaily(x.Repeat))).FirstOrDefault());
+                Sort(list.Where(x => x.CompletedOnUtc == null && !x.IsWaitingOn && !TaskRepeat.IsDaily(x.Repeat) && !inactiveIds.Contains(x.ProjectId))).FirstOrDefault());
         }
 
         public async Task SaveProject(Project project)
@@ -120,39 +156,52 @@ namespace ForeverNote.Services.Projects
                 .ThenBy(x => x.Id);
         }
 
-        private IQueryable<ProjectTask> Tasks => _taskRepository.Table
-            .Where(x => !x.IsDeleted && !_projectRepository.Table.Any(p => p.Id == x.ProjectId && p.IsDeleted));
+        // Not the ones that are in the trash, by themselves or with a project
+        private Task<IQueryable<ProjectTask>> QueryTasks() => QueryTasks(x => x.IsInTrash);
 
         /// <summary>
         /// Not those of projects that are on hold or finished
         /// </summary>
-        private IQueryable<ProjectTask> ActiveTasks => Tasks
-            .Where(x => !_projectRepository.Table.Any(p => p.Id == x.ProjectId && p.Status != ProjectStatus.Active));
+        private Task<IQueryable<ProjectTask>> QueryActiveTasks() => QueryTasks(x => x.IsInTrash || !x.IsActive);
+
+        private async Task<IQueryable<ProjectTask>> QueryTasks(Func<Project, bool> isHidden)
+        {
+            var hiddenIds = (await GetAllProjects()).Where(isHidden).Select(x => x.Id).ToList();
+            return _taskRepository.Table.Where(x => !x.IsDeleted && (x.ProjectId == null || !hiddenIds.Contains(x.ProjectId)));
+        }
 
         /// <summary>
         /// The ones to do now. The daily ones have their own list.
         /// </summary>
-        private IQueryable<ProjectTask> OpenTasks => ActiveTasks
+        private async Task<IQueryable<ProjectTask>> QueryOpenTasks() => (await QueryActiveTasks())
             .Where(x => x.CompletedOnUtc == null && (x.Repeat == null || !x.Repeat.StartsWith(TaskRepeat.DAILY)));
 
         /// <summary>
         /// All tasks, also the ones that are done
         /// </summary>
-        /// <param name="projectId">Null for those of every project, and without a project</param>
-        public async Task<IList<ProjectTask>> GetTasks(string projectId = null)
+        public async Task<IList<ProjectTask>> GetTasks()
         {
-            return Sort(await Tasks.Where(x => projectId == null || x.ProjectId == projectId).ToListAsync()).ToList();
+            return Sort(await (await QueryTasks()).ToListAsync()).ToList();
+        }
+
+        /// <summary>
+        /// The tasks of a project and of the ones inside it, also the ones that are done
+        /// </summary>
+        public async Task<IList<ProjectTask>> GetTasksIn(string projectId)
+        {
+            var ids = (await GetAllProjects()).Where(x => !x.IsInTrash && x.IsPartOf(projectId)).Select(x => x.Id).ToList();
+            return Sort(await _taskRepository.Table.Where(x => !x.IsDeleted && ids.Contains(x.ProjectId)).ToListAsync()).ToList();
         }
 
         public async Task<IList<ProjectTask>> GetTasksById(IEnumerable<string> ids)
         {
-            return await Tasks.Where(x => ids.Contains(x.Id)).ToListAsync();
+            return await (await QueryTasks()).Where(x => ids.Contains(x.Id)).ToListAsync();
         }
 
         /// <param name="lastDueOn">Only the ones that are due by then</param>
         public async Task<IList<ProjectTask>> GetOpenTasks(DateOnly? lastDueOn = null)
         {
-            return Sort(await OpenTasks.Where(x => lastDueOn == null || x.DueOn <= lastDueOn).ToListAsync()).ToList();
+            return Sort(await (await QueryOpenTasks()).Where(x => lastDueOn == null || x.DueOn <= lastDueOn).ToListAsync()).ToList();
         }
 
         /// <summary>
@@ -160,7 +209,7 @@ namespace ForeverNote.Services.Projects
         /// </summary>
         public async Task<IList<ProjectTask>> GetDailyTasks()
         {
-            return Sort(await ActiveTasks.Where(x => x.Repeat.StartsWith(TaskRepeat.DAILY)).ToListAsync())
+            return Sort(await (await QueryActiveTasks()).Where(x => x.Repeat.StartsWith(TaskRepeat.DAILY)).ToListAsync())
                 .OrderBy(x => x.DailyOrder == 0 ? int.MaxValue : x.DailyOrder)
                 .ToList();
         }
@@ -192,7 +241,7 @@ namespace ForeverNote.Services.Projects
         /// </summary>
         public async Task<IList<ProjectTask>> GetWaitingTasks()
         {
-            return await ActiveTasks
+            return await (await QueryActiveTasks())
                 .Where(x => x.IsWaitingOn && x.CompletedOnUtc == null)
                 .OrderBy(x => x.DueOn ?? DateOnly.MaxValue)
                 .ThenBy(x => x.WaitingSinceUtc)
@@ -212,13 +261,13 @@ namespace ForeverNote.Services.Projects
 
         public async Task<int> GetOpenTaskCount()
         {
-            return await OpenTasks.CountAsync();
+            return await (await QueryOpenTasks()).CountAsync();
         }
 
         /// <returns>Null when there is none, or when it or its project is in the trash</returns>
         public async Task<ProjectTask> GetTask(string id)
         {
-            return await Tasks.FirstOrDefaultAsync(x => x.Id == id);
+            return await (await QueryTasks()).FirstOrDefaultAsync(x => x.Id == id);
         }
 
         /// <summary>
@@ -263,7 +312,7 @@ namespace ForeverNote.Services.Projects
         /// </summary>
         public async Task<IList<ProjectTask>> GetTasksOfNote(string noteId)
         {
-            return Sort(await Tasks.Where(x => x.NoteIds.Contains(noteId)).ToListAsync()).OrderBy(x => x.CompletedOnUtc != null).ToList();
+            return Sort(await (await QueryTasks()).Where(x => x.NoteIds.Contains(noteId)).ToListAsync()).OrderBy(x => x.CompletedOnUtc != null).ToList();
         }
 
         /// <summary>
@@ -271,7 +320,7 @@ namespace ForeverNote.Services.Projects
         /// </summary>
         public async Task<HashSet<(string NoteId, string TaskId)>> GetNoteLinks()
         {
-            var tasks = await Tasks.Where(x => x.NoteIds.Count > 0).Select(x => new { x.Id, x.NoteIds }).ToListAsync();
+            var tasks = await (await QueryTasks()).Where(x => x.NoteIds.Count > 0).Select(x => new { x.Id, x.NoteIds }).ToListAsync();
             return tasks.SelectMany(x => x.NoteIds.Select(noteId => (noteId, x.Id))).ToHashSet();
         }
 
@@ -291,8 +340,8 @@ namespace ForeverNote.Services.Projects
         /// <param name="ignoreId">A project or task whose tags don't count</param>
         public async Task<IList<string>> GetTagsInUse(string ignoreId = null)
         {
-            var tags = await _projectRepository.Table.Where(x => !x.IsDeleted && x.Id != ignoreId && x.Tags.Count > 0).Select(x => x.Tags).ToListAsync();
-            tags.AddRange(await Tasks.Where(x => x.Id != ignoreId && x.Tags.Count > 0).Select(x => x.Tags).ToListAsync());
+            var tags = (await GetAllProjects()).Where(x => !x.IsInTrash && x.Id != ignoreId).Select(x => x.Tags).ToList();
+            tags.AddRange(await (await QueryTasks()).Where(x => x.Id != ignoreId && x.Tags.Count > 0).Select(x => x.Tags).ToListAsync());
             return tags.SelectMany(x => x).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
@@ -359,7 +408,7 @@ namespace ForeverNote.Services.Projects
                 .Select(x => (x.TaskId, x.DoneOnUtc))
                 .ToHashSet();
             var ids = times.Select(x => x.TaskId).Distinct().ToList();
-            var tasks = await Tasks.Where(x => x.CompletedOnUtc >= since || ids.Contains(x.Id)).ToListAsync();
+            var tasks = await (await QueryTasks()).Where(x => x.CompletedOnUtc >= since || ids.Contains(x.Id)).ToListAsync();
             times.UnionWith(tasks.Where(x => x.CompletedOnUtc >= since).Select(x => (x.Id, x.CompletedOnUtc.Value)));
 
             var timesById = times.ToLookup(x => x.TaskId, x => x.DoneOnUtc);
@@ -429,6 +478,9 @@ namespace ForeverNote.Services.Projects
 
         #region Trash
 
+        /// <summary>
+        /// The ones that were deleted by themselves, not those inside them
+        /// </summary>
         public async Task<IList<Project>> GetDeletedProjects()
         {
             return await _projectRepository.Table.Where(x => x.IsDeleted).OrderByDescending(x => x.UpdatedOnUtc).ToListAsync();
@@ -462,10 +514,13 @@ namespace ForeverNote.Services.Projects
         /// <returns>Null when it isn't in the trash</returns>
         public async Task<Project> RestoreProject(string id)
         {
-            var project = await _projectRepository.Table.FirstOrDefaultAsync(x => x.Id == id && x.IsDeleted);
+            var project = (await GetAllProjects()).FirstOrDefault(x => x.Id == id && x.IsDeleted);
             if (project != null)
             {
                 project.IsDeleted = false;
+                // It would still be out of sight
+                if (project.Parent == null || project.Parent.IsInTrash)
+                    (project.ParentId, project.Parent) = ("", null);
                 await SaveProject(project);
             }
             return project;
@@ -487,16 +542,17 @@ namespace ForeverNote.Services.Projects
         }
 
         /// <summary>
-        /// Only what is in the trash
+        /// Only what is in the trash, with the projects inside it
         /// </summary>
         public async Task DeleteProjectForever(string id)
         {
-            if (!await _projectRepository.Table.AnyAsync(x => x.Id == id && x.IsDeleted))
+            // The projects and tasks that were deleted before it have their own place in the trash
+            var ids = (await GetAllProjects()).Where(x => x.GetPath().LastOrDefault(y => y.IsDeleted)?.Id == id).Select(x => x.Id).ToList();
+            if (ids.Count == 0)
                 return;
 
-            // The tasks that were deleted before it have their own place in the trash
-            await DeleteTasks(x => x.ProjectId == id && !x.IsDeleted);
-            await _projectRepository.DeleteManyAsync(x => x.Id == id);
+            await DeleteTasks(x => ids.Contains(x.ProjectId) && !x.IsDeleted);
+            await _projectRepository.DeleteManyAsync(x => ids.Contains(x.Id));
         }
 
         /// <summary>

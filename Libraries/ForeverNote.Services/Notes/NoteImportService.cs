@@ -270,7 +270,7 @@ namespace ForeverNote.Services.Notes
                             ParentNotebookId = parentId,
                             Name = name,
                             Description = Clean(notebook.Description),
-                            DisplayOrder = notebook.DisplayOrder,
+                            DisplayOrder = notebook.GetSortOrder(),
                             IsInbox = notebook.IsInbox,
                             CreatedOnUtc = GetTime(notebook.CreatedOnUtc),
                             UpdatedOnUtc = GetTime(notebook.UpdatedOnUtc),

@@ -45,7 +45,7 @@ namespace ForeverNote.MVC.Controllers
             var projects = await _projectService.GetProjects();
             var repeatCounts = await _projectService.GetRepeatCounts();
             return View(new ProjectsViewModel(
-                projects.Select(x => ProjectService.Summarize(x, tasks[x.Id], repeatCounts)).ToList(),
+                projects.Select(x => ProjectService.Summarize(x, projects, tasks, repeatCounts)).ToList(),
                 tasks[""].Count(x => x.CompletedOnUtc == null)));
         }
 
@@ -56,17 +56,21 @@ namespace ForeverNote.MVC.Controllers
             if (project == null)
                 return RedirectToAction(nameof(Index));
 
-            var tasks = await _projectService.GetTasks(id);
+            var projects = await _projectService.GetProjects();
+            var tasks = (await _projectService.GetTasksIn(id)).ToLookup(x => x.ProjectId);
+            var repeatCounts = await _projectService.GetRepeatCounts();
             return View(new ProjectViewModel(
-                ProjectService.Summarize(project, tasks, await _projectService.GetRepeatCounts()),
+                ProjectService.Summarize(project, projects, tasks, repeatCounts),
                 (await _notebookWrapper.GetPathNames()).TryGetValue(project.NotebookId ?? "", out var name) ? name : null,
-                tasks));
+                tasks[id].ToList(),
+                projects.Where(x => x.Id != id && x.IsPartOf(id)).Select(x => ProjectService.Summarize(x, projects, tasks, repeatCounts)).ToList()));
         }
 
+        /// <param name="parentId">The project that it will be part of, if any</param>
         [HttpGet("new")]
-        public async Task<IActionResult> New()
+        public async Task<IActionResult> New(string? parentId)
         {
-            return View("Edit", await GetEditModel(new Project(), isNew: true));
+            return View("Edit", await GetEditModel(new Project { ParentId = (await _projectService.GetProject(parentId ?? ""))?.Id ?? "" }, isNew: true));
         }
 
         [HttpGet("{id}/edit")]
@@ -82,12 +86,17 @@ namespace ForeverNote.MVC.Controllers
             var notebooks = (await _notebookWrapper.GetNotebookSelectList())
                 .Select(x => new SelectListItem(x.Value == "" ? "None" : x.Text, x.Value, x.Value == (project.NotebookId ?? "")))
                 .ToList();
-            return new EditProjectViewModel(project, isNew, notebooks);
+            // Not itself or what is inside it, and a finished one only when it is chosen already
+            var parents = (await _projectService.GetProjects())
+                .Where(x => !x.IsPartOf(project.Id) && (x.PathStatus != ProjectStatus.Finished || x.Id == project.ParentId))
+                .ToList();
+            return new EditProjectViewModel(project, isNew, notebooks, parents);
         }
 
         /// <param name="id">Empty for a new project</param>
+        /// <param name="parentId">The project that it is part of, or empty</param>
         [HttpPost("save")]
-        public async Task<IActionResult> Save(string? id, string? name, string? description, ProjectStatus status, bool isOngoing, TaskPriority priority, bool isReward, string? notebookId, string? tags)
+        public async Task<IActionResult> Save(string? id, string? name, string? description, ProjectStatus status, bool isOngoing, TaskPriority priority, bool isReward, string? notebookId, string? tags, string? parentId)
         {
             var isNew = string.IsNullOrEmpty(id);
             var project = isNew ? new Project() : await _projectService.GetProject(id!);
@@ -105,6 +114,10 @@ namespace ForeverNote.MVC.Controllers
             project.Priority = priority;
             project.IsReward = isReward;
             project.NotebookId = Clean(notebookId);
+            var parent = await _projectService.GetProject(parentId ?? "");
+            // It can't be inside itself: then it stays where it is
+            if (parent?.IsPartOf(project.Id) != true)
+                project.ParentId = parent?.Id ?? "";
             project.Tags = await _taskChangeService.ParseTags(tags, project.Id);
             await _projectService.SaveProject(project);
 
@@ -118,8 +131,28 @@ namespace ForeverNote.MVC.Controllers
             if (project != null)
                 await _projectService.DeleteProject(project);
 
-            return RedirectToAction(nameof(Index));
+            return project?.Parent == null ? RedirectToAction(nameof(Index)) : Redirect($"/projects/{project.ParentId}");
         }
+
+        /// <summary>
+        /// Remembers whether the menu shows the projects inside this one
+        /// </summary>
+        [HttpPost("setexpanded")]
+        public async Task<IActionResult> SetExpanded(string id, bool isExpanded)
+        {
+            if (await _projectService.GetProject(id) == null)
+                return NotFound();
+
+            await _projectService.SetNavigationExpanded(id, isExpanded);
+            return NoContent();
+        }
+
+        /// <summary>
+        /// For the menu, after a task was changed
+        /// </summary>
+        [HttpGet("opencounts")]
+        [ResponseCache(NoStore = true)]
+        public async Task<IActionResult> OpenCounts() => Json(await _projectService.GetOpenCounts(await _projectService.GetProjects()));
 
         [HttpGet("tasks/{id}")]
         public async Task<IActionResult> Task(string id)
@@ -363,7 +396,8 @@ namespace ForeverNote.MVC.Controllers
             var noteVersion = await _linkedTasks.Update(task, noteId);
 
             var project = await _projectService.GetProject(task.ProjectId);
-            var summary = project == null ? null : ProjectService.Summarize(project, await _projectService.GetTasks(project.Id), await _projectService.GetRepeatCounts());
+            var summary = project == null ? null : ProjectService.Summarize(
+                project, await _projectService.GetProjects(), (await _projectService.GetTasksIn(project.Id)).ToLookup(x => x.ProjectId), await _projectService.GetRepeatCounts());
             return Json(new
             {
                 taskCount = await _noteService.GetOpenTaskCountAsync(),

@@ -96,7 +96,7 @@ namespace ForeverNote.MVC.Controllers
         {
             var project = await _projectService.RestoreProject(id);
             // Their lines in notes were ordinary ones in the meantime
-            foreach (var task in project == null ? [] : await _projectService.GetTasks(id))
+            foreach (var task in project == null ? [] : await _projectService.GetTasksIn(id))
                 _ = await _linkedTasks.Update(task);
             return project == null ? RedirectToAction(nameof(Index)) : Redirect($"/projects/{project.Id}");
         }

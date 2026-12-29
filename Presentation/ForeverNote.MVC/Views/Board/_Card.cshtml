@@ -47,6 +47,6 @@
     </div>
     @if (project != null)
     {
-        <small class="text-break"><a href="@BoardViewModel.GetUrl([project.Id], [])" class="text-muted" draggable="false" title="Show only this project">@project.Name</a></small>
+        <small class="text-break"><a href="@BoardViewModel.GetUrl([project.Id], [])" class="text-muted" draggable="false" title="Show only this project">@project.PathName</a></small>
     }
 </div>

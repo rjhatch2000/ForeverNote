@@ -1,27 +1,18 @@
 @model PrintProjectViewModel
 
 @{
-    ViewData["Title"] = Model.Project.Name;
-    ViewData["BackUrl"] = $"/projects/{Model.Project.Id}";
+    ViewData["Title"] = Model.Main.Project.PathName;
+    ViewData["BackUrl"] = $"/projects/{Model.Main.Project.Id}";
+    // Of the projects inside it, the names start below this one
+    var start = Model.Main.Project.PathName.Length + " / ".Length;
 }
 
-<h1>@Model.Project.Name</h1>
-@if (!string.IsNullOrWhiteSpace(Model.Project.Description))
+<h1>@Model.Main.Project.PathName</h1>
+@await Html.PartialAsync("_ProjectPart", Model.Main)
+@foreach (var part in Model.Inside)
 {
-    <p class="print-description part-details">@Model.Project.Description</p>
-}
-@if (Model.Open.Count > 0)
-{
-    @await Html.PartialAsync("_Tasks", Model.Open)
-}
-else
-{
-    <p>Nothing to do here.</p>
-}
-@if (Model.Done.Count > 0)
-{
-    <section class="part-done">
-        <h2>Done</h2>
-        @await Html.PartialAsync("_Tasks", Model.Done)
+    <section class="@(part.Project.IsActiveIn(Model.Main.Project.Id) || part.Open.Count > 0 ? "" : "part-done")">
+        <h2>@part.Project.PathName[start..] @(part.Project.Status == 0 ? "" : $"({TaskText.Get(part.Project.Status).ToLowerInvariant()})")</h2>
+        @await Html.PartialAsync("_ProjectPart", part)
     </section>
 }

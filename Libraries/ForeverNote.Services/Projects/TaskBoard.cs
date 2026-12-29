@@ -35,7 +35,7 @@ namespace ForeverNote.Services.Projects
 
         /// <param name="tasks">All tasks</param>
         /// <param name="projects">All projects</param>
-        /// <param name="projectIds">Only the tasks of one of these, or of all active projects when it is empty. Ids of projects that are gone are ignored.</param>
+        /// <param name="projectIds">Only the tasks of one of these and the projects inside them, or of all active projects when it is empty. Ids of projects that are gone are ignored.</param>
         /// <param name="tags">Only the tasks with one of these, or all when it is empty. Tags that are gone are ignored.</param>
         public TaskBoard(IList<ProjectTask> tasks, IList<Project> projects, IEnumerable<string> projectIds, IEnumerable<string> tags)
         {
@@ -48,7 +48,7 @@ namespace ForeverNote.Services.Projects
             // The daily tasks have their own list
             All = tasks.Where(x => !TaskRepeat.IsDaily(x.Repeat) && (x.CompletedOnUtc == null || x.CompletedOnUtc >= since)).ToList();
             var found = All
-                .Where(x => ProjectIds.Count > 0 ? ProjectIds.Contains(GetProject(x)?.Id ?? NO_PROJECT) : IsActive(x))
+                .Where(x => ProjectIds.Count > 0 ? IsChosen(x) : IsActive(x))
                 .Where(x => Tags.Count == 0 || GetTags(x).Any(tag => Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)))
                 .ToLookup(GetStage);
             Columns = Enum.GetValues<TaskStage>().Select(stage => new TaskBoardColumn(stage, (stage == TaskStage.Done
@@ -71,14 +71,20 @@ namespace ForeverNote.Services.Projects
         public Project GetProject(ProjectTask task) => _projects.GetValueOrDefault(task.ProjectId ?? "");
 
         /// <summary>Not in a project that is on hold or finished</summary>
-        public bool IsActive(ProjectTask task) => GetProject(task) is not { Status: not ProjectStatus.Active };
+        public bool IsActive(ProjectTask task) => GetProject(task)?.IsActive != false;
 
-        public bool IsActive(string projectId) => _projects.GetValueOrDefault(projectId)?.Status == ProjectStatus.Active;
+        public bool IsActive(string projectId) => _projects.GetValueOrDefault(projectId)?.IsActive == true;
+
+        /// <summary>In one of the projects that were chosen, or in one inside them that isn't on hold or finished</summary>
+        public bool IsChosen(ProjectTask task) => IsChosen(GetProject(task)?.Id ?? NO_PROJECT);
+
+        /// <param name="projectId">Or <see cref="NO_PROJECT"/></param>
+        public bool IsChosen(string projectId) => projectId == NO_PROJECT ? ProjectIds.Contains(NO_PROJECT) : _projects.GetValueOrDefault(projectId) is { } project && ProjectIds.Any(project.IsActiveIn);
 
         public TaskPriority GetPriority(ProjectTask task) => ProjectService.GetPriority(task, GetProject(task));
 
-        /// <summary>Also those of its project</summary>
-        public IEnumerable<string> GetTags(ProjectTask task) => task.Tags.Concat(GetProject(task)?.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Also those of its project, and of the ones that project is part of</summary>
+        public IEnumerable<string> GetTags(ProjectTask task) => task.Tags.Concat(GetProject(task)?.PathTags ?? []).Distinct(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Changes a task that isn't done without saving it

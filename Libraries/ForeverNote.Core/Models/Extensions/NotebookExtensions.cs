@@ -32,7 +32,7 @@ namespace ForeverNote.Core.Models.Extensions
                 ////FeaturedNotesOnHomePage = model.FeaturedNotesOnHomePage,
                 ////ShowOnSearchBox = model.ShowOnSearchBox,
                 ////SearchBoxDisplayOrder = model.SearchBoxDisplayOrder,
-                DisplayOrder = model.DisplayOrder,
+                DisplayOrder = model.DisplayOrder ?? Notebook.DEFAULT_DISPLAY_ORDER,
                 ////Flag = model.Flag,
                 ////FlagStyle = model.FlagStyle,
                 Icon = model.Icon,

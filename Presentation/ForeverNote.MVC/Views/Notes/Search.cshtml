@@ -51,6 +51,10 @@
                 {
                     <a href="/projects/@project.Id" class="list-group-item list-group-item-action text-break">
                         <strong><i class="fas fa-tasks fa-fw text-muted mr-1"></i>@Model.Highlight(project.Name)</strong>
+                        @if (project.Parent != null)
+                        {
+                            <small class="text-muted ml-1">in @project.Parent.PathName</small>
+                        }
                         <div class="text-muted" style="white-space: pre-line">@Model.Highlight(project.Description)</div>
                     </a>
                 }

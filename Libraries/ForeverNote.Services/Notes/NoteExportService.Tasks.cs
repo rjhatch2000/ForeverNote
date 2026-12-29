@@ -27,6 +27,7 @@ namespace ForeverNote.Services.Notes
             data.Projects = projects.Select(x => new NoteExportData.ProjectData
             {
                 Id = x.Id,
+                ParentId = x.ParentId,
                 Name = x.Name,
                 Description = x.Description,
                 Status = x.Status.ToString(),
@@ -96,7 +97,7 @@ namespace ForeverNote.Services.Notes
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             index.Append("<h2>Projects</h2>\n<ul>\n");
             foreach (var project in projects)
-                await AddProject(project, project.Name, tasksByProject[project.Id].ToList());
+                await AddProject(project, project.PathName, tasksByProject[project.Id].ToList());
             if (tasksByProject[""].Any())
                 await AddProject(null, "Tasks without a project", tasksByProject[""].ToList());
             index.Append("</ul>\n");

@@ -4,9 +4,11 @@
 @{
     var project = Model.Summary.Project;
     ViewData["Title"] = project.Name;
-    ForeverNoteHtml.SetActiveMenuItemSystemName("Projects");
+    ForeverNoteHtml.SetActiveMenuItemSystemName(project.IsActive ? $"project-{project.Id}" : "Projects");
     var open = Model.Tasks.Where(x => x.CompletedOnUtc == null).ToList();
     var done = Model.Tasks.Where(x => x.CompletedOnUtc != null).OrderByDescending(x => x.CompletedOnUtc).ToList();
+    var around = project.GetPath().SkipLast(1).ToList();
+    var inactive = around.LastOrDefault(x => x.Status != ProjectStatus.Active);
 }
 
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
@@ -22,15 +24,20 @@
                     {
                         <small class="badge badge-secondary">@TaskText.Get(project.Status)</small>
                     }
+                    else if (inactive != null)
+                    {
+                        <small class="badge badge-secondary text-wrap">@TaskText.Get(inactive.Status), like @inactive.Name</small>
+                    }
                 </h2>
-                <h6><a href="/projects">Projects</a></h6>
+                <h6 id="project-path" class="text-break"><a href="/projects">Projects</a>@foreach (var item in around) {<text> / <a href="/projects/@item.Id">@item.Name</a></text>}</h6>
             </div>
             <div class="col-md-6 text-right">
                 <a href="@BoardViewModel.GetUrl([project.Id], [])" class="btn btn-default align-middle" title="Its tasks in columns">Board</a>
                 <a href="/tasks/grid?project=@project.Id&state=All" class="btn btn-default align-middle" title="Change many tasks at once">Grid</a>
                 <a href="/print/project/@project.Id" class="btn btn-default align-middle">Print</a>
+                <a href="/projects/new?parentId=@project.Id" class="btn btn-default align-middle" title="A new project inside this one">Add Subproject</a>
                 <a href="/projects/@project.Id/edit" class="btn btn-default align-middle">Edit Project</a>
-                <form class="d-inline-block align-middle" method="post" asp-action="Delete" onsubmit="return confirm('Move this project and its tasks to the trash?')">
+                <form class="d-inline-block align-middle" method="post" asp-action="Delete" onsubmit="return confirm('Move this project@(Model.Inside.Count > 0 ? ", its tasks and the projects inside it" : " and its tasks") to the trash?')">
                     <input type="hidden" name="id" value="@project.Id" />
                     <button type="submit" class="btn btn-danger">Delete Project</button>
                 </form>
@@ -50,9 +57,20 @@
 
 <section class="content">
     <div class="container-fluid">
-        <div class="mb-3">
+        <div id="project-progress" class="mb-3">
             @await Html.PartialAsync("_ProjectProgress", Model.Summary)
         </div>
+        @if (Model.Inside.Count > 0)
+        {
+            <div id="subprojects" class="row">
+                @foreach (var item in Model.Inside.Where(x => x.Project.ParentId == project.Id))
+                {
+                    <div class="col-md-6 col-xl-4">
+                        @await Html.PartialAsync("_ProjectCard", ProjectCardViewModel.Create(item, Model.Inside))
+                    </div>
+                }
+            </div>
+        }
         @await Html.PartialAsync("_AddTasks", new AddTasksViewModel(project.Id))
         @if (open.Count > 0)
         {
@@ -65,7 +83,7 @@
                 </div>
             </div>
         }
-        else
+        else if (Model.Inside.Count == 0)
         {
             <p class="text-muted">Nothing to do here.</p>
         }

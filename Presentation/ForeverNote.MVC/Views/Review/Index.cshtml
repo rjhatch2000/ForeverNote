@@ -95,7 +95,7 @@
             <div class="list-group list-group-flush">
                 @foreach (var (project, reason) in Model.StuckProjects)
                 {
-                    <div class="list-group-item py-2 text-break"><a href="/projects/@project.Id">@project.Name</a> <small class="text-muted ml-1">@reason</small></div>
+                    <div class="list-group-item py-2 text-break"><a href="/projects/@project.Id">@project.PathName</a> <small class="text-muted ml-1">@reason</small></div>
                 }
             </div>
             @if (Model.ProjectsOnHold.Count > 0)
@@ -104,7 +104,7 @@
                     On hold:
                     @for (var i = 0; i < Model.ProjectsOnHold.Count; i++)
                     {
-                        <a href="/projects/@Model.ProjectsOnHold[i].Id">@Model.ProjectsOnHold[i].Name</a>@(i < Model.ProjectsOnHold.Count - 1 ? ", " : "")
+                        <a href="/projects/@Model.ProjectsOnHold[i].Id">@Model.ProjectsOnHold[i].PathName</a>@(i < Model.ProjectsOnHold.Count - 1 ? ", " : "")
                     }
                 </div>
             }

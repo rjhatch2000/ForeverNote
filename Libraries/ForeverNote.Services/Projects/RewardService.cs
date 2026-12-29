@@ -67,13 +67,16 @@ namespace ForeverNote.Services.Projects
         // Also the ones in the trash, or cleaning up would take a reward away
         private async Task<int> Count(DateTime since, bool isReward)
         {
-            var tasks = _taskRepository.Table.Where(x => (x.IsReward || _projectRepository.Table.Any(p => p.Id == x.ProjectId && p.IsReward)) == isReward);
+            var projects = await _projectRepository.Table.ToListAsync();
+            ProjectTree.Link(projects);
+            var rewardIds = projects.Where(x => x.IsInReward).Select(x => x.Id).ToList();
+            var tasks = _taskRepository.Table.Where(x => (x.IsReward || (x.ProjectId != null && rewardIds.Contains(x.ProjectId))) == isReward);
             return await _completionRepository.Table.CountAsync(x => x.DoneOnUtc >= since && tasks.Any(task => task.Id == x.TaskId))
                 // Of a repeating task, the last time is in both
                 + await tasks.CountAsync(x => x.CompletedOnUtc >= since && !_completionRepository.Table.Any(c => c.TaskId == x.Id && c.DoneOnUtc == x.CompletedOnUtc));
         }
 
         /// <param name="project">Null when it has none</param>
-        public static bool IsReward(ProjectTask task, Project project) => task.IsReward || project?.IsReward == true;
+        public static bool IsReward(ProjectTask task, Project project) => task.IsReward || project?.IsInReward == true;
     }
 }

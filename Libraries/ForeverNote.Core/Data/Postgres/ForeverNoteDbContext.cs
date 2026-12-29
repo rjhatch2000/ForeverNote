@@ -64,6 +64,8 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<Log>().Ignore(x => x.LogLevel);
             _ = modelBuilder.Entity<MessageTemplate>().Ignore(x => x.DelayPeriod);
             _ = modelBuilder.Entity<QueuedEmail>().Ignore(x => x.Priority);
+            //only linked in memory, by ParentId
+            _ = modelBuilder.Entity<Project>().Ignore(x => x.Parent);
             //the content lives in stored_files
             _ = modelBuilder.Entity<Download>().Ignore(x => x.DownloadBinary);
 

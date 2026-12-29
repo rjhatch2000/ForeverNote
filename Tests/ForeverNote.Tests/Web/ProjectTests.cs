@@ -195,6 +195,137 @@ public class ProjectTests(OwnApp app) : IClassFixture<OwnApp>
         Assert.Equal(projectCount - 1, await GetMenuCount("Projects"));
     }
 
+    private Task<string> AddInside(string parentId, string name, string status = "Active") => app.AddProject(name, new() { ["parentId"] = parentId, ["status"] = status });
+
+    [Fact]
+    public async Task Projects_inside_a_project()
+    {
+        var (house, room, wall) = (NewName("House"), NewName("Room"), NewName("Wall"));
+        var houseId = await app.AddProject(house);
+        var roomId = await AddInside(houseId, room);
+        var wallId = await AddInside(roomId, wall);
+        var title = NewName("Paint");
+        var taskId = await app.AddTask(title, wallId);
+        await app.SetTask(await app.AddTask(NewName(), roomId), "setdone", "isDone", "true");
+
+        // How far it is counts everything inside it, but its page only lists its own tasks
+        var page = await GetContent($"/projects/{houseId}");
+        Assert.Contains("1 of 2 done", page);
+        Assert.Contains($"data-project-id=\"{roomId}\"", page);
+        Assert.DoesNotContain($"data-project-id=\"{wallId}\"", page);
+        Assert.Contains($"/projects/{wallId}", page);
+        Assert.DoesNotContain($"data-task-id=\"{taskId}\"", page);
+        page = await GetContent($"/projects/{wallId}");
+        AssertOrder(page, $"/projects/{houseId}\">{house}", $"/projects/{roomId}\">{room}", title);
+        page = await GetContent("/projects");
+        Assert.Contains($"data-project-id=\"{houseId}\"", page);
+        Assert.DoesNotContain($"data-project-id=\"{roomId}\"", page);
+        Assert.Contains($"{house} / {room} / {wall}", await GetContent("/tasks"));
+        Assert.Contains(title, await GetContent($"/tasks/grid?project={houseId}"));
+        AssertOrder(await app.Client.GetPage($"/print/project/{houseId}"), house, $"<h2>{room} ", $"<h2>{room} / {wall} ", title);
+
+        // It can't go inside itself
+        var form = await GetContent($"/projects/{roomId}/edit");
+        Assert.Contains($"value=\"{houseId}\"", form.Split("project-parent\"")[2]);
+        Assert.DoesNotContain($"value=\"{wallId}\"", form);
+        _ = await app.Client.Post("/projects/save", new() { ["id"] = houseId, ["name"] = house, ["parentId"] = wallId });
+        Assert.NotEqual(wallId, await app.Database.Get<string>("select parent_id from projects where id = $1", houseId));
+        _ = await app.Client.Post("/projects/save", new() { ["id"] = wallId, ["name"] = wall, ["parentId"] = "" });
+        Assert.Equal("", await app.Database.Get<string>("select parent_id from projects where id = $1", wallId));
+    }
+
+    [Fact]
+    public async Task The_menu_has_the_active_projects()
+    {
+        var id = await app.AddProject(NewName());
+        var name = NewName("Inside");
+        var insideId = await AddInside(id, name);
+        var pausedId = await AddInside(id, NewName(), "OnHold");
+        _ = await app.AddTask(NewName(), insideId);
+        _ = await app.AddTask(NewName(), id);
+        async Task<string> GetItem(string projectId, string url = "/tags") => Regex.Match(await app.Client.GetPage(url), $"<li[^>]*data-menu-item=\"project-{projectId}\"[^>]*>.*?</a>", RegexOptions.Singleline).Value;
+
+        Assert.Contains("(2)", await GetItem(id));
+        Assert.Contains($"{name} (1)", await GetItem(insideId));
+        Assert.Equal("", await GetItem(pausedId));
+        Assert.Contains("nav-link active", await GetItem(insideId, $"/projects/{insideId}"));
+        Assert.Contains($"\"{insideId}\":1", await app.Client.GetPage("/projects/opencounts"));
+
+        foreach (var isExpanded in new[] { true, false })
+        {
+            using var response = await app.Client.Post("/projects/setexpanded", new() { ["id"] = id, ["isExpanded"] = isExpanded ? "true" : "false" });
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(isExpanded, (await GetItem(id)).Contains("menu-open"));
+        }
+        using var missing = await app.Client.Post("/projects/setexpanded", new() { ["id"] = "nope", ["isExpanded"] = "true" });
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_trash_has_a_heading_for_each_kind()
+    {
+        var (project, task, note) = (NewName("P"), NewName("T"), NewName("N"));
+        _ = await app.Client.Post("/projects/delete", new() { ["id"] = await app.AddProject(project) });
+        _ = await app.Client.Post("/projects/tasks/delete", new() { ["id"] = await app.AddTask(task) });
+        _ = await app.TrashNote(await app.AddNote(note));
+        AssertOrder(await GetContent("/trash"), "</i>Projects <", project, "</i>Tasks <", task, "</i>Notes <", note);
+    }
+
+    [Fact]
+    public async Task What_is_inside_a_project_on_hold_is_on_hold_too()
+    {
+        var name = NewName();
+        var id = await app.AddProject(name);
+        var insideId = await AddInside(id, NewName());
+        var title = NewName();
+        _ = await app.AddTask(title, insideId);
+        Assert.Contains(title, await GetContent("/tasks"));
+        var (taskCount, projectCount) = (await GetMenuCount("Tasks"), await GetMenuCount("Projects"));
+
+        _ = await app.Client.Post("/projects/save", new() { ["id"] = id, ["name"] = name, ["status"] = "OnHold" });
+        Assert.DoesNotContain(title, await GetContent("/tasks"));
+        Assert.Contains($"On hold, like {name}", await GetContent($"/projects/{insideId}"));
+        var pausedId = await AddInside(insideId, NewName(), "OnHold");
+        Assert.Contains("On hold</small>", (await GetContent($"/projects/{insideId}")).Split($"data-project-id=\"{pausedId}\"")[1]);
+        Assert.Equal((taskCount - 1, projectCount - 2), (await GetMenuCount("Tasks"), await GetMenuCount("Projects")));
+    }
+
+    [Fact]
+    public async Task Trash_with_projects_inside()
+    {
+        var id = await app.AddProject(NewName());
+        var insideId = await AddInside(id, NewName("Inside"));
+        var goneName = NewName("Gone before");
+        var goneId = await AddInside(id, goneName);
+        var title = NewName();
+        var taskId = await app.AddTask(title, insideId);
+        Task<string?> GetName(string projectId) => app.Database.Get<string>("select name from projects where id = $1", projectId);
+
+        using (var response = await app.Client.Post("/projects/delete", new() { ["id"] = goneId }))
+            Assert.Equal($"/projects/{id}", response.Headers.Location!.ToString());
+        _ = await app.Client.Post("/projects/delete", new() { ["id"] = id });
+        Assert.DoesNotContain(title, await GetContent("/tasks"));
+        using (var response = await app.Client.Get($"/projects/{insideId}"))
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        // Only what was deleted by itself is listed
+        var trash = await GetContent("/trash");
+        Assert.Contains(goneName, trash);
+        Assert.DoesNotContain(insideId, trash);
+
+        _ = await app.Client.Post("/trash/RestoreProject", new() { ["id"] = id });
+        Assert.Contains(title, await GetContent($"/projects/{insideId}"));
+        Assert.DoesNotContain(goneName, await GetContent($"/projects/{id}"));
+
+        _ = await app.Client.Post("/projects/delete", new() { ["id"] = id });
+        _ = await app.Client.Post("/trash/DeleteProjectForever", new() { ["id"] = id });
+        Assert.Null(await GetName(insideId));
+        Assert.Null(await GetTask<string>(taskId, "id"));
+        Assert.NotNull(await GetName(goneId));
+        // What it was part of is gone
+        _ = await app.Client.Post("/trash/RestoreProject", new() { ["id"] = goneId });
+        Assert.Contains(goneName, await GetContent("/projects"));
+    }
+
     [Fact]
     public async Task Home_has_only_the_tasks_that_are_due()
     {

@@ -67,12 +67,16 @@
                                 <input type="checkbox" id="hat-project-none" name="projectIds" value="@HatController.NO_PROJECT" class="custom-control-input" checked="@(hat.ProjectIds.Contains(""))" />
                                 <label for="hat-project-none" class="custom-control-label font-weight-normal text-break">No project</label>
                             </div>
-                            @foreach (var project in Model.Projects.Where(x => x.Status == ProjectStatus.Active || hat.ProjectIds.Contains(x.Id)))
+                            @foreach (var project in Model.Projects.Where(x => x.IsActive || hat.ProjectIds.Contains(x.Id)))
                             {
                                 <div class="custom-control custom-checkbox custom-control-inline">
                                     <input type="checkbox" id="hat-project-@project.Id" name="projectIds" value="@project.Id" class="custom-control-input" checked="@(hat.ProjectIds.Contains(project.Id))" />
-                                    <label for="hat-project-@project.Id" class="custom-control-label font-weight-normal text-break">@project.Name</label>
+                                    <label for="hat-project-@project.Id" class="custom-control-label font-weight-normal text-break">@project.PathName</label>
                                 </div>
+                            }
+                            @if (Model.Projects.Any(x => x.Parent != null))
+                            {
+                                <small class="d-block text-muted">With the projects inside them.</small>
                             }
                         </fieldset>
                         <div class="form-row">

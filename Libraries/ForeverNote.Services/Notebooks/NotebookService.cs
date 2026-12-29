@@ -193,7 +193,7 @@ namespace ForeverNote.Services.Notebooks
                 ////    }
 
                 ////}
-                var notebooks = query.OrderBy(x => x.DisplayOrder).ToList();
+                var notebooks = query.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Name).ToList();
                 if (!includeAllLevels) return notebooks;
                 var childNotebooks = new List<Notebook>();
                 //add child levels
@@ -418,15 +418,16 @@ namespace ForeverNote.Services.Notebooks
                 var inbox = await GetInbox();
                 if (inbox == null)
                 {
-                    inbox = new Notebook { Name = "Inbox", ParentNotebookId = "", IsInbox = true };
+                    inbox = new Notebook { Name = "Inbox", ParentNotebookId = "", IsInbox = true, DisplayOrder = Notebook.INBOX_DISPLAY_ORDER };
                     await InsertNotebook(inbox);
                 }
                 else if (!inbox.IsInbox)
                 {
                     // From now on it can have any name
                     await _notebookRepository.UpdateField(inbox.Id, x => x.IsInbox, true);
+                    await _notebookRepository.UpdateField(inbox.Id, x => x.DisplayOrder, Notebook.INBOX_DISPLAY_ORDER);
                     await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
-                    inbox.IsInbox = true;
+                    (inbox.IsInbox, inbox.DisplayOrder) = (true, Notebook.INBOX_DISPLAY_ORDER);
                 }
                 return inbox;
             }
@@ -444,9 +445,6 @@ namespace ForeverNote.Services.Notebooks
         {
             if (notebook == null)
                 throw new ArgumentNullException(nameof(notebook));
-
-            if (notebook.DisplayOrder == 0)
-                notebook.DisplayOrder = GetLastDisplayOrder(notebook);
 
             _ = await _notebookRepository.InsertAsync(notebook);
 
@@ -481,11 +479,6 @@ namespace ForeverNote.Services.Notebooks
                 parentNotebook = await GetNotebookById(parentNotebook.ParentNotebookId);
             }
 
-            // Its place was between other notebooks
-            var oldParentId = _notebookRepository.Table.Where(x => x.Id == notebook.Id).Select(x => x.ParentNotebookId).FirstOrDefault();
-            if ((oldParentId ?? "") != notebook.ParentNotebookId)
-                notebook.DisplayOrder = GetLastDisplayOrder(notebook);
-
             _ = await _notebookRepository.UpdateAsync(notebook);
 
             //cache
@@ -503,18 +496,6 @@ namespace ForeverNote.Services.Notebooks
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
         }
 
-        /// <summary>
-        /// The place after the notebooks with the same parent, or 0 when those are in the order of their names
-        /// </summary>
-        private int GetLastDisplayOrder(Notebook notebook)
-        {
-            var parentId = notebook.ParentNotebookId ?? "";
-            var last = _notebookRepository.Table
-                .Where(x => (x.ParentNotebookId ?? "") == parentId && x.Id != notebook.Id)
-                .Max(x => (int?)x.DisplayOrder) ?? 0;
-            return last > 0 ? last + 1 : 0;
-        }
-
         public virtual async Task MoveNotebook(string notebookId, bool isUp)
         {
             // In the order of the menu
@@ -526,11 +507,19 @@ namespace ForeverNote.Services.Notebooks
             if (to < 0 || to >= siblings.Count)
                 return;
 
+            // The two trade their numbers, so the ones that the user chose for the others stay
+            var orders = siblings.Select(x => x.DisplayOrder).ToList();
             (siblings[from], siblings[to]) = (siblings[to], siblings[from]);
+            var first = Math.Min(from, to);
+            // Between them, and next to the ones around them
+            var isClear = Enumerable.Range(first - 1, 3).Where(i => i >= 0 && i + 1 < orders.Count).All(i => orders[i] < orders[i + 1]);
+            // With the same numbers they would go by name. One at the top with a negative number, like the Inbox, keeps that.
+            if (!isClear)
+                orders = orders.Select((x, i) => i == 0 && x < 0 ? x : i + 1).ToList();
             for (var i = 0; i < siblings.Count; i++)
             {
-                if (siblings[i].DisplayOrder != i + 1)
-                    await _notebookRepository.UpdateField(siblings[i].Id, x => x.DisplayOrder, i + 1);
+                if (siblings[i].DisplayOrder != orders[i])
+                    await _notebookRepository.UpdateField(siblings[i].Id, x => x.DisplayOrder, orders[i]);
             }
 
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);

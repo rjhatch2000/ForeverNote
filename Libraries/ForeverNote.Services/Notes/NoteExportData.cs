@@ -1,7 +1,9 @@
+using ForeverNote.Core.Domain.Notebooks;
 using System;
 using System.Collections.Generic;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ForeverNote.Services.Notes
 {
@@ -44,7 +46,13 @@ namespace ForeverNote.Services.Notes
             public bool IsInbox { get; set; }
             /// <summary>The path of the picture in the ZIP file, or null</summary>
             public string Picture { get; set; }
+            /// <summary>Only in older exports, where 0 was none</summary>
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
             public int DisplayOrder { get; set; }
+            /// <summary>Null in older exports</summary>
+            public int? SortOrder { get; set; }
+
+            public int GetSortOrder() => SortOrder ?? (IsInbox ? Notebook.INBOX_DISPLAY_ORDER : DisplayOrder == 0 ? Notebook.DEFAULT_DISPLAY_ORDER : DisplayOrder);
             public DateTime CreatedOnUtc { get; set; }
             public DateTime UpdatedOnUtc { get; set; }
         }
@@ -84,6 +92,8 @@ namespace ForeverNote.Services.Notes
         public class ProjectData
         {
             public string Id { get; set; }
+            /// <summary>Empty at the top level</summary>
+            public string ParentId { get; set; }
             public string Name { get; set; }
             public string Description { get; set; }
             public string Status { get; set; }

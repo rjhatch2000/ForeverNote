@@ -112,10 +112,11 @@ namespace ForeverNote.API.Controllers
             if (notebook == null)
                 return NotFound();
 
-            // The model doesn't have all of these, and a program may leave out the picture
+            // The model doesn't have all of these, and a program may leave out the picture and the order
             var entity = model!.ToEntity();
             entity.IsInbox = notebook.IsInbox;
             entity.PictureId = notebook.PictureId;
+            entity.DisplayOrder = model.DisplayOrder ?? notebook.DisplayOrder;
             entity.CreatedOnUtc = notebook.CreatedOnUtc;
             await _notebookService.UpdateNotebook(entity);
 

@@ -41,7 +41,7 @@
                     <option value="@TaskGridFilter.NO_PROJECT" selected="@(filter.Project == TaskGridFilter.NO_PROJECT)">No project</option>
                     @foreach (var project in projects)
                     {
-                        <option value="@project.Id" selected="@(project.Id == filter.Project)">@project.Name</option>
+                        <option value="@project.Id" selected="@(project.Id == filter.Project)">@project.PathName</option>
                     }
                 </select>
             </div>
@@ -101,7 +101,7 @@
                             <option value="">No project</option>
                             @foreach (var project in projects)
                             {
-                                <option value="@project.Id">@project.Name</option>
+                                <option value="@project.Id">@project.PathName</option>
                             }
                         </select>
                     </span>

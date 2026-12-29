@@ -110,6 +110,38 @@ public class NotebooksTests(App app)
     }
 
     [Fact]
+    public async Task The_sort_order_is_a_number_that_can_be_changed()
+    {
+        var parentId = await app.AddNotebook(NewName());
+        var ids = new Dictionary<string, string>();
+        foreach (var name in new[] { "A", "B", "C", "D" })
+            ids[name] = await app.AddNotebook(name + parentId, parentId);
+        Assert.Equal(999, await app.GetNotebook<int>(ids["A"], "display_order"));
+        Task SetOrder(string name, int order) => app.Client.Post("/Notebooks/EditNotebook", new() { ["NotebookId"] = ids[name], ["ParentNotebookId"] = parentId, ["DisplayOrder"] = $"{order}" });
+        Task<string?> GetOrders() => app.Database.Get<string>("select string_agg(left(name, 1) || display_order, ' ' order by display_order, name) from notebooks where parent_notebook_id = $1", parentId);
+
+        await SetOrder("C", -5);
+        await SetOrder("D", 10);
+        Assert.Equal("C-5 D10 A999 B999", await GetOrders());
+        Assert.Contains("value=\"-5\"", await app.Client.GetPage($"/Notebooks/EditNotebook?id={ids["C"]}"));
+        var menu = await app.Client.GetPage("/tags");
+        Assert.Equal("CDAB", string.Concat(ids.Keys.OrderBy(x => menu.IndexOf($"data-menu-item=\"notebook-{ids[x]}\""))));
+
+        // Two trade their numbers. When that isn't enough, all are numbered, but the one at the top stays there.
+        _ = await app.Client.Post("/Notebooks/MoveNotebook", new() { ["notebookId"] = ids["D"], ["isUp"] = "true" });
+        Assert.Equal("D-5 C10 A999 B999", await GetOrders());
+        _ = await app.Client.Post("/Notebooks/MoveNotebook", new() { ["notebookId"] = ids["B"], ["isUp"] = "true" });
+        Assert.Equal("D-5 C2 B3 A4", await GetOrders());
+    }
+
+    [Fact]
+    public async Task The_Inbox_is_at_the_top()
+    {
+        _ = await app.AddNote(NewName());
+        Assert.Equal(-999, await app.Database.Get<int>("select display_order from notebooks where is_inbox"));
+    }
+
+    [Fact]
     public async Task A_notebook_can_not_be_moved_into_itself()
     {
         var name = NewName();

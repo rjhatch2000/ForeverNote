@@ -52,10 +52,11 @@ namespace ForeverNote.MVC.Controllers
                 Response.Cookies.Append(COOKIE, url, new CookieOptions { MaxAge = TimeSpan.FromDays(365), HttpOnly = true, SameSite = SameSiteMode.Lax });
 
             var open = board.All.Where(x => x.CompletedOnUtc == null).ToList();
-            var counts = open.GroupBy(x => board.GetProject(x)?.Id ?? TaskBoard.NO_PROJECT).ToDictionary(x => x.Key, x => x.Count());
+            // A task also counts for the projects that its project is part of
+            var counts = open.SelectMany(x => board.GetProject(x) is { } y ? y.GetPath().Select(z => z.Id).Where(y.IsActiveIn) : [TaskBoard.NO_PROJECT]).GroupBy(x => x).ToDictionary(x => x.Key, x => x.Count());
             BoardChoice GetProjectChoice(string id, string name) => new(id, name, counts.GetValueOrDefault(id), board.ProjectIds.Contains(id));
             // The tags of what is on the board, and the chosen ones, or those couldn't be switched off
-            var tags = open.Where(x => board.IsActive(x) || board.ProjectIds.Contains(x.ProjectId)).SelectMany(board.GetTags)
+            var tags = open.Where(x => board.IsActive(x) || board.IsChosen(x)).SelectMany(board.GetTags)
                 .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
                 .Select(x => new BoardChoice(x.Key, x.Key, x.Count(), board.Tags.Contains(x.Key, StringComparer.OrdinalIgnoreCase)))
                 .ToList();
@@ -63,8 +64,8 @@ namespace ForeverNote.MVC.Controllers
 
             return View(new BoardViewModel(
                 board,
-                projects.Where(x => x.Status != ProjectStatus.Finished || board.ProjectIds.Contains(x.Id))
-                    .Select(x => GetProjectChoice(x.Id, x.Name + (x.Status == ProjectStatus.Active ? "" : $" ({TaskText.Get(x.Status).ToLowerInvariant()})")))
+                projects.Where(x => x.PathStatus != ProjectStatus.Finished || board.ProjectIds.Contains(x.Id))
+                    .Select(x => GetProjectChoice(x.Id, x.PathName + (x.IsActive ? "" : $" ({TaskText.Get(x.PathStatus).ToLowerInvariant()})")))
                     .Append(GetProjectChoice(TaskBoard.NO_PROJECT, "No project"))
                     .ToList(),
                 tags.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList()));
@@ -86,7 +87,7 @@ namespace ForeverNote.MVC.Controllers
 
             var newTags = await _taskChangeService.ParseTags(tags);
             // Then the filter shows it already
-            if (project?.Tags.Intersect(newTags, StringComparer.OrdinalIgnoreCase).Any() == true)
+            if (project?.PathTags.Intersect(newTags, StringComparer.OrdinalIgnoreCase).Any() == true)
                 newTags = [];
             var task = new ProjectTask { ProjectId = project?.Id ?? "", Tags = newTags };
             TaskBoard.SetStage(task, stage);

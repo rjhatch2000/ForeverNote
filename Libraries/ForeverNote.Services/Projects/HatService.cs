@@ -74,7 +74,7 @@ namespace ForeverNote.Services.Projects
             var projects = await GetProjects();
             return (await _projectService.GetTasks())
                 .Where(x => x.ReadyOnUtc != null && !x.IsWaitingOn && IsIn(hat, x, projects))
-                .Where(x => !projects.TryGetValue(x.ProjectId ?? "", out var project) || project.Status == ProjectStatus.Active)
+                .Where(x => !projects.TryGetValue(x.ProjectId ?? "", out var project) || project.IsActive)
                 .OrderBy(x => x.ReadyOnUtc)
                 .ToList();
         }
@@ -86,7 +86,7 @@ namespace ForeverNote.Services.Projects
             var project = projects.GetValueOrDefault(task.ProjectId ?? "");
             var priority = ProjectService.GetPriority(task, project);
             var isReward = RewardService.IsReward(task, project);
-            return (hat.ProjectIds.Count == 0 || hat.ProjectIds.Contains(project?.Id ?? "")) &&
+            return (hat.ProjectIds.Count == 0 || (project == null ? hat.ProjectIds.Contains("") : hat.ProjectIds.Any(project.IsPartOf))) &&
                 (hat.Priorities.Count == 0 || hat.Priorities.Contains((int)priority)) &&
                 (hat.Efforts.Count == 0 || hat.Efforts.Contains((int)task.Effort)) &&
                 (hat.IsToDo == null || hat.IsToDo == task.IsToDo) &&

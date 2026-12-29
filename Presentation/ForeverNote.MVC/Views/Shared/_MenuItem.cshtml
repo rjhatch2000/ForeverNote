@@ -50,7 +50,7 @@ else*@
         liCssClass += "has-treeview ";
     }
 
-    // The notebooks remember this in the database, the item above them in a cookie (see site.js)
+    // The notebooks and projects remember this in the database, the items above them in a cookie (see site.js)
     var isExpanded = Model.Expanded || Context.Request.Cookies[$"menu-{Model.SystemName}"] == "1";
     if (isActive || hasChildNodes && isExpanded)
     {
@@ -62,7 +62,7 @@ else*@
     }
 
     <li data-menu-item="@Model.SystemName" @(!String.IsNullOrEmpty(liCssClass) ? Html.Raw("class=\"" + liCssClass + "\"") : null)>
-        <a href="@url" @(isActive ? Html.Raw("class=\"nav-link active\"") : Html.Raw("class=\"nav-link\""))>
+        <a href="@url" title="@(Model.Count == null ? null : $"{Model.Title} ({Model.Count})")" @(isActive ? Html.Raw("class=\"nav-link active\"") : Html.Raw("class=\"nav-link\""))>
             @if (Model.PictureUrl != null)
             {
                 <img src="@Model.PictureUrl" alt="" class="nav-icon notebook-picture" />
@@ -81,10 +81,14 @@ else*@
                     <i class="right fas fa-angle-left menu-toggle" title="Expand / collapse"></i>
                 }
             </p>
+            @if (Model.Count != null)
+            {
+                <span class="menu-count">(@Model.Count)</span>
+            }
         </a>
         @if (Model.SystemName?.StartsWith("notebook-") == true)
         {
-            <div class="dropdown notebook-actions" data-notebook-id="@Model.SystemName["notebook-".Length..]">
+            <div class="dropdown menu-actions notebook-actions" data-notebook-id="@Model.SystemName["notebook-".Length..]">
                 <button type="button" class="btn btn-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
                     <i class="fas fa-ellipsis-v fa-fw"></i>
                 </button>
@@ -96,6 +100,21 @@ else*@
                     <button type="button" class="dropdown-item" data-notebook-action="move-down">Move Down</button>
                     <div class="dropdown-divider"></div>
                     <button type="button" class="dropdown-item" data-notebook-action="edit">Edit Notebook</button>
+                </div>
+            </div>
+        }
+        @if (Model.SystemName?.StartsWith("project-") == true)
+        {
+            var projectId = Model.SystemName["project-".Length..];
+            <div class="dropdown menu-actions">
+                <button type="button" class="btn btn-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
+                    <i class="fas fa-ellipsis-v fa-fw"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-right">
+                    <a class="dropdown-item" href="/projects/@projectId#add-tasks">Add Task</a>
+                    <a class="dropdown-item" href="/projects/new?parentId=@projectId">Add Subproject</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="/projects/@projectId/edit">Edit Project</a>
                 </div>
             </div>
         }

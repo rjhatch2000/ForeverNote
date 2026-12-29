@@ -22,9 +22,9 @@
             {
                 <select name="projectId" class="custom-select mr-2 mb-2" aria-label="Project">
                     <option value="">No project</option>
-                    @foreach (var project in Model.Projects.Where(x => x.Status == ProjectStatus.Active))
+                    @foreach (var project in Model.Projects.Where(x => x.IsActive))
                     {
-                        <option value="@project.Id">@project.Name</option>
+                        <option value="@project.Id">@project.PathName</option>
                     }
                 </select>
             }

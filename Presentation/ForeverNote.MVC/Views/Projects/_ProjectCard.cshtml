@@ -1,0 +1,50 @@
+@using ForeverNote.Core.Domain.Projects
+@model ProjectCardViewModel
+
+@{
+    var item = Model.Summary;
+    var depth = item.Project.GetPath().Count;
+}
+
+<div class="card project-card" data-project-id="@item.Project.Id">
+    <div class="card-body">
+        <h5 class="mb-1"><a href="/projects/@item.Project.Id" class="text-break">@item.Project.Name</a>
+            @* At the top level, the heading above the cards says it *@
+            @if (item.Project.Parent != null && item.Project.Status != ProjectStatus.Active)
+            {
+                <small class="badge badge-secondary">@TaskText.Get(item.Project.Status)</small>
+            }
+        </h5>
+        @await Html.PartialAsync("_ProjectProgress", item)
+        @await Html.PartialAsync("_Tags", item.Project.Tags)
+        @if (item.Project.Status != ProjectStatus.Finished && item.Open + item.Done > 0)
+        {
+            <div class="mt-2 text-break">
+                @if (item.Next != null)
+                {
+                    <span class="text-muted">Next:</span> <a href="/projects/tasks/@item.Next.Id">@item.Next.Title</a>
+                }
+                else
+                {
+                    <span class="text-muted">@(item.Open > 0 ? "Everything is waiting" : "No next task")</span>
+                }
+            </div>
+        }
+        @if (Model.Inside.Count > 0)
+        {
+            <ul class="list-unstyled mt-2 mb-0 project-inside">
+                @foreach (var inside in Model.Inside)
+                {
+                    <li class="text-break" style="padding-left: @(inside.Project.GetPath().Count - depth - 1)rem">
+                        <a href="/projects/@inside.Project.Id">@inside.Project.Name</a>
+                        @if (inside.Project.Status != ProjectStatus.Active)
+                        {
+                            <span class="badge badge-secondary">@TaskText.Get(inside.Project.Status)</span>
+                        }
+                        <small class="text-muted ml-1">@inside.Progress</small>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>

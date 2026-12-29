@@ -32,7 +32,7 @@
         {
             <p><a href="/tasks">@Model.LooseTaskCount @(Model.LooseTaskCount == 1 ? "task" : "tasks") without a project</a></p>
         }
-        @foreach (var group in Model.Projects.GroupBy(x => x.Project.Status))
+        @foreach (var group in Model.Projects.Where(x => x.Project.Parent == null).GroupBy(x => x.Project.Status))
         {
             if (group.Key != ProjectStatus.Active)
             {
@@ -42,26 +42,7 @@
                 @foreach (var item in group)
                 {
                     <div class="col-md-6 col-xl-4">
-                        <div class="card project-card" data-project-id="@item.Project.Id">
-                            <div class="card-body">
-                                <h5 class="mb-1"><a href="/projects/@item.Project.Id" class="text-break">@item.Project.Name</a></h5>
-                                @await Html.PartialAsync("_ProjectProgress", item)
-                                @await Html.PartialAsync("_Tags", item.Project.Tags)
-                                @if (group.Key != ProjectStatus.Finished && item.Open + item.Done > 0)
-                                {
-                                    <div class="mt-2 text-break">
-                                        @if (item.Next != null)
-                                        {
-                                            <span class="text-muted">Next:</span> <a href="/projects/tasks/@item.Next.Id">@item.Next.Title</a>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">@(item.Open > 0 ? "Everything is waiting" : "No next task")</span>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        </div>
+                        @await Html.PartialAsync("_ProjectCard", ProjectCardViewModel.Create(item, Model.Projects))
                     </div>
                 }
             </div>

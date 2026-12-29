@@ -48,7 +48,7 @@
                                     <option value="">No project</option>
                                     @foreach (var project in Model.Projects)
                                     {
-                                        <option value="@project.Id" selected="@(project.Id == task.ProjectId)">@project.Name</option>
+                                        <option value="@project.Id" selected="@(project.Id == task.ProjectId)">@project.PathName</option>
                                     }
                                 </select>
                             </div>

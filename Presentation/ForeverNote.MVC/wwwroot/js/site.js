@@ -34,13 +34,17 @@ document.addEventListener('click', function (event) {
         expandedSaves = expandedSaves.then(function () {
             return postForm('/Notebooks/SetExpanded', { notebookId: name.substring('notebook-'.length), isExpanded: isExpanded });
         }).catch(function () { }); // It only matters for the next page
+    } else if (name.startsWith('project-')) {
+        expandedSaves = expandedSaves.then(function () {
+            return postForm('/projects/setexpanded', { id: name.substring('project-'.length), isExpanded: isExpanded });
+        }).catch(function () { });
     } else {
         document.cookie = 'menu-' + name + '=' + (isExpanded ? 1 : 0) + '; path=/; max-age=31536000; samesite=lax';
     }
 }, true);
 
-// The actions of a notebook in the menu. The menu scrolls, and would cut off the list of actions if it wasn't fixed.
-$('.notebook-actions > [data-toggle=dropdown]').dropdown({ popperConfig: { positionFixed: true } });
+// The actions of a notebook or project in the menu. The menu scrolls, and would cut off the list of actions if it wasn't fixed.
+$('.menu-actions > [data-toggle=dropdown]').dropdown({ popperConfig: { positionFixed: true } });
 
 // The first one can't go up, and the last one can't go down
 $('.notebook-actions').on('show.bs.dropdown', function () {
@@ -208,6 +212,35 @@ function showMenuCount(menuItem, count) {
     var text = document.querySelector('[data-menu-item=' + menuItem + '] p');
     if (text)
         text.textContent = text.textContent.replace(/\(\d+\)/, '(' + count + ')');
+    if (menuItem === 'Tasks')
+        showProjectCounts();
+}
+
+// The projects in the menu have the number of their tasks too
+var projectCountsRequest = 0;
+async function showProjectCounts() {
+    var items = document.querySelectorAll('[data-menu-item^="project-"]');
+    if (items.length === 0)
+        return;
+    var request = ++projectCountsRequest;
+    try {
+        var response = await fetch('/projects/opencounts');
+        if (!response.ok || response.redirected)
+            return;
+        var counts = await response.json();
+    } catch {
+        return; // The next page has them
+    }
+    if (request !== projectCountsRequest)
+        return; // Another task was changed in the meantime
+    items.forEach(function (item) {
+        var count = counts[item.dataset.menuItem.substring('project-'.length)];
+        if (count === undefined)
+            return;
+        var link = item.querySelector('.nav-link');
+        link.querySelector('.menu-count').textContent = '(' + count + ')';
+        link.title = link.title.replace(/\(\d+\)$/, '(' + count + ')');
+    });
 }
 
 document.addEventListener('click', async function (event) {

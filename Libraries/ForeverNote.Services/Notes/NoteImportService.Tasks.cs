@@ -59,36 +59,59 @@ namespace ForeverNote.Services.Notes
 
             // Projects. One with the same name is the same, just like a notebook.
             var projects = await _projectRepository.Table.ToListAsync(cancellationToken);
+            ProjectTree.Link(projects);
             var projectIds = new Dictionary<string, string>();
             var newProjects = new List<Project>();
-            foreach (var item in data.Projects.Where(x => !string.IsNullOrEmpty(x.Id)))
+            var projectItems = data.Projects.Where(x => !string.IsNullOrEmpty(x.Id)).DistinctBy(x => x.Id).ToDictionary(x => x.Id);
+            foreach (var item in projectItems.Values)
+                _ = ImportProject(item, []);
+
+            // The project that it is part of goes first
+            Project ImportProject(NoteExportData.ProjectData item, HashSet<string> children)
             {
-                var name = OneLine(item.Name);
-                var project = projects.Find(x => x.Id == item.Id) ?? projects.Find(x => !x.IsDeleted && string.Equals(x.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase));
+                if (projectIds.TryGetValue(item.Id, out var newId))
+                    return projects.Find(x => x.Id == newId);
+
+                var project = projects.Find(x => x.Id == item.Id);
                 if (project == null)
                 {
-                    project = new Project
-                    {
-                        Id = GetId(item.Id),
-                        Name = name,
-                        Description = Clean(item.Description),
-                        Status = GetValue<ProjectStatus>(item.Status),
-                        IsOngoing = item.IsOngoing,
-                        Priority = GetValue<TaskPriority>(item.Priority),
-                        IsReward = item.IsReward,
-                        NotebookId = notebookIds.GetValueOrDefault(item.NotebookId ?? "") ?? "",
-                        Tags = GetTags(item.Tags),
-                        CreatedOnUtc = GetTime(item.CreatedOnUtc),
-                        UpdatedOnUtc = GetTime(item.UpdatedOnUtc),
-                    };
-                    projects.Add(project);
-                    newProjects.Add(project);
+                    // At the top level, also when it is inside itself, or when nobody would find it because the other one is in the trash
+                    _ = children.Add(item.Id);
+                    var parent = projectItems.TryGetValue(item.ParentId ?? "", out var parentItem) && !children.Contains(parentItem.Id) ? ImportProject(parentItem, children) : null;
+                    if (parent?.IsInTrash == true)
+                        parent = null;
+                    var name = OneLine(item.Name);
+                    project = projects.Find(x => !x.IsInTrash && x.Parent == parent && string.Equals(x.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase)) ?? AddProject(item, name, parent);
                 }
-                _ = projectIds.TryAdd(item.Id, project.Id);
+                projectIds[item.Id] = project.Id;
+                return project;
+            }
+
+            Project AddProject(NoteExportData.ProjectData item, string name, Project parent)
+            {
+                var project = new Project
+                {
+                    Id = GetId(item.Id),
+                    ParentId = parent?.Id ?? "",
+                    Parent = parent,
+                    Name = name,
+                    Description = Clean(item.Description),
+                    Status = GetValue<ProjectStatus>(item.Status),
+                    IsOngoing = item.IsOngoing,
+                    Priority = GetValue<TaskPriority>(item.Priority),
+                    IsReward = item.IsReward,
+                    NotebookId = notebookIds.GetValueOrDefault(item.NotebookId ?? "") ?? "",
+                    Tags = GetTags(item.Tags),
+                    CreatedOnUtc = GetTime(item.CreatedOnUtc),
+                    UpdatedOnUtc = GetTime(item.UpdatedOnUtc),
+                };
+                projects.Add(project);
+                newProjects.Add(project);
+                return project;
             }
             await _projectRepository.InsertManyAsync(newProjects);
             result.ProjectsAdded = newProjects.Count;
-            var trashedProjectIds = projects.Where(x => x.IsDeleted).Select(x => x.Id).ToHashSet();
+            var trashedProjectIds = projects.Where(x => x.IsInTrash).Select(x => x.Id).ToHashSet();
 
             // Tasks
             var isInTrash = await _taskRepository.Table.ToDictionaryAsync(x => x.Id, x => x.IsDeleted || trashedProjectIds.Contains(x.ProjectId), cancellationToken);
