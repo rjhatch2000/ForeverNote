@@ -8,6 +8,7 @@ using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Projects;
+using ForeverNote.Core.Domain.Reports;
 using ForeverNote.Core.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -107,6 +108,8 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<Setting>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<TranslationResource>().HasIndex(x => new { x.LanguageId, x.Name });
             _ = modelBuilder.Entity<Log>().HasIndex(x => x.CreatedOnUtc);
+            _ = modelBuilder.Entity<UsageCount>().HasIndex(x => new { x.Day, x.UserId }).IsUnique();
+            _ = modelBuilder.Entity<UsageCount>().HasIndex(x => new { x.UserId, x.Day });
             _ = modelBuilder.Entity<AccessLogEntry>().HasIndex(x => x.CreatedOnUtc);
             _ = modelBuilder.Entity<ActivityLog>().HasIndex(x => x.CreatedOnUtc);
 

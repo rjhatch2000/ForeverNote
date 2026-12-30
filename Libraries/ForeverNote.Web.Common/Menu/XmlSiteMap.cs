@@ -215,6 +215,7 @@ namespace ForeverNote.Web.Common.Menu
             trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount() + await _projectService.GetDeletedCount());
 
             RootNode.ChildNodes.First(x => x.SystemName == "ScheduleTasks").Visible = await _currentAccount.Can(Permission.ManageScheduledTasks);
+            RootNode.ChildNodes.First(x => x.SystemName == "Reports").Visible = await _currentAccount.Can(Permission.ViewReports);
 
             // Get the notebooks...
             var notebooksNode = RootNode.ChildNodes.First(x => x.SystemName == "Notebooks");

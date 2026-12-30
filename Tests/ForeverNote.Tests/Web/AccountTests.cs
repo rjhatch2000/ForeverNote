@@ -242,7 +242,7 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Only_the_administrator_changes_the_app()
     {
         using var other = await app.AddUser(NewEmail());
-        foreach (var url in new[] { "/scheduletasks", "/settings/accounts", "/settings/roles", "/settings/roles/new", "/settings/roles/user", "/settings/log" })
+        foreach (var url in new[] { "/scheduletasks", "/reports", "/settings/accounts", "/settings/roles", "/settings/roles/new", "/settings/roles/user", "/settings/log" })
         {
             using var response = await other.Get(url);
             Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{url} gave {response.StatusCode}");

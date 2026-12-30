@@ -40,6 +40,16 @@ Invitations. At Settings, Accounts, it can give them roles, and switch accounts 
   an address that they can open, with HTTPS.
 - Everything from before there were accounts belongs to the account that was there, which became an administrator.
 
+## Reports
+
+The Reports page shows how many accounts, notebooks, notes, projects and tasks there are, and how that grows. It only has numbers, and
+doesn't count what is in the trash, or the Inbox as a notebook. Tasks that are done do count.
+
+- A scheduled task counts every hour, and keeps the last count of each day (in UTC). Growth shows from the first count on: what was there
+  before that can't be counted afterwards. Days that the app didn't run are missing.
+- The role Reporting only sees the totals, and only of days with at least 5 accounts. Seeing the counts of each account is another
+  permission, that Support has too.
+
 ## Forgot your password?
 
 Click "I forgot my password" on the login page, and enter your email. You get a link to choose a new password, that works once,

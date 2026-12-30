@@ -79,6 +79,8 @@ builder.Services.AddScheduleTask<BackupDatabaseScheduleTask>("Back up the databa
 builder.Services.AddScheduleTask<CopyBackupsScheduleTask>("Copy backups to the second folder", timeInterval: 60);
 //once a day, like the backup
 builder.Services.AddScheduleTask<EmptyTrashScheduleTask>($"Delete what was in the trash for {Trash.DAYS} days", timeInterval: 24 * 60);
+//every hour, so the last one of a day is close to its end
+builder.Services.AddScheduleTask<CountUsageScheduleTask>("Count what everyone has, for the reports", timeInterval: 60);
 builder.Services.AddAlerts();
 // end MVC Project services
 

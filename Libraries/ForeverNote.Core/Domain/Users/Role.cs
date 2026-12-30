@@ -36,6 +36,9 @@ namespace ForeverNote.Core.Domain.Users
             // Nobody can do these without seeing the accounts
             if (permissions.Contains(Permission.ManageAccounts) || permissions.Contains(Permission.ManageRoles))
                 _ = permissions.Add(Permission.ViewAccounts);
+            // It is on the page with the reports
+            if (permissions.Contains(Permission.ViewAccountUsage))
+                _ = permissions.Add(Permission.ViewReports);
             return permissions;
         }
     }

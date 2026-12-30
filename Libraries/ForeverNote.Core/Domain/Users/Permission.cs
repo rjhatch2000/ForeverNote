@@ -20,5 +20,9 @@ namespace ForeverNote.Core.Domain.Users
         ManageSettings,
         /// <summary>The scheduled tasks and the folder of the backups</summary>
         ManageScheduledTasks,
+        /// <summary>How much there is of all accounts together, and how it grows</summary>
+        ViewReports,
+        /// <summary>The same for each account</summary>
+        ViewAccountUsage,
     }
 }

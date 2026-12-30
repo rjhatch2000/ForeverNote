@@ -128,7 +128,7 @@ public class RoleTests(OwnApp app) : IClassFixture<OwnApp>
         foreach (var (id, name) in new[] { ("", NewName("more")), (manageRoles, "More"), ("support", "Support"), ("administrator", "Administrator"), ("user", "User") })
             Assert.Equal(HttpStatusCode.OK, await SaveRole(manager.Client, id, name, "ManageRoles", "ManageSettings"));
         Assert.Equal("{InviteOthers,ManageRoles}", await GetPermissions(manageRoles));
-        Assert.Equal("{ViewAccounts,ManageAccounts}", await GetPermissions("support"));
+        Assert.Equal("{ViewAccounts,ManageAccounts,ViewReports,ViewAccountUsage}", await GetPermissions("support"));
         Assert.Equal("{}", await GetPermissions("user"));
         foreach (var id in new[] { "support", "administrator", "user" })
             Assert.Equal(HttpStatusCode.NotFound, await Post(manager.Client, "/settings/roles/delete", new() { ["id"] = id }));
