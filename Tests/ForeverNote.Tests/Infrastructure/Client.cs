@@ -39,9 +39,10 @@ public sealed class Client(string address) : IDisposable
 
     public Task<HttpResponseMessage> Get(string url) => Http.GetAsync(url);
 
-    public Task<HttpResponseMessage> Post(string url, Dictionary<string, string> fields, string? referrer = null, string tokenPage = "/tags")
+    /// <param name="extra">For fields with the same name, like a list of checkboxes</param>
+    public Task<HttpResponseMessage> Post(string url, Dictionary<string, string> fields, string? referrer = null, string tokenPage = "/tags", IEnumerable<(string Name, string Value)>? extra = null)
     {
-        return Send(url, new FormUrlEncodedContent(fields), referrer, tokenPage);
+        return Send(url, new FormUrlEncodedContent(fields.Concat((extra ?? []).Select(x => new KeyValuePair<string, string>(x.Name, x.Value)))), referrer, tokenPage);
     }
 
     public Task<HttpResponseMessage> GetPart(string url, long from, long to)

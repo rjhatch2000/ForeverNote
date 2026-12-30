@@ -20,6 +20,14 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
     {
         _ = await app.Client.Post("/settings/email", []);
         await Save("Closed");
+        await SaveUserRole();
+    }
+
+    // What everyone can do
+    private async Task SaveUserRole(params string[] permissions)
+    {
+        using var response = await app.Client.Post("/settings/roles/save", new() { ["id"] = "user" }, extra: permissions.Select(x => ("permissions", x)));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
     public ValueTask DisposeAsync()
@@ -28,9 +36,9 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         return ValueTask.CompletedTask;
     }
 
-    private async Task Save(string mode, bool everyoneCanInvite = false)
+    private async Task Save(string mode)
     {
-        using var response = await app.Client.Post("/settings/accounts/registration", new() { ["Mode"] = mode, ["EveryoneCanInvite"] = everyoneCanInvite ? "true" : "false", ["Address"] = ADDRESS + "/" });
+        using var response = await app.Client.Post("/settings/accounts/registration", new() { ["Mode"] = mode, ["Address"] = ADDRESS + "/" });
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
@@ -91,10 +99,10 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         Assert.Null(await GetId(email));
 
         // Fields that aren't on the form change nothing
-        Assert.Equal(HttpStatusCode.Redirect, (await Post(visitor, "/register", new(Form($" {email.ToUpperInvariant()} ")) { ["IsAdmin"] = "true", ["CanInvite"] = "true" })).Status);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(visitor, "/register", new(Form($" {email.ToUpperInvariant()} ")) { ["RoleIds"] = "administrator", ["RoleIds[0]"] = "administrator" })).Status);
         // Signed in already
         _ = await visitor.GetPage("/notes");
-        Assert.Equal("false|false|true", await app.Database.Get<string>("select concat_ws('|', is_admin::text, can_invite::text, active::text) from users where email = $1", email));
+        Assert.Equal("{}|true", await app.Database.Get<string>("select concat_ws('|', role_ids::text, active::text) from users where email = $1", email));
         Assert.True(await app.CreateClient().SignIn(email, PASSWORD));
     }
 
@@ -127,8 +135,8 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         var (yesId, noId) = ((await GetId(yes))!, (await GetId(no))!);
         using (var other = await app.AddUser(NewEmail()))
         {
-            foreach (var action in new[] { "approve", "decline", "registration", "inviting" })
-                Assert.Equal(HttpStatusCode.Forbidden, (await Post(other, $"/settings/accounts/{action}", new() { ["id"] = yesId, ["Mode"] = "Open", ["canInvite"] = "true" }, "/tags")).Status);
+            foreach (var action in new[] { "approve", "decline", "registration", "roles" })
+                Assert.Equal(HttpStatusCode.Forbidden, (await Post(other, $"/settings/accounts/{action}", new() { ["id"] = yesId, ["Mode"] = "Open", ["roleIds"] = "inviter" }, "/tags")).Status);
             Assert.DoesNotContain("waiting-accounts", await other.GetPage("/"));
         }
         // Only with Approve
@@ -212,7 +220,7 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         _ = await second.GetPage(link);
         var results = await Task.WhenAll(Post(visitor, link, Form(""), link), Post(second, link, Form(""), link));
         _ = Assert.Single(results, x => x.Status == HttpStatusCode.Redirect);
-        Assert.Equal(1L, await app.Database.Get<long>("select count(*) from users where email = $1 and active and not is_admin", email));
+        Assert.Equal(1L, await app.Database.Get<long>("select count(*) from users where email = $1 and active and role_ids = '{}'", email));
         Assert.Contains("Made an account", await app.Client.GetPage("/settings/invitations"));
         Assert.Contains("already an account", (await Post(app.Client, "/settings/invitations", new() { ["email"] = email })).Text);
 
@@ -241,7 +249,7 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         await CheckDenied();
 
         // One account. The administrator sees what they sent, and not the other way around.
-        _ = await app.Client.Post("/settings/accounts/inviting", new() { ["id"] = id, ["canInvite"] = "true" });
+        _ = await app.Client.Post("/settings/accounts/roles", new() { ["id"] = id, ["roleIds"] = "inviter" });
         Assert.Contains("/settings/invitations", await other.GetPage("/settings"));
         var (ofAdmin, ofOther) = (NewEmail(), NewEmail());
         var adminLink = await GetLink(app.Client, ofAdmin);
@@ -261,12 +269,13 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
 
         // Not anymore: the links stop too
         var late = await GetLink(other, NewEmail());
-        _ = await app.Client.Post("/settings/accounts/inviting", new() { ["id"] = id, ["canInvite"] = "false" });
+        _ = await app.Client.Post("/settings/accounts/roles", new() { ["id"] = id });
         Assert.Equal(HttpStatusCode.NotFound, await GetStatus(late));
         await CheckDenied();
 
         // Everyone, with a limit
-        await Save("Closed", everyoneCanInvite: true);
+        await Save("Closed");
+        await SaveUserRole("InviteOthers");
         Assert.Equal(HttpStatusCode.OK, await GetStatus(late));
         for (var i = 2; i < 10; i++)
             _ = await GetLink(other, NewEmail());
@@ -353,14 +362,14 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
             Assert.Equal(HttpStatusCode.NotFound, (await Post(visitor, link, Passwords("a-third-password"))).Status);
         }
 
-        // Too old, and after the administrator chose a password
+        // Too old, and after the user chose another password
         await Forget();
         var old = await GetResetLink();
         await app.Database.Execute("update password_resets set expires_on_utc = now() where user_id = $1", id);
         Assert.Equal(HttpStatusCode.NotFound, await GetStatus(old));
         await Forget();
         var replaced = await GetResetLink();
-        _ = await app.Client.Post("/settings/accounts/password", new() { ["id"] = id, ["password"] = "from-the-administrator" });
+        await app.Database.Execute("update users set password_change_date_utc = now() + interval '1 second' where id = $1", id);
         Assert.Equal(HttpStatusCode.NotFound, await GetStatus(replaced));
 
         // An email that can't be sent doesn't count, and nobody who is switched off gets one
@@ -392,10 +401,9 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
             Assert.Contains("Enter the address of the app", text);
         }
         Assert.Equal(HttpStatusCode.Redirect, await GetStatus("/register"));
-        await Save("Approval", everyoneCanInvite: true);
+        await Save("Approval");
         var page = await app.Client.GetPage("/settings/accounts");
         Assert.Matches("id=\"registration-approval\"[^>]*checked", page);
-        Assert.Matches("id=\"invite-everyone\"[^>]*checked", page);
         Assert.Contains($"value=\"{ADDRESS}\"", page);
     }
 }

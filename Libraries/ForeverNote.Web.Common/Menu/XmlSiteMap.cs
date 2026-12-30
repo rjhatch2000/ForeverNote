@@ -1,6 +1,7 @@
 ﻿using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Domain.Projects;
+using ForeverNote.Core.Domain.Users;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Services.Media;
@@ -213,7 +214,7 @@ namespace ForeverNote.Web.Common.Menu
             var trashNode = RootNode.ChildNodes.First(x => x.SystemName == "Trash");
             trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount() + await _projectService.GetDeletedCount());
 
-            RootNode.ChildNodes.First(x => x.SystemName == "ScheduleTasks").Visible = await _currentAccount.IsAdmin();
+            RootNode.ChildNodes.First(x => x.SystemName == "ScheduleTasks").Visible = await _currentAccount.Can(Permission.ManageScheduledTasks);
 
             // Get the notebooks...
             var notebooksNode = RootNode.ChildNodes.First(x => x.SystemName == "Notebooks");

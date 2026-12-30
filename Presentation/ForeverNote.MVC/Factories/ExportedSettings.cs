@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Users;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Configuration;
 using ForeverNote.Services.Notes;
@@ -60,7 +61,7 @@ namespace ForeverNote.MVC.Factories
         {
             var name = settings.AppName?.Replace("\0", "").Trim();
             // These are for everyone
-            if (await _currentAccount.IsAdmin())
+            if (await _currentAccount.Can(Permission.ManageSettings))
             {
                 await _settingService.SaveSetting(new NoteAppSettings
                 {

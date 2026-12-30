@@ -68,7 +68,9 @@ namespace ForeverNote.Services.Users
                 {
                     // The one of the request ends before this does
                     await using var scope = _scopeFactory.CreateAsyncScope();
-                    await scope.ServiceProvider.GetRequiredService<PasswordResetLinks>().Send(email);
+                    var links = scope.ServiceProvider.GetRequiredService<PasswordResetLinks>();
+                    if (await scope.ServiceProvider.GetRequiredService<IUserService>().GetUserByEmail(email.Trim()) is { } user)
+                        _ = await links.Send(user);
                 }
                 catch (Exception exception)
                 {
@@ -77,11 +79,16 @@ namespace ForeverNote.Services.Users
             });
         }
 
-        private async Task Send(string email)
+        /// <summary>
+        /// Emails a link to the address of the account. Nobody else sees it, also not who asked for it.
+        /// </summary>
+        /// <returns>What went wrong, or null when it is sent</returns>
+        public async Task<string> Send(User user)
         {
-            var user = await _userService.GetUserByEmail(email.Trim());
-            if (!IsAvailable || user is not { Active: true, Deleted: false, IsSystemAccount: false })
-                return;
+            if (!IsAvailable)
+                return "Email isn't set up.";
+            if (user is not { Active: true, Deleted: false, IsSystemAccount: false })
+                return "This account can't sign in.";
 
             var code = RandomNumberGenerator.GetString(CHARACTERS, LENGTH);
             var hash = GetHash(code);
@@ -93,7 +100,7 @@ namespace ForeverNote.Services.Users
                 if (_passwordResetRepository.Table.Any(x => x.UserId == user.Id && x.UsedOnUtc == null && x.CreatedOnUtc > recently)
                     || _passwordResetRepository.Table.Count(x => x.UserId == user.Id && x.CreatedOnUtc > dayAgo) >= MAX_IN_DAY)
                 {
-                    return;
+                    return "It got a link already. Try it again later.";
                 }
                 _ = await _passwordResetRepository.InsertAsync(new PasswordReset { CodeHash = hash, UserId = user.Id, ExpiresOnUtc = now.AddMinutes(MINUTES) });
             }
@@ -110,7 +117,9 @@ namespace ForeverNote.Services.Users
                 _logger.LogError("Could not email a link for a new password: {Error}", error);
                 // So it can be tried again right away
                 await _passwordResetRepository.DeleteManyAsync(x => x.CodeHash == hash);
+                return "The email couldn't be sent.";
             }
+            return null;
         }
 
         /// <returns>The account that the link is for, or null when it doesn't work, or not anymore</returns>

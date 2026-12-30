@@ -38,7 +38,7 @@
                 <p class="small text-muted">
                     Alerts show up in the browser while a page of this app is open, also in a tab in the background.
                     With the browser plugin they also show up without such a page.
-                    The app has to be running, also for the emails. @if (await CurrentAccount.IsAdmin()) { <a href="/settings#email">Email settings</a> } else { <text>Those go to the email address that you sign in with.</text> }
+                    The app has to be running, also for the emails. @if (await CurrentAccount.Can(Permission.ManageSettings)) { <a href="/settings#email">Email settings</a> } else { <text>Those go to the email address that you sign in with.</text> }
                 </p>
             </div>
         </div>

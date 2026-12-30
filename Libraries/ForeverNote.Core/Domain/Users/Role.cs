@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace ForeverNote.Core.Domain.Users
+{
+    /// <summary>
+    /// What a group of users can do besides using their own notes. A user can have several: their permissions add up.
+    /// </summary>
+    public class Role : BaseEntity
+    {
+        /// <summary>Can do everything, also what is added later. It can't be changed or deleted.</summary>
+        public const string ADMINISTRATOR_ID = "administrator";
+
+        /// <summary>Everyone has this one, without it being in <see cref="User.RoleIds"/>. It can't be deleted.</summary>
+        public const string USER_ID = "user";
+
+        public const int MAX_NAME_LENGTH = 40;
+
+        public string Name { get; set; }
+
+        /// <summary>The names of the <see cref="Permission"/>s</summary>
+        public List<string> PermissionNames { get; set; } = [];
+
+        public bool IsAdministrator => Id == ADMINISTRATOR_ID;
+
+        public bool IsEveryone => Id == USER_ID;
+
+        public IReadOnlySet<Permission> GetPermissions()
+        {
+            if (IsAdministrator)
+                return Enum.GetValues<Permission>().ToHashSet();
+
+            // A newer version of the app can have others
+            var permissions = PermissionNames.Where(x => Enum.IsDefined(typeof(Permission), x)).Select(Enum.Parse<Permission>).ToHashSet();
+            // Nobody can do these without seeing the accounts
+            if (permissions.Contains(Permission.ManageAccounts) || permissions.Contains(Permission.ManageRoles))
+                _ = permissions.Add(Permission.ViewAccounts);
+            return permissions;
+        }
+    }
+}

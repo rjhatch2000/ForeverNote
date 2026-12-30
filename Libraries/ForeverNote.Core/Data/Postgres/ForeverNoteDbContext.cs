@@ -80,6 +80,8 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<Log>().Ignore(x => x.LogLevel);
             _ = modelBuilder.Entity<MessageTemplate>().Ignore(x => x.DelayPeriod);
             _ = modelBuilder.Entity<QueuedEmail>().Ignore(x => x.Priority);
+            _ = modelBuilder.Entity<User>().Property(x => x.RoleIds).IsRequired();
+            _ = modelBuilder.Entity<Role>().Property(x => x.PermissionNames).IsRequired();
             //only linked in memory, by ParentId
             _ = modelBuilder.Entity<Project>().Ignore(x => x.Parent);
             //the content lives in stored_files
@@ -105,6 +107,7 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<Setting>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<TranslationResource>().HasIndex(x => new { x.LanguageId, x.Name });
             _ = modelBuilder.Entity<Log>().HasIndex(x => x.CreatedOnUtc);
+            _ = modelBuilder.Entity<AccessLogEntry>().HasIndex(x => x.CreatedOnUtc);
             _ = modelBuilder.Entity<ActivityLog>().HasIndex(x => x.CreatedOnUtc);
 
             //snake_case, so names need no quoting in psql

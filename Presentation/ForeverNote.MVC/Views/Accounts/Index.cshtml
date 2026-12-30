@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Accounts";
     ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+    var canManage = await CurrentAccount.Can(Permission.ManageAccounts);
+    var canGiveRoles = await CurrentAccount.Can(Permission.ManageRoles);
 }
 
 <section class="app-content-header">
@@ -27,7 +29,7 @@
                     <div class="alert alert-danger text-break" role="alert">@error</div>
                 }
 
-                @if (Model.Waiting.Count > 0)
+                @if (canManage && Model.Waiting.Count > 0)
                 {
                     <div id="waiting-accounts" class="card card-outline card-warning">
                         <div class="card-header"><h3 class="card-title">Waiting for your approval</h3></div>
@@ -57,25 +59,19 @@
                     <ul id="accounts" class="list-group list-group-flush">
                         @foreach (var user in Model.Users)
                         {
+                            var isLocked = user.CannotLoginUntilDateUtc > DateTime.UtcNow;
+                            var roleNames = Model.Roles.Where(x => user.RoleIds.Contains(x.Id)).Select(x => x.Name).ToList();
                             <li class="list-group-item" data-email="@user.Email">
                                 <div class="d-flex align-items-center">
                                     <div class="flex-grow-1 text-break me-3">
                                         <strong>@user.Email</strong>
                                         <div class="text-muted small">
-                                            @(user.IsAdmin ? "Administrator" : user.Active ? "Can sign in" : "Switched off")@(!user.IsAdmin && user.CanInvite ? ", can invite others" : "")<br />
+                                            @(!user.Active ? "Switched off" : isLocked ? "Locked after wrong passwords" : "Can sign in")@(roleNames.Count > 0 ? ". " + string.Join(", ", roleNames) : "")<br />
                                             Last signed in:
                                             <partial name="_Time" model="user.LastLoginDateUtc ?? default(DateTime)" />
                                         </div>
                                     </div>
-                                    @if (!user.IsAdmin && !Model.Registration.EveryoneCanInvite)
-                                    {
-                                        <form method="post" asp-action="SetCanInvite" class="me-2">
-                                            <input type="hidden" name="id" value="@user.Id" />
-                                            <input type="hidden" name="canInvite" value="@(user.CanInvite ? "false" : "true")" />
-                                            <button type="submit" class="btn btn-sm btn-default text-nowrap" aria-label="@(user.CanInvite ? "Stop" : "Allow") inviting by @user.Email">@(user.CanInvite ? "Stop Inviting" : "Allow Inviting")</button>
-                                        </form>
-                                    }
-                                    @if (!user.IsAdmin)
+                                    @if (canManage && Model.CanManage.Contains(user.Id))
                                     {
                                         <form method="post" asp-action="SetActive">
                                             <input type="hidden" name="id" value="@user.Id" />
@@ -84,53 +80,69 @@
                                         </form>
                                     }
                                 </div>
-                                @if (!user.IsAdmin)
+                                @if (Model.CanManage.Contains(user.Id))
                                 {
-                                    <details class="mt-2">
-                                        <summary class="small">New password</summary>
-                                        <form method="post" asp-action="SetPassword" class="input-group input-group-sm mt-2">
-                                            <input type="hidden" name="id" value="@user.Id" />
-                                            <input type="password" name="password" class="form-control" autocomplete="new-password" aria-label="New password of @user.Email" />
-                                            <button type="submit" class="btn btn-default">Change Password</button>
-                                        </form>
-                                    </details>
+                                    @if (canManage && user.Active)
+                                    {
+                                        <div class="d-flex flex-wrap gap-2 mt-2">
+                                            @if (isLocked)
+                                            {
+                                                <form method="post" asp-action="Unlock">
+                                                    <input type="hidden" name="id" value="@user.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-default" aria-label="Unlock @user.Email">Unlock</button>
+                                                </form>
+                                            }
+                                            @if (Model.CanEmailLinks)
+                                            {
+                                                <form method="post" asp-action="SendResetLink">
+                                                    <input type="hidden" name="id" value="@user.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-default" aria-label="Email a link for a new password to @user.Email">Email a Link for a New Password</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    }
+                                    @if (canGiveRoles)
+                                    {
+                                        <details class="mt-2">
+                                            <summary class="small">Roles</summary>
+                                            <form method="post" asp-action="SetRoles" class="mt-2">
+                                                <input type="hidden" name="id" value="@user.Id" />
+                                                @foreach (var role in Model.Roles)
+                                                {
+                                                    <div class="form-check">
+                                                        <input type="checkbox" id="role-@user.Id-@role.Id" name="roleIds" value="@role.Id" class="form-check-input" checked="@user.RoleIds.Contains(role.Id)" disabled="@(!Model.CanGive.Contains(role.Id))" />
+                                                        <label for="role-@user.Id-@role.Id" class="form-check-label text-break">@role.Name</label>
+                                                    </div>
+                                                }
+                                                <button type="submit" class="btn btn-sm btn-default mt-2" aria-label="Save the roles of @user.Email">Save Roles</button>
+                                            </form>
+                                        </details>
+                                    }
                                 }
                             </li>
                         }
                     </ul>
                 </div>
 
-                @await Html.PartialAsync("_Registration", Model.Registration)
+                @if (canManage && !Model.CanEmailLinks)
+                {
+                    <p id="no-reset-links" class="small text-muted">When someone forgets their password, the app can email them a link to choose a new one. That needs email in the settings, and the address of the app on this page.</p>
+                }
 
-                <div class="card">
-                    <div class="card-body">
-                        <a asp-controller="Invitations" asp-action="Index">Invitations</a>
-                        <small class="d-block text-muted">Send someone a link, so they choose their own password.</small>
-                    </div>
-                </div>
+                @if (await CurrentAccount.Can(Permission.ManageSettings))
+                {
+                    @await Html.PartialAsync("_Registration", Model.Registration)
+                }
 
-                <form id="account-form" class="card" method="post" asp-action="Create" novalidate>
-                    <div class="card-body">
-                        <h5>Add an account</h5>
-                        <div class="mb-3">
-                            <label asp-for="Email" class="form-label"></label>
-                            <input asp-for="Email" type="email" class="form-control" autocomplete="off" />
-                            <span asp-validation-for="Email" class="text-danger"></span>
+                @if (await CurrentAccount.Can(Permission.InviteOthers))
+                {
+                    <div class="card">
+                        <div class="card-body">
+                            <a asp-controller="Invitations" asp-action="Index">Invitations</a>
+                            <small class="d-block text-muted">Add someone: they get a link to make an account, and choose their own password.</small>
                         </div>
-                        <div class="mb-3">
-                            <label asp-for="Password" class="form-label"></label>
-                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
-                            <span asp-validation-for="Password" class="text-danger"></span>
-                            <small class="d-block text-muted">Tell it to the person who gets the account. They can change it after signing in.</small>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="ConfirmPassword" class="form-label"></label>
-                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
-                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-                        </div>
-                        <button type="submit" class="btn btn-success">Add Account</button>
                     </div>
-                </form>
+                }
             </div>
         </div>
     </div>

@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Users;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Alerts;
@@ -21,8 +22,9 @@ namespace ForeverNote.MVC.Controllers
         private readonly BackupFolders _backupFolders;
         private readonly EmailSender _emailSender;
         private readonly CurrentAccount _currentAccount;
+        private readonly AccessLog _accessLog;
 
-        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender, CurrentAccount currentAccount)
+        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender, CurrentAccount currentAccount, AccessLog accessLog)
         {
             _noteAppSettings = noteAppSettings;
             _notebookWrapper = notebookWrapper;
@@ -31,6 +33,7 @@ namespace ForeverNote.MVC.Controllers
             _backupFolders = backupFolders;
             _emailSender = emailSender;
             _currentAccount = currentAccount;
+            _accessLog = accessLog;
         }
 
         /// <summary>
@@ -39,7 +42,7 @@ namespace ForeverNote.MVC.Controllers
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
-            if (await _currentAccount.IsAdmin())
+            if (await _currentAccount.Can(Permission.ManageSettings))
                 await SetStorage();
             return View(GetModel());
         }
@@ -53,7 +56,7 @@ namespace ForeverNote.MVC.Controllers
         };
 
         [HttpPost("")]
-        [AdministratorOnly]
+        [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> Index(SettingsViewModel model)
         {
             if (!SettingsViewModel.ImageHeights.ContainsKey(model.ImageHeight))
@@ -71,6 +74,8 @@ namespace ForeverNote.MVC.Controllers
                 MaxImageMegabytes = model.MaxImageMegabytes!.Value,
                 ImageHeight = model.ImageHeight,
             });
+
+            await _accessLog.Add("Changed the settings");
 
             // It has the number of notes in each notebook
             _notebookWrapper.ClearCacheOfEveryone();
@@ -90,7 +95,7 @@ namespace ForeverNote.MVC.Controllers
         /// Changes the account that emails are sent with
         /// </summary>
         [HttpPost("email")]
-        [AdministratorOnly]
+        [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> SaveEmail(EmailSettings settings, string password)
         {
             var error = await _emailSender.Save(settings, password);
@@ -103,12 +108,13 @@ namespace ForeverNote.MVC.Controllers
                 ModelState.Clear();
                 return View(nameof(Index), GetModel());
             }
+            await _accessLog.Add("Changed the email account", details: _emailSender.IsSetUp ? $"{_emailSender.Settings.UserName} at {_emailSender.Settings.Host}" : "Off");
             TempData["EmailMessage"] = "Saved.";
             return RedirectToAction(nameof(Index), null, "email");
         }
 
         [HttpPost("email/test")]
-        [AdministratorOnly]
+        [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> TestEmail()
         {
             var error = await _emailSender.Send("Test of " + _noteAppSettings.AppName, "Your alerts can be emailed to you.\n");
@@ -120,7 +126,7 @@ namespace ForeverNote.MVC.Controllers
         /// Changes where new images, recordings and files go
         /// </summary>
         [HttpPost("storage")]
-        [AdministratorOnly]
+        [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> SaveStorage(bool inDatabase, string folder)
         {
             var error = await _contentStore.Save(inDatabase, folder);
@@ -131,6 +137,7 @@ namespace ForeverNote.MVC.Controllers
             }
             else
             {
+                await _accessLog.Add("Changed where files are stored", details: inDatabase ? "In the database" : folder);
                 TempData["StorageMessage"] = "Saved.";
             }
             return RedirectToAction(nameof(Index), null, "storage");
@@ -140,7 +147,7 @@ namespace ForeverNote.MVC.Controllers
         /// Moves the ones that are somewhere else. It goes on when someone leaves the page.
         /// </summary>
         [HttpPost("storage/move")]
-        [AdministratorOnly]
+        [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> MoveStorage()
         {
             try

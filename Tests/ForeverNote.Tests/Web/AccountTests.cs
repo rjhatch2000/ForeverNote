@@ -44,7 +44,7 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
     {
         var rows = new List<string?>();
         foreach (var table in new[] { "notebooks", "notes", "projects", "project_tasks", "hats", "pictures", "note_files", "note_recordings", "note_alerts" })
-            rows.Add(await app.Database.Get<string>($"select string_agg(x::text, e'\\n' order by x.id) from {table} x where user_id = (select id from users where is_admin)"));
+            rows.Add(await app.Database.Get<string>($"select string_agg(x::text, e'\\n' order by x.id) from {table} x where user_id = (select id from users where 'administrator' = any(role_ids))"));
         return string.Join("\n\n", rows);
     }
 
@@ -242,7 +242,7 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Only_the_administrator_changes_the_app()
     {
         using var other = await app.AddUser(NewEmail());
-        foreach (var url in new[] { "/scheduletasks", "/settings/accounts" })
+        foreach (var url in new[] { "/scheduletasks", "/settings/accounts", "/settings/roles", "/settings/roles/new", "/settings/roles/user", "/settings/log" })
         {
             using var response = await other.Get(url);
             Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{url} gave {response.StatusCode}");
@@ -250,7 +250,7 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
         foreach (var url in new[]
         {
             "/settings", "/settings/email", "/settings/email/test", "/settings/storage", "/settings/storage/move", "/scheduletasks/save", "/scheduletasks/run", "/scheduletasks/secondfolder",
-            "/settings/accounts", "/settings/accounts/active", "/settings/accounts/password",
+            "/settings/accounts/active", "/settings/accounts/roles", "/settings/accounts/resetlink", "/settings/accounts/unlock", "/settings/roles/save", "/settings/roles/delete",
         })
         {
             using var response = await other.Post(url, new() { ["AppName"] = "stolen" });
@@ -259,7 +259,7 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
 
         var settings = await other.GetPage("/settings");
         Assert.Contains("/settings/api-keys", settings);
-        foreach (var text in new[] { "settings-form", "id=\"email\"", "id=\"storage\"", "/settings/accounts", "/scheduletasks" })
+        foreach (var text in new[] { "settings-form", "id=\"email\"", "id=\"storage\"", "/settings/accounts", "/settings/roles", "/settings/log", "/scheduletasks" })
             Assert.DoesNotContain(text, settings, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("/scheduletasks", await app.Client.GetPage("/settings"), StringComparison.OrdinalIgnoreCase);
     }
@@ -268,21 +268,14 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Accounts()
     {
         var email = NewEmail();
-        async Task<string> Create(string address, string password, string repeated)
-        {
-            using var response = await app.Client.Post("/settings/accounts", new() { ["Email"] = address, ["Password"] = password, ["ConfirmPassword"] = repeated });
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            return await response.Content.ReadAsStringAsync();
-        }
-        Assert.Contains("Use at least 8", await Create(email, "short", "short"));
-        Assert.Contains("not the same", await Create(email, PASSWORD, PASSWORD + "x"));
-        Assert.Contains("Enter an email", await Create("nobody", PASSWORD, PASSWORD));
-        Assert.Contains("already an account", await Create(App.EMAIL.ToUpperInvariant(), PASSWORD, PASSWORD));
+        // Nobody chooses the password of someone else, also not the first one
+        using (var response = await app.Client.Post("/settings/accounts", new() { ["Email"] = email, ["Password"] = PASSWORD, ["ConfirmPassword"] = PASSWORD }))
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
         Assert.Null(await app.Database.Get<string>("select id from users where email = $1", email));
 
         using var other = await app.AddUser(email);
         var id = (await app.Database.Get<string>("select id from users where email = $1", email))!;
-        Assert.False(await app.Database.Get<bool>("select is_admin from users where id = $1", id));
+        Assert.True(await app.Database.Get<bool>("select role_ids = '{}' from users where id = $1", id));
         _ = await other.GetPage("/notes");
 
         // Off: at once, and the notes stay
@@ -293,16 +286,14 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
         Assert.False(await app.CreateClient().SignIn(email, PASSWORD));
         Assert.NotNull(await app.GetNote<string>(note, "id"));
 
-        // On, with another password
+        // On again, and nobody can choose the password of someone else
         _ = await app.Client.Post("/settings/accounts/active", new() { ["id"] = id, ["isActive"] = "true" });
-        _ = await app.Client.Post("/settings/accounts/password", new() { ["id"] = id, ["password"] = "short" });
-        Assert.Contains("wasn&#x27;t changed", await app.Client.GetPage("/settings/accounts"));
-        _ = await app.Client.Post("/settings/accounts/password", new() { ["id"] = id, ["password"] = "a-new-password" });
-        Assert.False(await app.CreateClient().SignIn(email, PASSWORD));
-        Assert.True(await app.CreateClient().SignIn(email, "a-new-password"));
+        using (var response = await app.Client.Post("/settings/accounts/password", new() { ["id"] = id, ["password"] = "a-new-password" }))
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.True(await app.CreateClient().SignIn(email, PASSWORD));
 
         // The administrator can't be locked out
-        var adminId = (await app.Database.Get<string>("select id from users where is_admin"))!;
+        var adminId = (await app.Database.Get<string>("select id from users where 'administrator' = any(role_ids)"))!;
         using (var response = await app.Client.Post("/settings/accounts/active", new() { ["id"] = adminId, ["isActive"] = "false" }))
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         _ = await app.Client.GetPage("/notes");

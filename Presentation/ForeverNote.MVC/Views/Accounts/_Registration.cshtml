@@ -1,11 +1,10 @@
-@using ForeverNote.Core.Domain.Users
 @model RegistrationSettings
 @inject ForeverNote.Services.Alerts.EmailSender EmailSender
 
 @{
     var modes = new (RegistrationMode Mode, string Id, string Name, string Text)[]
     {
-        (RegistrationMode.Closed, "registration-closed", "Nobody", "Only with an invitation, or when you add the account."),
+        (RegistrationMode.Closed, "registration-closed", "Nobody", "Only with an invitation."),
         (RegistrationMode.Approval, "registration-approval", "Everyone, but I approve each account", "They can't sign in until you do. You get an email about it, and Home shows it."),
         (RegistrationMode.Open, "registration-open", "Everyone", "Anyone who can open the login page can make an account and use it right away."),
     };
@@ -13,7 +12,7 @@
 
 <form id="registration-form" class="card" method="post" asp-action="SaveRegistration" novalidate>
     <div class="card-body">
-        <h5>Registering and inviting</h5>
+        <h5>Registering</h5>
         @if (ViewData["RegistrationError"] is string error)
         {
             <div class="alert alert-danger text-break" role="alert">Not saved. @error</div>
@@ -33,19 +32,7 @@
                 <small class="d-block text-muted mt-2">Email isn't set up in the <a href="/settings#email">settings</a>, so the app can't check whether an address belongs to the person who registers with it.</small>
             }
         </fieldset>
-        <fieldset class="mb-3">
-            <legend class="h6 fw-bold">Who can invite others</legend>
-            <div class="form-check mt-1">
-                <input type="radio" name="EveryoneCanInvite" id="invite-chosen" value="false" class="form-check-input" checked="@(!Model.EveryoneCanInvite)" />
-                <label for="invite-chosen" class="form-check-label">Only me, and the accounts that I allow it for</label>
-                <small class="d-block text-muted">With Allow Inviting in the list of accounts.</small>
-            </div>
-            <div class="form-check mt-1">
-                <input type="radio" name="EveryoneCanInvite" id="invite-everyone" value="true" class="form-check-input" checked="@Model.EveryoneCanInvite" />
-                <label for="invite-everyone" class="form-check-label">Everyone with an account</label>
-            </div>
-            <small class="d-block text-muted mt-2">Who is invited doesn't need your approval.</small>
-        </fieldset>
+        <p class="small text-muted">Who can invite others depends on the <a href="/settings/roles">roles</a>. Who is invited doesn't need approval.</p>
         <div class="mb-3">
             <label for="registration-address" class="form-label">Address of the app</label>
             <input type="url" id="registration-address" name="Address" class="form-control" value="@(Model.Address ?? $"{Context.Request.Scheme}://{Context.Request.Host}")" spellcheck="false" autocomplete="off" />

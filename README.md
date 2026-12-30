@@ -17,22 +17,28 @@ It only opens on the computer that the app runs on.
 
 ## Accounts
 
-The account that you made in step 5 is the administrator. At Settings, Accounts, it can add accounts for other people, give them
-a new password, and switch them off without deleting anything.
+The account that you made in step 5 has the role Administrator. It adds other people with a link at Settings,
+Invitations. At Settings, Accounts, it can give them roles, and switch accounts off without deleting anything.
 
 - Everyone has notebooks, notes, projects, tasks, alerts, hats and API keys of their own, and only finds their own. The address of
   something of another user gives an error (403), on the pages and in the API.
-- Only the administrator can change the settings of the app, the storage, the email account, the scheduled tasks and the accounts.
+- What someone can do besides that depends on their roles, at Settings, Roles. Someone can have several, and can do what any of them
+  allows. Administrator can do everything, everyone has User, and you can change or delete Support and Inviter and make your own.
+- No role lets someone read what others wrote. An administrator also can't choose a new password for someone else, only email them a link.
+- Nobody can give a role with more than they can do themselves, or change the account of someone who can do more.
+- Two permissions still lead to the notes of everyone for who really wants to: Manage scheduled tasks decides where the backups go,
+  and Change the settings controls the email account that sends the links for new passwords. Only give those to people you trust with everything.
+- Settings, Access log shows who changed accounts, roles, settings and scheduled tasks. The database refuses to change or delete it.
 - The backups have everything of everyone. An export only has what belongs to the user who makes it.
 - The files and the database aren't encrypted, so whoever has access to the computer that the app runs on can read all notes.
 - Others can make an account themselves when you allow it on the Accounts page: everyone, or everyone after you approve them. New
   apps don't allow it. When email is set up, they first get a link to show that the address is theirs.
 - Settings, Invitations makes a link for one person, that works once and for 7 days. The app emails it when it can, and you can send it
-  yourself. Who is invited doesn't need approval. Only the administrator can invite, until you allow it on the Accounts page for some
-  accounts or for everyone. The others can invite 10 people a day.
+  yourself. Who is invited doesn't need approval. Administrators can invite, and who has a role that allows it, like Inviter. To let everyone do
+  it, change the role User. Who doesn't manage accounts can invite 10 people a day.
 - The links have the address on the Accounts page. As it is started above, the app only listens on this computer. For others it needs
   an address that they can open, with HTTPS.
-- Everything from before there were accounts belongs to the account that was there, which became the administrator.
+- Everything from before there were accounts belongs to the account that was there, which became an administrator.
 
 ## Forgot your password?
 
@@ -43,7 +49,7 @@ everywhere, but API keys keep working.
 Without email, or when it doesn't work, click Make a Code on the same page. The app writes a code to `Presentation/ForeverNote.MVC/App_Data/PasswordReset.txt`,
 together with the emails of the accounts. With that code you can choose a new password. It works once, for 15 minutes.
 
-The administrator can also give the others a new password on the Accounts page. The `password_resets` table shows when codes and links
+Who manages accounts can also email someone a link from the Accounts page. The `password_resets` table shows when codes and links
 were made and used, for a year. It has a hash of each one, not the code itself.
 
 ## Backups
@@ -86,7 +92,8 @@ For each alert you can also choose both, only the browser, or only email.
 - Email needs an account to send with, on the Settings page. With Gmail that is an app password; with Proton Mail it is Proton Mail
   Bridge on this computer. The password is encrypted with the keys in `App_Data/DataProtectionKeys`. Those aren't in the
   backups, so enter it again after moving to another computer.
-- The alerts of the administrator go to the address on the Settings page, and those of the others to the address that they sign in with.
+- Alerts go to the address that someone signs in with. Only when there is one administrator, that one gets them at the address on the
+  Settings page.
 - An email has the title of the note and the message of the alert, never the text of the note.
 - Alerts of a note in the trash wait until it is restored. They are in the backups, but not in the export.
 

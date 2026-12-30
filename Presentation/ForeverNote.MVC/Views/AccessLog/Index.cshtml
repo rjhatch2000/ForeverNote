@@ -1,0 +1,55 @@
+@model AccessLogViewModel
+
+@{
+    ViewData["Title"] = "Access log";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>Access log</h2>
+        <a asp-controller="Settings" asp-action="Index">Settings</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-10 col-lg-8">
+                <p>What was done with accounts, roles, settings and scheduled tasks. Nobody can change or delete this in the app.</p>
+                @if (Model.Entries.Count == 0)
+                {
+                    <p class="text-muted">There is nothing here.</p>
+                }
+                else
+                {
+                    <div class="card">
+                        <ul id="access-log" class="list-group list-group-flush">
+                            @foreach (var entry in Model.Entries)
+                            {
+                                <li class="list-group-item text-break">
+                                    @entry.Action @if (entry.About != null) { <strong>@entry.About</strong> }
+                                    @if (!string.IsNullOrEmpty(entry.Details))
+                                    {
+                                        <div class="small">@entry.Details</div>
+                                    }
+                                    <div class="text-muted small"><partial name="_Time" model="entry.CreatedOnUtc" /> by @entry.UserEmail</div>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+                <nav class="mb-3" aria-label="Pages">
+                    @if (Model.Page > 1)
+                    {
+                        <a href="/settings/log?page=@(Model.Page - 1)" class="btn btn-default">Newer</a>
+                    }
+                    @if (Model.HasMore)
+                    {
+                        <a href="/settings/log?page=@(Model.Page + 1)" class="btn btn-default">Older</a>
+                    }
+                </nav>
+            </div>
+        </div>
+    </div>
+</section>

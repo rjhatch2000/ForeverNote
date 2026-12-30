@@ -12,7 +12,7 @@ namespace ForeverNote.Services.Users
             var user = new User
             {
                 Active = true,
-                IsAdmin = true,
+                RoleIds = [Role.ADMINISTRATOR_ID],
                 Deleted = false,
                 Email = email.Trim().ToLowerInvariant(),
                 FirstName = "Admin",

@@ -11,6 +11,7 @@ using ForeverNote.Core.Infrastructure.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace ForeverNote.Services.Migrations.Migrations
@@ -35,9 +36,10 @@ namespace ForeverNote.Services.Migrations.Migrations
             using var transaction = context.Database.BeginTransaction();
 
             var users = context.Set<User>().AsNoTracking().Where(x => !x.Deleted && !x.IsSystemAccount);
-            var adminId = users.OrderByDescending(x => x.IsAdmin).ThenByDescending(x => x.Active).ThenBy(x => x.CreatedOnUtc).ThenBy(x => x.Id).Select(x => x.Id).FirstOrDefault()
+            var adminId = users.OrderByDescending(x => x.RoleIds.Contains(Role.ADMINISTRATOR_ID)).ThenByDescending(x => x.Active).ThenBy(x => x.CreatedOnUtc).ThenBy(x => x.Id).Select(x => x.Id).FirstOrDefault()
                 ?? throw new InvalidOperationException("There is no account that the notes can belong to.");
-            _ = context.Set<User>().Where(x => x.Id == adminId).ExecuteUpdate(s => s.SetProperty(x => x.IsAdmin, true));
+            _ = context.Set<User>().Where(x => x.Id == adminId && !x.RoleIds.Contains(Role.ADMINISTRATOR_ID))
+                .ExecuteUpdate(s => s.SetProperty(x => x.RoleIds, new List<string> { Role.ADMINISTRATOR_ID }));
 
             void Assign<T>() where T : BaseEntity, IUserOwned =>
                 context.Set<T>().IgnoreQueryFilters().Where(x => x.UserId == "").ExecuteUpdate(s => s.SetProperty(x => x.UserId, adminId));

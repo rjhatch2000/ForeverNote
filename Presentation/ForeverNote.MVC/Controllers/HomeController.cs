@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Projects;
+using ForeverNote.Core.Domain.Users;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
@@ -94,8 +95,8 @@ namespace ForeverNote.MVC.Controllers
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,
                 RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),
                 IsNew = recentNotes.Count == 0 && await _trashService.GetNoteCount() == 0,
-                FailingTasks = await _currentAccount.IsAdmin() ? (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList() : [],
-                WaitingAccountCount = await _currentAccount.IsAdmin() ? _registration.GetWaiting().Count : 0,
+                FailingTasks = await _currentAccount.Can(Permission.ManageScheduledTasks) ? (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList() : [],
+                WaitingAccountCount = await _currentAccount.Can(Permission.ManageAccounts) ? _registration.GetWaiting().Count : 0,
             });
         }
 

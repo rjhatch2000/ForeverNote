@@ -11,15 +11,31 @@ namespace ForeverNote.Tests.Infrastructure;
 public static class AppExtensions
 {
     private static readonly SemaphoreSlim _keyLock = new(1, 1);
+    private static readonly SemaphoreSlim _invitationLock = new(1, 1);
 
     /// <summary>A name that no other test uses</summary>
     public static string NewName(string start = "Test") => $"{start} {Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(5))}";
 
-    /// <summary>Another user, signed in</summary>
+    /// <summary>Another user, invited by the administrator and signed in</summary>
     public static async Task<Client> AddUser(this App app, string email, string password = "password-of-another")
     {
-        using var response = await app.Client.Post("/settings/accounts", new() { ["Email"] = email, ["Password"] = password, ["ConfirmPassword"] = password });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        string link;
+        // Two at once would get each other's link
+        await _invitationLock.WaitAsync();
+        try
+        {
+            using var invited = await app.Client.Post("/settings/invitations", new() { ["email"] = email });
+            Assert.Equal(HttpStatusCode.Redirect, invited.StatusCode);
+            link = Regex.Match(await app.Client.GetPage("/settings/invitations"), "id=\"invitation-link\"[^>]*value=\"[^\"]*(/invitation/[^\"]*)\"").Groups[1].Value;
+        }
+        finally
+        {
+            _ = _invitationLock.Release();
+        }
+        // Not used after this: its token is of before signing in
+        using (var visitor = app.CreateClient())
+        using (var response = await visitor.Post(link, new() { ["Password"] = password, ["ConfirmPassword"] = password }, tokenPage: link))
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var client = app.CreateClient();
         Assert.True(await client.SignIn(email, password), "The new user can't sign in.");
         return client;

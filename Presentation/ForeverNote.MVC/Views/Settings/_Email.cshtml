@@ -26,9 +26,9 @@
         }
         <form method="post" asp-action="SaveEmail" autocomplete="off">
             <div class="mb-3">
-                <label for="email-to" class="form-label">Send your alerts to</label>
+                <label for="email-to" class="form-label">Address of the administrator</label>
                 <input type="email" id="email-to" name="To" class="form-control" value="@Model.To" placeholder="you@example.com" />
-                <small class="d-block text-muted">Those of the other accounts go to the address that they sign in with.</small>
+                <small class="d-block text-muted">For your alerts, and for emails about people who register. Everyone else gets alerts at the address that they sign in with. When there are several administrators, they do too.</small>
             </div>
             <div class="row gx-2">
                 <div class="mb-3 col-8">

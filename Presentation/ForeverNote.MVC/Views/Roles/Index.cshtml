@@ -1,0 +1,68 @@
+@model RolesViewModel
+
+@{
+    ViewData["Title"] = "Roles";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>Roles</h2>
+        <a asp-controller="Settings" asp-action="Index">Settings</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-lg-6">
+                <p>What people can do besides using their own notes. Someone can have several roles, and can do everything that one of them allows. You give roles to people on the <a href="/settings/accounts">Accounts</a> page.</p>
+                <p>No role lets someone read the notes, projects or tasks of others.</p>
+
+                @if (TempData["RoleMessage"] is string message)
+                {
+                    <div class="alert alert-success text-break" role="status">@message</div>
+                }
+
+                <div class="card">
+                    <ul id="roles" class="list-group list-group-flush">
+                        @foreach (var role in Model.Roles)
+                        {
+                            var permissions = role.GetPermissions();
+                            <li class="list-group-item d-flex align-items-center" data-role-id="@role.Id">
+                                <div class="flex-grow-1 text-break me-3">
+                                    <strong>@role.Name</strong>
+                                    <div class="text-muted small">
+                                        @if (role.IsAdministrator)
+                                        {
+                                            <text>Can do everything on these pages.</text>
+                                        }
+                                        else
+                                        {
+                                            @(permissions.Count == 0 ? "Nothing extra." : string.Join(", ", PermissionTexts.All.Where(x => permissions.Contains(x.Permission)).Select(x => x.Name)) + ".")
+                                        }
+                                        <br />
+                                        @if (role.IsEveryone)
+                                        {
+                                            <text>Everyone has this role.</text>
+                                        }
+                                        else
+                                        {
+                                            var count = Model.Counts.GetValueOrDefault(role.Id);
+                                            @(count == 1 ? "1 account" : $"{count} accounts")
+                                        }
+                                    </div>
+                                </div>
+                                @if (Model.CanChange.Contains(role.Id))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@role.Id" class="btn btn-sm btn-default" aria-label="Edit @role.Name">Edit</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <a asp-action="New" class="btn btn-success mb-3">Add a Role</a>
+            </div>
+        </div>
+    </div>
+</section>

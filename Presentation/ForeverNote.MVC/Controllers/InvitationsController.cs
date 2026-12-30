@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ForeverNote.MVC.Controllers
 {
     /// <summary>
-    /// Invite others to make an account. For the administrator, and who is allowed to.
+    /// Invite others to make an account. For who has a role that allows it.
     /// </summary>
     [Authorize]
     [Route("settings/invitations")]
@@ -28,13 +28,13 @@ namespace ForeverNote.MVC.Controllers
 
         private async Task<User?> GetSender() => await _currentAccount.Get() is { } user && _registration.CanInvite(user) ? user : null;
 
-        private IActionResult Deny() => AccessDenied.GetResult(HttpContext, "You can't invite others. Ask the administrator.");
+        private IActionResult Deny() => AccessDenied.GetResult(HttpContext, "You can't invite others. Ask an administrator.");
 
         private async Task<IActionResult> Show(User user, string? email = null)
         {
             var invitations = _registration.GetInvitations(user);
             var senders = new Dictionary<string, string>();
-            foreach (var id in invitations.Select(x => x.InvitedByUserId).Distinct().Where(x => user.IsAdmin && x != user.Id))
+            foreach (var id in invitations.Select(x => x.InvitedByUserId).Distinct().Where(x => x != user.Id))
                 senders[id] = (await _userService.GetUserById(id))?.Email ?? "";
             return View(nameof(Index), new InvitationsViewModel(invitations, senders, email));
         }
@@ -59,7 +59,7 @@ namespace ForeverNote.MVC.Controllers
             TempData["InvitationLink"] = link;
             TempData["InvitationMessage"] = isEmailed ? $"The invitation was emailed to {email!.Trim()}. You can also send this link yourself."
                 : error == null ? $"Send this link to {email!.Trim()}."
-                : $"The email couldn't be sent, so send this link to {email!.Trim()} yourself.{(user.IsAdmin ? " " + error : "")}";
+                : $"The email couldn't be sent, so send this link to {email!.Trim()} yourself.{(await _currentAccount.Can(Permission.ManageSettings) ? " " + error : "")}";
             return RedirectToAction(nameof(Index));
         }
 

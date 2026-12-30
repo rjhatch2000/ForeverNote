@@ -74,14 +74,14 @@ namespace ForeverNote.Core.Domain.Users
         public bool Active { get; set; }
 
         /// <summary>
-        /// Whether this user looks after the app: its settings, backups and accounts
+        /// The ids of the <see cref="Role"/>s of this user, without the one that everyone has
         /// </summary>
-        public bool IsAdmin { get; set; }
+        public List<string> RoleIds { get; set; } = [];
 
         /// <summary>
-        /// Whether this user can invite others, also when not everyone can. See <see cref="RegistrationSettings"/>.
+        /// Whether this user can do everything, whatever the other roles say
         /// </summary>
-        public bool CanInvite { get; set; }
+        public bool IsAdministrator => RoleIds.Contains(Role.ADMINISTRATOR_ID);
 
         /// <summary>
         /// Gets or sets when the user registered and started to wait for the administrator, or null when that isn't needed (anymore)

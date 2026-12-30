@@ -205,8 +205,8 @@ namespace ForeverNote.Services.Alerts
         }
 
         /// <summary>
-        /// Sends the emails that are due, for all users: to the address on the Settings page for the administrator, and to the one
-        /// that they sign in with for the others. Tries again for a day when the mail server has a problem.
+        /// Sends the emails that are due, for all users: to the one that they sign in with. Only when there is one administrator, that
+        /// one gets them at the address on the Settings page: it can't be the address of several people. Tries again for a day when the mail server has a problem.
         /// </summary>
         public async Task SendEmails(CancellationToken cancellationToken = default)
         {
@@ -215,6 +215,8 @@ namespace ForeverNote.Services.Alerts
             var titles = await GetTitles(alerts);
             var userIds = alerts.Select(x => x.UserId).Distinct().ToList();
             var users = await _context.Set<User>().AsNoTracking().Where(x => userIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
+            var administratorIds = await _context.Set<User>().Where(x => x.Active && !x.Deleted && x.RoleIds.Contains(Role.ADMINISTRATOR_ID)).Select(x => x.Id).Take(2).ToListAsync(cancellationToken);
+            var onlyAdministratorId = administratorIds.Count == 1 ? administratorIds[0] : null;
             foreach (var alert in alerts)
             {
                 // Someone who can't sign in anymore also gets no emails
@@ -232,7 +234,7 @@ namespace ForeverNote.Services.Alerts
                 if (!isTaken)
                     continue;
 
-                var error = await _emailSender.Send(GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert), user.IsAdmin ? null : user.Email, cancellationToken);
+                var error = await _emailSender.Send(GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert), user.Id == onlyAdministratorId ? null : user.Email, cancellationToken);
 
                 var isOver = error == null || !_emailSender.IsSetUp || DateTime.UtcNow - alert.EmailTryOnUtc > _maxEmailDelay || tries >= 26;
                 var row = Alerts.Where(x => x.Id == alert.Id && x.RangOnUtc == alert.RangOnUtc);

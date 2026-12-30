@@ -203,13 +203,19 @@ public class AlertEmailTests(OwnAppWithAlerts app) : IClassFixture<OwnAppWithAle
         await WaitFor(async () => await app.Database.Get<string>("select email_error from note_alerts where id = $1", refused) == null);
     }
 
-    [Fact]
-    public async Task Another_user_gets_it_at_the_own_address()
+    [Theory]
+    [InlineData("other@example.org", "")]
+    // The address in the settings can't be of both administrators
+    [InlineData("second@example.org", "administrator")]
+    public async Task Another_user_gets_it_at_the_own_address(string email, string roleId)
     {
+        var title = $"of {email}";
         using var server = new MailServer();
         _ = await app.Client.Post("/settings/email", server.GetSettings());
-        using var other = await app.AddUser("other@example.org");
-        using var created = await other.Post("/Notes/CreateNoteFromModal", new() { ["Title"] = "of the other" });
+        using var other = await app.AddUser(email);
+        var id = (await app.Database.Get<string>("select id from users where email = $1", email))!;
+        _ = await app.Client.Post("/settings/accounts/roles", new() { ["id"] = id, ["roleIds"] = roleId });
+        using var created = await other.Post("/Notes/CreateNoteFromModal", new() { ["Title"] = title });
         var time = DateTime.UtcNow.AddSeconds(2).ToString("yyyy-MM-ddTHH:mm:ss");
         using var saved = await other.Post("/alerts/save", new()
         {
@@ -217,7 +223,9 @@ public class AlertEmailTests(OwnAppWithAlerts app) : IClassFixture<OwnAppWithAle
         });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
-        await WaitFor(() => Task.FromResult(server.Messages.Any(x => x.Subject == "Alert: of the other")), seconds: 30);
-        Assert.Equal("other@example.org", server.Messages.Single(x => x.Subject == "Alert: of the other").To.Mailboxes.Single().Address);
+        await WaitFor(() => Task.FromResult(server.Messages.Any(x => x.Subject == $"Alert: {title}")), seconds: 30);
+        Assert.Equal(email, server.Messages.Single(x => x.Subject == $"Alert: {title}").To.Mailboxes.Single().Address);
+        // The other tests have one administrator
+        _ = await app.Client.Post("/settings/accounts/roles", new() { ["id"] = id });
     }
 }

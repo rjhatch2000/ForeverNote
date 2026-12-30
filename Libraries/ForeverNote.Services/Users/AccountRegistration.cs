@@ -15,13 +15,13 @@ using System.Threading.Tasks;
 namespace ForeverNote.Services.Users
 {
     /// <summary>
-    /// Makes new accounts: by the administrator, with an invitation, or by the person on the Register page
+    /// Makes new accounts: with an invitation, or by the person on the Register page
     /// </summary>
     public class AccountRegistration
     {
         public const int INVITATION_DAYS = 7;
         public const int LINK_HOURS = 24;
-        /// <summary>For each user in a day, so nobody can send lots of emails with it. The administrator has no limit.</summary>
+        /// <summary>For each user in a day, so nobody can send lots of emails with it. Who manages accounts has no limit.</summary>
         public const int MAX_INVITATIONS = 10;
 
         // For all visitors together, in an hour
@@ -40,17 +40,19 @@ namespace ForeverNote.Services.Users
         private readonly IRepository<User> _userRepository;
         private readonly IRepository<Invitation> _invitationRepository;
         private readonly IUserService _userService;
+        private readonly RoleService _roleService;
         private readonly ISettingService _settingService;
         private readonly EmailSender _emailSender;
         private readonly UserSettings _userSettings;
         private readonly NoteAppSettings _noteAppSettings;
 
-        public AccountRegistration(IRepository<User> userRepository, IRepository<Invitation> invitationRepository, IUserService userService,
+        public AccountRegistration(IRepository<User> userRepository, IRepository<Invitation> invitationRepository, IUserService userService, RoleService roleService,
             ISettingService settingService, EmailSender emailSender, UserSettings userSettings, NoteAppSettings noteAppSettings)
         {
             _userRepository = userRepository;
             _invitationRepository = invitationRepository;
             _userService = userService;
+            _roleService = roleService;
             _settingService = settingService;
             _emailSender = emailSender;
             _userSettings = userSettings;
@@ -80,10 +82,9 @@ namespace ForeverNote.Services.Users
             return null;
         }
 
-        public bool CanInvite(User user)
-        {
-            return user is { Active: true, Deleted: false } && (user.IsAdmin || user.CanInvite || Settings.EveryoneCanInvite);
-        }
+        public bool CanInvite(User user) => _roleService.Can(user, Permission.InviteOthers);
+
+        private bool CanManageAccounts(User user) => _roleService.Can(user, Permission.ManageAccounts);
 
         public string GetPasswordError(string password)
         {
@@ -98,23 +99,6 @@ namespace ForeverNote.Services.Users
         private static string GetHash(string code) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code ?? "")));
 
         #region Accounts
-
-        /// <summary>
-        /// By the administrator
-        /// </summary>
-        /// <returns>What is wrong, or null when the account is there</returns>
-        public async Task<string> Add(string email, string password)
-        {
-            await _lock.WaitAsync();
-            try
-            {
-                return (await Insert(Clean(email), password, isWaiting: false)).Error;
-            }
-            finally
-            {
-                _ = _lock.Release();
-            }
-        }
 
         // Within the lock
         private async Task<(User User, string Error)> Insert(string email, string password, bool isWaiting)
@@ -278,12 +262,13 @@ namespace ForeverNote.Services.Users
         }
 
         /// <summary>
-        /// The ones that can still be used or were used, the last one first. The administrator sees those of everyone.
+        /// The ones that can still be used or were used, the last one first. Who manages accounts sees those of everyone.
         /// </summary>
         public IList<Invitation> GetInvitations(User user)
         {
             var now = DateTime.UtcNow;
-            return _invitationRepository.Table.Where(x => x.InvitedByUserId != null && (user.IsAdmin || x.InvitedByUserId == user.Id) && (x.UsedOnUtc != null || x.ExpiresOnUtc > now))
+            var seesAll = CanManageAccounts(user);
+            return _invitationRepository.Table.Where(x => x.InvitedByUserId != null && (seesAll || x.InvitedByUserId == user.Id) && (x.UsedOnUtc != null || x.ExpiresOnUtc > now))
                 .OrderByDescending(x => x.CreatedOnUtc).ToList();
         }
 
@@ -305,7 +290,7 @@ namespace ForeverNote.Services.Users
                     return (null, false, EXISTS);
                 var now = DateTime.UtcNow;
                 var dayAgo = now.AddDays(-1);
-                if (!user.IsAdmin && _invitationRepository.Table.Count(x => x.InvitedByUserId == user.Id && x.CreatedOnUtc > dayAgo) >= MAX_INVITATIONS)
+                if (!CanManageAccounts(user) && _invitationRepository.Table.Count(x => x.InvitedByUserId == user.Id && x.CreatedOnUtc > dayAgo) >= MAX_INVITATIONS)
                     return (null, false, $"You can invite {MAX_INVITATIONS} people a day. Try it again tomorrow.");
 
                 // Only the last link to someone works
@@ -330,7 +315,8 @@ namespace ForeverNote.Services.Users
         public async Task Cancel(User user, string id)
         {
             var now = DateTime.UtcNow;
-            await _invitationRepository.UpdateManyAsync(x => x.Id == id && x.InvitedByUserId != null && (user.IsAdmin || x.InvitedByUserId == user.Id) && x.UsedOnUtc == null && x.ExpiresOnUtc > now,
+            var seesAll = CanManageAccounts(user);
+            await _invitationRepository.UpdateManyAsync(x => x.Id == id && x.InvitedByUserId != null && (seesAll || x.InvitedByUserId == user.Id) && x.UsedOnUtc == null && x.ExpiresOnUtc > now,
                 UpdateBuilder<Invitation>.Create().Set(x => x.ExpiresOnUtc, now));
         }
 

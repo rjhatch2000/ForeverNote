@@ -53,9 +53,11 @@ public sealed class AppWithOldDatabase : App
     }
 
     // Everything that can't be empty and isn't given gets the value that a new row would have
-    private async Task Insert(string table, Dictionary<string, object> values)
+    private Task Insert(string table, Dictionary<string, object> values) => Insert(Database, table, values);
+
+    public static async Task Insert(TestDatabase database, string table, Dictionary<string, object> values)
     {
-        var others = await Database.Get<string>("""
+        var others = await database.Get<string>("""
             select string_agg(column_name || '=' || case
                 when data_type = 'boolean' then 'false'
                 when data_type like 'timestamp%' then '2026-01-02T03:04:05Z'
@@ -73,7 +75,7 @@ public sealed class AppWithOldDatabase : App
             parameters.Add(value);
             columns[name] = $"${parameters.Count}";
         }
-        await Database.Execute($"insert into {table} ({string.Join(", ", columns.Keys)}) values ({string.Join(", ", columns.Values)})", [.. parameters]);
+        await database.Execute($"insert into {table} ({string.Join(", ", columns.Keys)}) values ({string.Join(", ", columns.Values)})", [.. parameters]);
     }
 
     public async Task<string> GetContent(string table, string columns)
@@ -84,6 +86,29 @@ public sealed class AppWithOldDatabase : App
 
 public class UpgradeTests(AppWithOldDatabase app) : IClassFixture<AppWithOldDatabase>
 {
+    [Fact]
+    public async Task Who_was_administrator_or_could_invite_still_can()
+    {
+        await using var database = await TestDatabase.Create();
+        await using var context = new ForeverNoteDbContext(new DbContextOptionsBuilder<ForeverNoteDbContext>().UseNpgsql(database.ConnectionString).Options);
+        var migrator = context.GetService<IMigrator>();
+        var migrations = context.Database.GetMigrations().ToList();
+        var before = migrations[migrations.FindIndex(x => x.EndsWith("_Roles", StringComparison.Ordinal)) - 1];
+        await migrator.MigrateAsync(before, TestContext.Current.CancellationToken);
+        foreach (var (id, isAdmin, canInvite) in new[] { ("a", true, false), ("b", false, true), ("c", false, false), ("d", true, true) })
+            await AppWithOldDatabase.Insert(database, "users", new() { ["id"] = id, ["is_admin"] = isAdmin, ["can_invite"] = canInvite });
+        await AppWithOldDatabase.Insert(database, "settings", new() { ["id"] = "s", ["name"] = "registrationsettings", ["metadata"] = "{\"Mode\":1,\"EveryoneCanInvite\":true,\"Address\":null}" });
+
+        await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("a{administrator} b{inviter} c{} d{administrator,inviter}", await database.Get<string>("select string_agg(id || role_ids::text, ' ' order by id) from users"));
+        Assert.Equal("{InviteOthers}", await database.Get<string>("select permission_names::text from roles where id = 'user'"));
+
+        // And back
+        await migrator.MigrateAsync(before, TestContext.Current.CancellationToken);
+        Assert.Equal("a10 b01 c00 d11", await database.Get<string>("select string_agg(id || is_admin::int || can_invite::int, ' ' order by id) from users"));
+    }
+
     // One test, because opening a note changes when it was opened last
     [Fact]
     public async Task Everything_is_still_there_after_the_upgrade()
@@ -104,7 +129,7 @@ public class UpgradeTests(AppWithOldDatabase app) : IClassFixture<AppWithOldData
 
         // It all belongs to the account that is there, which is the administrator
         foreach (var table in new[] { "notebooks", "notes", "pictures" })
-            Assert.Equal(1L, await app.Database.Get<long>($"select count(distinct user_id) from {table} where user_id = (select id from users where is_admin)"));
+            Assert.Equal(1L, await app.Database.Get<long>($"select count(distinct user_id) from {table} where user_id = (select id from users where 'administrator' = any(role_ids))"));
         Assert.Equal(0L, await app.Database.Get<long>("select count(*) from (select user_id from notebooks union all select user_id from notes union all select user_id from pictures) x where user_id = ''"));
 
         Assert.Equal("2, 3, 4", await app.Database.Get<string>("select string_agg(right(id, 1), ', ' order by id) from pictures"));

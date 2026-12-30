@@ -1,0 +1,61 @@
+@using ForeverNote.Core.Domain.Users
+@model RoleViewModel
+
+@{
+    ViewData["Title"] = Model.Id == null ? "New role" : "Edit role";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+    var isEveryone = Model.Id == Role.USER_ID;
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>@ViewData["Title"]</h2>
+        <a asp-action="Index">Roles</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-lg-6">
+                <form id="role-form" class="card" method="post" asp-action="Save" novalidate>
+                    <div class="card-body">
+                        @if (Model.Error != null)
+                        {
+                            <div class="alert alert-danger text-break" role="alert">Not saved. @Model.Error</div>
+                        }
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="mb-3">
+                            <label for="role-name" class="form-label">Name</label>
+                            <input type="text" id="role-name" name="name" class="form-control" value="@Model.Name" maxlength="@Role.MAX_NAME_LENGTH" autocomplete="off" readonly="@isEveryone" />
+                            @if (isEveryone)
+                            {
+                                <small class="d-block text-muted">Everyone has this role, so what you choose here is for every account.</small>
+                            }
+                        </div>
+                        <fieldset class="mb-3">
+                            <legend class="h6 fw-bold">Who has this role can</legend>
+                            @foreach (var (permission, name, text) in PermissionTexts.All)
+                            {
+                                <div class="form-check mt-2">
+                                    <input type="checkbox" id="permission-@permission" name="permissions" value="@permission" class="form-check-input" checked="@Model.Permissions.Contains(permission)" disabled="@(!Model.Allowed.Contains(permission))" />
+                                    <label for="permission-@permission" class="form-check-label">@name</label>
+                                    <small class="d-block text-muted">@text</small>
+                                </div>
+                            }
+                        </fieldset>
+                        <button type="submit" class="btn btn-success">Save</button>
+                        <a asp-action="Index" class="btn btn-default">Cancel</a>
+                    </div>
+                </form>
+                @if (Model.Id != null && !isEveryone)
+                {
+                    <form method="post" asp-action="Delete" class="mb-3" onsubmit="return confirm('Delete this role? Everyone who has it loses it.')">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-danger">Delete Role</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</section>

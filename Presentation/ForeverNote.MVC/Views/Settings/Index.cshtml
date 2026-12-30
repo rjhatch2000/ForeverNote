@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Settings";
     ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
-    var isAdmin = await CurrentAccount.IsAdmin();
+    var canChange = await CurrentAccount.Can(Permission.ManageSettings);
 }
 
 <section class="app-content-header">
@@ -21,7 +21,7 @@
                 {
                     <div class="alert alert-success" role="status">Your settings were saved.</div>
                 }
-                @if (isAdmin)
+                @if (canChange)
                 {
                     <form id="settings-form" class="card" method="post" asp-action="Index" novalidate>
                         <div class="card-body">
@@ -59,10 +59,31 @@
                     </form>
                     @await Html.PartialAsync("_Email", ViewData["Email"])
                     @await Html.PartialAsync("_Storage", ViewData["Storage"])
+                }
+                @if (await CurrentAccount.Can(Permission.ViewAccounts))
+                {
                     <div class="card">
                         <div class="card-body">
                             <a asp-controller="Accounts" asp-action="Index">Accounts</a>
-                            <small class="d-block text-muted">For other people who use this app, each with notes of their own. Also who can register and invite.</small>
+                            <small class="d-block text-muted">The people who use this app, each with notes of their own.@(canChange ? " Also who can register." : "")</small>
+                        </div>
+                    </div>
+                }
+                @if (await CurrentAccount.Can(Permission.ManageRoles))
+                {
+                    <div class="card">
+                        <div class="card-body">
+                            <a asp-controller="Roles" asp-action="Index">Roles</a>
+                            <small class="d-block text-muted">What people can do besides using their own notes, like inviting others or managing accounts.</small>
+                        </div>
+                    </div>
+                }
+                @if (await CurrentAccount.Can(Permission.ViewAccessLog))
+                {
+                    <div class="card">
+                        <div class="card-body">
+                            <a asp-controller="AccessLog" asp-action="Index">Access log</a>
+                            <small class="d-block text-muted">Who changed accounts, roles and settings, and when.</small>
                         </div>
                     </div>
                 }

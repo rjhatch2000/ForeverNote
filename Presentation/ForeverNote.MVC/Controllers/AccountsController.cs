@@ -12,57 +12,56 @@ namespace ForeverNote.MVC.Controllers
     /// The people who can sign in. Each has notes, notebooks, projects and so on that the others can't see.
     /// </summary>
     [Authorize]
-    [AdministratorOnly]
+    [RequirePermission(Permission.ViewAccounts)]
     [Route("settings/accounts")]
     public class AccountsController : Controller
     {
         private readonly IRepository<User> _userRepository;
         private readonly IUserService _userService;
-        private readonly IUserManagerService _userManagerService;
         private readonly AccountRegistration _registration;
+        private readonly PasswordResetLinks _passwordResetLinks;
+        private readonly RoleService _roleService;
+        private readonly CurrentAccount _currentAccount;
+        private readonly AccessLog _accessLog;
 
-        public AccountsController(IRepository<User> userRepository, IUserService userService, IUserManagerService userManagerService, AccountRegistration registration)
+        public AccountsController(IRepository<User> userRepository, IUserService userService, AccountRegistration registration,
+            PasswordResetLinks passwordResetLinks, RoleService roleService, CurrentAccount currentAccount, AccessLog accessLog)
         {
             _userRepository = userRepository;
             _userService = userService;
-            _userManagerService = userManagerService;
             _registration = registration;
+            _passwordResetLinks = passwordResetLinks;
+            _roleService = roleService;
+            _currentAccount = currentAccount;
+            _accessLog = accessLog;
         }
 
         private IList<User> GetUsers()
         {
-            return _userRepository.Table.Where(x => !x.Deleted && !x.IsSystemAccount && (x.Active || x.ApprovalAskedOnUtc == null)).OrderByDescending(x => x.IsAdmin).ThenBy(x => x.Email).ToList();
+            return _userRepository.Table.Where(x => !x.Deleted && !x.IsSystemAccount && (x.Active || x.ApprovalAskedOnUtc == null)).OrderByDescending(x => x.RoleIds.Contains(Role.ADMINISTRATOR_ID)).ThenBy(x => x.Email).ToList();
         }
 
         [HttpGet("")]
-        public IActionResult Index() => Show(new AccountsViewModel());
+        public async Task<IActionResult> Index() => await Show(new AccountsViewModel());
 
-        private ViewResult Show(AccountsViewModel model, RegistrationSettings? registration = null)
+        private async Task<ViewResult> Show(AccountsViewModel model, RegistrationSettings? registration = null)
         {
             model.Users = GetUsers();
             model.Waiting = _registration.GetWaiting();
             model.Registration = registration ?? _registration.Settings;
+            model.CanEmailLinks = _passwordResetLinks.IsAvailable;
+            model.Roles = _roleService.GetRoles().Where(x => !x.IsEveryone).ToList();
+            var user = await _currentAccount.Get();
+            model.CanManage = model.Users.Where(x => _roleService.CanManage(user, x)).Select(x => x.Id).ToHashSet();
+            model.CanGive = model.Roles.Where(x => _roleService.CanGive(user, x)).Select(x => x.Id).ToHashSet();
             return View(nameof(Index), model);
         }
 
-        [HttpPost("")]
-        public async Task<IActionResult> Create(AccountsViewModel model)
-        {
-            if (ModelState.IsValid && _registration.GetPasswordError(model.Password ?? "") is { } error)
-                ModelState.AddModelError(nameof(model.Password), error);
-            if (ModelState.IsValid && await _registration.Add(model.Email!, model.Password!) is { } problem)
-                ModelState.AddModelError(nameof(model.Email), problem);
-            if (!ModelState.IsValid)
-                return Show(model);
-
-            TempData["AccountMessage"] = $"{model.Email!.Trim()} can sign in now.";
-            return RedirectToAction(nameof(Index));
-        }
-
         /// <summary>
-        /// Changes who can register and invite
+        /// Changes who can register. Also the address in the links for a new password, so it isn't for everyone who manages accounts.
         /// </summary>
         [HttpPost("registration")]
+        [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> SaveRegistration(RegistrationSettings settings)
         {
             // It says what is wrong itself
@@ -70,40 +69,47 @@ namespace ForeverNote.MVC.Controllers
             if (await _registration.Save(settings) is { } error)
             {
                 ViewData["RegistrationError"] = error;
-                return Show(new AccountsViewModel(), settings);
+                return await Show(new AccountsViewModel(), settings);
             }
+            await _accessLog.Add("Changed who can register", details: $"{settings.Mode}, {settings.Address}");
             TempData["AccountMessage"] = "Saved.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost("approve")]
+        [RequirePermission(Permission.ManageAccounts)]
         public async Task<IActionResult> Approve(string id)
         {
             if (await _registration.Approve(id) is not { } user)
                 return NotFound();
+            await _accessLog.Add("Approved the account", user);
             TempData["AccountMessage"] = $"{user.Email} can sign in now.";
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost("decline")]
+        [RequirePermission(Permission.ManageAccounts)]
         public async Task<IActionResult> Decline(string id)
         {
             if (await _registration.Decline(id) is not { } user)
                 return NotFound();
+            await _accessLog.Add("Declined the account", user);
             TempData["AccountMessage"] = $"{user.Email} was declined.";
             return RedirectToAction(nameof(Index));
         }
 
         /// <summary>
-        /// Lets one user invite others
+        /// Gives one user other roles. Works at once, also for who is signed in.
         /// </summary>
-        [HttpPost("inviting")]
-        public async Task<IActionResult> SetCanInvite(string id, bool canInvite)
+        [HttpPost("roles")]
+        [RequirePermission(Permission.ManageRoles)]
+        public async Task<IActionResult> SetRoles(string id, string[] roleIds)
         {
-            if (await GetOther(id) is not { } user)
+            if (await GetOther(id) is not { } user || await _roleService.SetRoles((await _currentAccount.Get()).Id, id, roleIds) is not { } names)
                 return NotFound();
-            await _userRepository.UpdateField(user.Id, x => x.CanInvite, canInvite);
-            TempData["AccountMessage"] = canInvite ? $"{user.Email} can invite others now." : $"{user.Email} can't invite others anymore. Links that weren't used don't work anymore either.";
+            var text = names.Count == 0 ? "no extra roles" : string.Join(", ", names);
+            await _accessLog.Add("Changed the roles of", user, $"Now: {text}");
+            TempData["AccountMessage"] = $"{user.Email} has {text} now.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -111,6 +117,7 @@ namespace ForeverNote.MVC.Controllers
         /// Switched off, all logins and keys of the user stop working at once. Nothing is deleted.
         /// </summary>
         [HttpPost("active")]
+        [RequirePermission(Permission.ManageAccounts)]
         public async Task<IActionResult> SetActive(string id, bool isActive)
         {
             if (await GetOther(id) is not { } user)
@@ -118,39 +125,54 @@ namespace ForeverNote.MVC.Controllers
 
             user.Active = isActive;
             await _userService.UpdateActive(user);
+            await _accessLog.Add(isActive ? "Switched on the account" : "Switched off the account", user);
             TempData["AccountMessage"] = isActive ? $"{user.Email} can sign in again." : $"{user.Email} can't sign in anymore. The notes are still there.";
             return RedirectToAction(nameof(Index));
         }
 
         /// <summary>
-        /// For someone who forgot it
+        /// For someone who forgot the password. Choosing one for them would let the chooser sign in and read their notes.
         /// </summary>
-        [HttpPost("password")]
-        public async Task<IActionResult> SetPassword(string id, string? password)
+        [HttpPost("resetlink")]
+        [RequirePermission(Permission.ManageAccounts)]
+        public async Task<IActionResult> SendResetLink(string id)
         {
             if (await GetOther(id) is not { } user)
                 return NotFound();
 
-            if (_registration.GetPasswordError(password ?? "") is { } error)
+            if (await _passwordResetLinks.Send(user) is { } error)
             {
-                TempData["AccountError"] = $"The password of {user.Email} wasn't changed. {error}";
+                TempData["AccountError"] = $"{user.Email} didn't get a link. {error}";
                 return RedirectToAction(nameof(Index));
             }
-
-            await _userManagerService.ChangePassword(new ChangePasswordRequest(user.Email, password));
-            // Wrong passwords may have blocked the login
-            user = await _userService.GetUserById(id);
-            user.FailedLoginAttempts = 0;
-            user.CannotLoginUntilDateUtc = null;
-            await _userService.UpdateUserLastLoginDate(user);
-            TempData["AccountMessage"] = $"The password of {user.Email} was changed.";
+            await _accessLog.Add("Emailed a link for a new password to", user);
+            TempData["AccountMessage"] = $"A link for a new password was emailed to {user.Email}. It works for {PasswordResetLinks.MINUTES} minutes.";
             return RedirectToAction(nameof(Index));
         }
 
-        // The administrator has pages for the own account, and couldn't come back after switching it off
+        /// <summary>
+        /// After too many wrong passwords
+        /// </summary>
+        [HttpPost("unlock")]
+        [RequirePermission(Permission.ManageAccounts)]
+        public async Task<IActionResult> Unlock(string id)
+        {
+            if (await GetOther(id) is not { } user)
+                return NotFound();
+
+            user.FailedLoginAttempts = 0;
+            user.CannotLoginUntilDateUtc = null;
+            await _userService.UpdateUserLastLoginDate(user);
+            await _accessLog.Add("Unlocked the account", user);
+            TempData["AccountMessage"] = $"{user.Email} can try to sign in again.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Not the own account: nobody could come back after switching that off. And not of someone who can do more.
         private async Task<User?> GetOther(string id)
         {
-            return await _userService.GetUserById(id) is { IsAdmin: false, Deleted: false, IsSystemAccount: false } user && (user.Active || user.ApprovalAskedOnUtc == null) ? user : null;
+            return await _userService.GetUserById(id) is { Deleted: false, IsSystemAccount: false } user && (user.Active || user.ApprovalAskedOnUtc == null)
+                && _roleService.CanManage(await _currentAccount.Get(), user) ? user : null;
         }
     }
 }
