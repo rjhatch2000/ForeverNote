@@ -50,14 +50,16 @@ namespace ForeverNote.Services.Projects
         private readonly ProjectService _projectService;
         private readonly INoteService _noteService;
         private readonly IMemoryCache _cache;
+        private readonly ICurrentUser _currentUser;
 
-        public TaskChangeService(IRepository<ProjectTask> taskRepository, IRepository<TaskCompletion> completionRepository, ProjectService projectService, INoteService noteService, IMemoryCache cache)
+        public TaskChangeService(IRepository<ProjectTask> taskRepository, IRepository<TaskCompletion> completionRepository, ProjectService projectService, INoteService noteService, IMemoryCache cache, ICurrentUser currentUser)
         {
             _taskRepository = taskRepository;
             _completionRepository = completionRepository;
             _projectService = projectService;
             _noteService = noteService;
             _cache = cache;
+            _currentUser = currentUser;
         }
 
         /// <summary>
@@ -141,7 +143,7 @@ namespace ForeverNote.Services.Projects
             return new TaskChangeResult(tasks, 0, null);
         }
 
-        private static string GetKey(string undoId) => $"task-undo-{undoId}";
+        private string GetKey(string undoId) => _currentUser.GetCacheKey($"task-undo-{undoId}");
 
         // Not the ones that are in the trash with their project
         private async Task<IList<ProjectTask>> GetTasks(IList<string> ids, bool isDeleted = false)

@@ -7,6 +7,7 @@ using ForeverNote.Services.Media;
 using ForeverNote.Services.Notebooks;
 using ForeverNote.Services.Notes;
 using ForeverNote.Services.Projects;
+using ForeverNote.Services.Users;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Routing;
 using System;
@@ -31,6 +32,7 @@ namespace ForeverNote.Web.Common.Menu
         private readonly ITrashService _trashService;
         private readonly NoteAppSettings _noteAppSettings;
         private readonly ProjectService _projectService;
+        private readonly CurrentAccount _currentAccount;
 
         #endregion
 
@@ -45,7 +47,8 @@ namespace ForeverNote.Web.Common.Menu
             INoteService noteService,
             ITrashService trashService,
             NoteAppSettings noteAppSettings,
-            ProjectService projectService
+            ProjectService projectService,
+            CurrentAccount currentAccount
         )
         {
             RootNode = new SiteMapNode();
@@ -55,6 +58,7 @@ namespace ForeverNote.Web.Common.Menu
             _trashService = trashService;
             _noteAppSettings = noteAppSettings;
             _projectService = projectService;
+            _currentAccount = currentAccount;
         }
 
         #endregion
@@ -208,6 +212,8 @@ namespace ForeverNote.Web.Common.Menu
 
             var trashNode = RootNode.ChildNodes.First(x => x.SystemName == "Trash");
             trashNode.Title = string.Format(trashNode.Title, await _trashService.GetNoteCount() + await _projectService.GetDeletedCount());
+
+            RootNode.ChildNodes.First(x => x.SystemName == "ScheduleTasks").Visible = await _currentAccount.IsAdmin();
 
             // Get the notebooks...
             var notebooksNode = RootNode.ChildNodes.First(x => x.SystemName == "Notebooks");

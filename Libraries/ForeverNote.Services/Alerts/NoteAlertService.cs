@@ -1,5 +1,6 @@
 using ForeverNote.Core.Data.Postgres;
 using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -204,15 +205,25 @@ namespace ForeverNote.Services.Alerts
         }
 
         /// <summary>
-        /// Sends the emails that are due. Tries again for a day when the mail server has a problem.
+        /// Sends the emails that are due, for all users: to the address on the Settings page for the administrator, and to the one
+        /// that they sign in with for the others. Tries again for a day when the mail server has a problem.
         /// </summary>
         public async Task SendEmails(CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
             var alerts = await ActiveAlerts.Where(x => x.EmailTryOnUtc <= now).OrderBy(x => x.EmailTryOnUtc).ToListAsync(cancellationToken);
             var titles = await GetTitles(alerts);
+            var userIds = alerts.Select(x => x.UserId).Distinct().ToList();
+            var users = await _context.Set<User>().AsNoTracking().Where(x => userIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
             foreach (var alert in alerts)
             {
+                // Someone who can't sign in anymore also gets no emails
+                if (users.GetValueOrDefault(alert.UserId) is not { Active: true, Deleted: false } user)
+                {
+                    _ = await Alerts.Where(x => x.Id == alert.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null), cancellationToken);
+                    continue;
+                }
+
                 var tries = alert.EmailTries + 1;
                 var retryOn = DateTime.UtcNow.AddMinutes(tries switch { 1 => 1, 2 => 5, 3 => 15, _ => 60 });
                 // Before sending, so it isn't sent every few seconds when something goes wrong after it
@@ -221,7 +232,7 @@ namespace ForeverNote.Services.Alerts
                 if (!isTaken)
                     continue;
 
-                var error = await _emailSender.Send(GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert), cancellationToken);
+                var error = await _emailSender.Send(GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert), user.IsAdmin ? null : user.Email, cancellationToken);
 
                 var isOver = error == null || !_emailSender.IsSetUp || DateTime.UtcNow - alert.EmailTryOnUtc > _maxEmailDelay || tries >= 26;
                 var row = Alerts.Where(x => x.Id == alert.Id && x.RangOnUtc == alert.RangOnUtc);

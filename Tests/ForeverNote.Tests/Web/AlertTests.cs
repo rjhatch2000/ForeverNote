@@ -202,4 +202,22 @@ public class AlertEmailTests(OwnAppWithAlerts app) : IClassFixture<OwnAppWithAle
         await WaitFor(() => Task.FromResult(server.Messages.Count == 4), seconds: 30);
         await WaitFor(async () => await app.Database.Get<string>("select email_error from note_alerts where id = $1", refused) == null);
     }
+
+    [Fact]
+    public async Task Another_user_gets_it_at_the_own_address()
+    {
+        using var server = new MailServer();
+        _ = await app.Client.Post("/settings/email", server.GetSettings());
+        using var other = await app.AddUser("other@example.org");
+        using var created = await other.Post("/Notes/CreateNoteFromModal", new() { ["Title"] = "of the other" });
+        var time = DateTime.UtcNow.AddSeconds(2).ToString("yyyy-MM-ddTHH:mm:ss");
+        using var saved = await other.Post("/alerts/save", new()
+        {
+            ["noteId"] = created.Headers.Location!.ToString().Split('/').Last(), ["time"] = time, ["timeZone"] = "UTC", ["repeat"] = "", ["delivery"] = "3",
+        });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        await WaitFor(() => Task.FromResult(server.Messages.Any(x => x.Subject == "Alert: of the other")), seconds: 30);
+        Assert.Equal("other@example.org", server.Messages.Single(x => x.Subject == "Alert: of the other").To.Mailboxes.Single().Address);
+    }
 }

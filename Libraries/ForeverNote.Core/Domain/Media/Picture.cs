@@ -6,8 +6,10 @@ namespace ForeverNote.Core.Domain.Media
     /// <summary>
     /// Represents a picture
     /// </summary>
-    public partial class Picture : BaseEntity ////, ITranslationEntity
+    public partial class Picture : BaseEntity, IUserOwned ////, ITranslationEntity
     {
+        public string UserId { get; set; }
+
         public Picture()
         {
             ////Locales = new List<TranslationEntity>();

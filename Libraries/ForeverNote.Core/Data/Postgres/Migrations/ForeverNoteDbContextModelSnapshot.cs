@@ -606,7 +606,15 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("pictures", (string)null);
                 });
@@ -933,7 +941,15 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("ParentNotebookId", "DisplayOrder");
 
@@ -1086,6 +1102,12 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.PrimitiveCollection<string[]>("UserRoles")
                         .HasColumnType("text[]")
                         .HasColumnName("user_roles");
@@ -1095,6 +1117,8 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnName("viewed");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("NotebookId", "IsDeleted");
 
@@ -1175,11 +1199,19 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NextOnUtc");
 
                     b.HasIndex("NoteId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("note_alerts", (string)null);
                 });
@@ -1218,9 +1250,17 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NoteId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("note_files", (string)null);
                 });
@@ -1263,9 +1303,17 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NoteId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("note_recordings", (string)null);
                 });
@@ -1388,7 +1436,15 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("bingo_cards", (string)null);
                 });
@@ -1447,7 +1503,15 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("hats", (string)null);
                 });
@@ -1514,7 +1578,15 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("projects", (string)null);
                 });
@@ -1605,6 +1677,12 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.Property<string>("WaitingFor")
                         .HasColumnType("text")
                         .HasColumnName("waiting_for");
@@ -1618,6 +1696,8 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ReadyOnUtc");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("project_tasks", (string)null);
                 });
@@ -1656,9 +1736,17 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
 
+                    b.Property<string>("UserId")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TaskId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("task_completions", (string)null);
                 });
@@ -1987,6 +2075,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("GenericAttributes")
                         .HasColumnType("jsonb")
                         .HasColumnName("generic_attributes");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_admin");
 
                     b.Property<bool>("IsSystemAccount")
                         .HasColumnType("boolean")

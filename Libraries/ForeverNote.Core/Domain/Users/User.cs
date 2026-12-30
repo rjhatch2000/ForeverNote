@@ -74,6 +74,11 @@ namespace ForeverNote.Core.Domain.Users
         public bool Active { get; set; }
 
         /// <summary>
+        /// Whether this user looks after the app: its settings, backups and accounts
+        /// </summary>
+        public bool IsAdmin { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the user has been deleted
         /// </summary>
         public bool Deleted { get; set; }

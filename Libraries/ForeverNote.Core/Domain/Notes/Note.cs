@@ -10,8 +10,10 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// Represents a note
     /// </summary>
-    public partial class Note : BaseEntity, ILocalizedEntity
+    public partial class Note : BaseEntity, IUserOwned, ILocalizedEntity
     {
+        public string UserId { get; set; }
+
 
         private ICollection<NoteNotebook> _noteNotebooks;
         private ICollection<NotePicture> _notePictures;

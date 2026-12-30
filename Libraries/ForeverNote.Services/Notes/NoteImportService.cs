@@ -33,6 +33,7 @@ namespace ForeverNote.Services.Notes
         private static readonly SemaphoreSlim _lock = new(1, 1);
 
         private readonly ForeverNoteDbContext _context;
+        private readonly OwnedIds _ownedIds;
         private readonly ICacheBase _cacheBase;
         private readonly IRepository<Note> _noteRepository;
         private readonly INotebookService _notebookService;
@@ -51,6 +52,7 @@ namespace ForeverNote.Services.Notes
 
         public NoteImportService(
             ForeverNoteDbContext context,
+            OwnedIds ownedIds,
             ICacheBase cacheBase,
             IRepository<Note> noteRepository,
             INotebookService notebookService,
@@ -69,6 +71,7 @@ namespace ForeverNote.Services.Notes
         )
         {
             _context = context;
+            _ownedIds = ownedIds;
             _cacheBase = cacheBase;
             _noteRepository = noteRepository;
             _notebookService = notebookService;
@@ -95,6 +98,7 @@ namespace ForeverNote.Services.Notes
                 await using var zip = await OpenZip(input, cancellationToken);
                 var files = GetFiles(zip);
                 var data = await ReadData(files, cancellationToken);
+                await ReplaceIdsOfOthers(data, cancellationToken);
                 var result = new NoteImportResult();
 
                 // The repositories use the same context, so this is for everything below
@@ -182,6 +186,40 @@ namespace ForeverNote.Services.Notes
             data.Tasks = data.Tasks?.Where(x => x != null).ToList() ?? new();
             data.Hats = data.Hats?.Where(x => x != null).ToList() ?? new();
             return data;
+        }
+
+        /// <summary>
+        /// Another user can have imported the same file. Then what is in it gets other ids here, also in the links between the notes and tasks.
+        /// </summary>
+        private async Task ReplaceIdsOfOthers(NoteExportData data, CancellationToken cancellationToken)
+        {
+            var ids = data.Notebooks.Select(x => x.Id).Concat(data.Notes.Select(x => x.Id)).Concat(data.Projects.Select(x => x.Id))
+                .Concat(data.Tasks.Select(x => x.Id)).Concat(data.Hats.Select(x => x.Id));
+            var replacements = await _ownedIds.GetReplacements(ids, cancellationToken);
+            if (replacements.Count == 0)
+                return;
+
+            string Get(string id) => replacements.GetValueOrDefault(id ?? "", id);
+            List<string> GetAll(List<string> list) => list?.Select(Get).ToList();
+
+            foreach (var notebook in data.Notebooks)
+                (notebook.Id, notebook.ParentId) = (Get(notebook.Id), Get(notebook.ParentId));
+            foreach (var note in data.Notes)
+            {
+                (note.Id, note.NotebookId) = (Get(note.Id), Get(note.NotebookId));
+                if (note.Body != null)
+                    note.Body = Regex.Replace(note.Body, @"\b[0-9a-fA-F]{24}\b", x => Get(x.Value));
+            }
+            foreach (var project in data.Projects)
+                (project.Id, project.ParentId, project.NotebookId) = (Get(project.Id), Get(project.ParentId), Get(project.NotebookId));
+            foreach (var task in data.Tasks)
+                (task.Id, task.ProjectId, task.NoteIds) = (Get(task.Id), Get(task.ProjectId), GetAll(task.NoteIds));
+            foreach (var hat in data.Hats)
+                (hat.Id, hat.ProjectIds) = (Get(hat.Id), GetAll(hat.ProjectIds));
+            if (data.Bingo != null)
+                (data.Bingo.TaskIds, data.Bingo.HatId, data.Bingo.RewardId) = (GetAll(data.Bingo.TaskIds), Get(data.Bingo.HatId), Get(data.Bingo.RewardId));
+            if (data.Settings != null)
+                data.Settings.ScratchpadNoteId = Get(data.Settings.ScratchpadNoteId);
         }
 
         /// <returns>Null when it is larger than allowed</returns>

@@ -5,8 +5,10 @@ namespace ForeverNote.Core.Domain.Projects
     /// <summary>
     /// A choice of tasks, to draw one of at random
     /// </summary>
-    public class Hat : BaseEntity
+    public class Hat : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         public string Name { get; set; }
 
         private IList<string> _projectIds;

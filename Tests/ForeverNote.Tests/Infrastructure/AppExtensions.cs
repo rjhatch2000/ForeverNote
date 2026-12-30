@@ -15,6 +15,16 @@ public static class AppExtensions
     /// <summary>A name that no other test uses</summary>
     public static string NewName(string start = "Test") => $"{start} {Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(5))}";
 
+    /// <summary>Another user, signed in</summary>
+    public static async Task<Client> AddUser(this App app, string email, string password = "password-of-another")
+    {
+        using var response = await app.Client.Post("/settings/accounts", new() { ["Email"] = email, ["Password"] = password, ["ConfirmPassword"] = password });
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var client = app.CreateClient();
+        Assert.True(await client.SignIn(email, password), "The new user can't sign in.");
+        return client;
+    }
+
     public static async Task<string> AddNotebook(this App app, string name, string parentId = "", string description = "")
     {
         var response = await app.Client.Post("/Notebooks/CreateNotebook",

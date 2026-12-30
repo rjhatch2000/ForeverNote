@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Settings";
     ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+    var isAdmin = await CurrentAccount.IsAdmin();
 }
 
 <section class="content-header">
@@ -19,42 +20,51 @@
                 {
                     <div class="alert alert-success" role="status">Your settings were saved.</div>
                 }
-                <form id="settings-form" class="card" method="post" asp-action="Index" novalidate>
-                    <div class="card-body">
-                        <div class="form-group">
-                            <label asp-for="AppName"></label>
-                            <input asp-for="AppName" class="form-control" autocomplete="off" />
-                            <span asp-validation-for="AppName" class="text-danger"></span>
-                            <small class="d-block text-muted">In the menu, and in the title of every page.</small>
-                        </div>
-                        <div class="form-group">
-                            <div class="custom-control custom-switch">
-                                <input asp-for="ShowNotesOfNotebooksInside" class="custom-control-input" />
-                                <label asp-for="ShowNotesOfNotebooksInside" class="custom-control-label"></label>
+                @if (isAdmin)
+                {
+                    <form id="settings-form" class="card" method="post" asp-action="Index" novalidate>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label asp-for="AppName"></label>
+                                <input asp-for="AppName" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="AppName" class="text-danger"></span>
+                                <small class="d-block text-muted">In the menu, and in the title of every page.</small>
                             </div>
-                            <small class="d-block text-muted">The number of notes in the menu follows this too.</small>
+                            <div class="form-group">
+                                <div class="custom-control custom-switch">
+                                    <input asp-for="ShowNotesOfNotebooksInside" class="custom-control-input" />
+                                    <label asp-for="ShowNotesOfNotebooksInside" class="custom-control-label"></label>
+                                </div>
+                                <small class="d-block text-muted">The number of notes in the menu follows this too.</small>
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="ImageHeight"></label>
+                                <select asp-for="ImageHeight" class="custom-select">
+                                    @foreach (var choice in SettingsViewModel.ImageHeights)
+                                    {
+                                        <option value="@choice.Key">@choice.Value</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="ImageHeight" class="text-danger"></span>
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="MaxImageMegabytes"></label>
+                                <input asp-for="MaxImageMegabytes" class="form-control" style="max-width: 8rem" min="1" max="@SettingsViewModel.MAX_IMAGE_MEGABYTES" />
+                                <span asp-validation-for="MaxImageMegabytes" class="text-danger"></span>
+                                <small class="d-block text-muted">At most @SettingsViewModel.MAX_IMAGE_MEGABYTES.</small>
+                            </div>
+                            <button type="submit" class="btn btn-success">Save</button>
                         </div>
-                        <div class="form-group">
-                            <label asp-for="ImageHeight"></label>
-                            <select asp-for="ImageHeight" class="custom-select">
-                                @foreach (var choice in SettingsViewModel.ImageHeights)
-                                {
-                                    <option value="@choice.Key">@choice.Value</option>
-                                }
-                            </select>
-                            <span asp-validation-for="ImageHeight" class="text-danger"></span>
+                    </form>
+                    @await Html.PartialAsync("_Email", ViewData["Email"])
+                    @await Html.PartialAsync("_Storage", ViewData["Storage"])
+                    <div class="card">
+                        <div class="card-body">
+                            <a asp-controller="Accounts" asp-action="Index">Accounts</a>
+                            <small class="d-block text-muted">For other people who use this app, each with notes of their own.</small>
                         </div>
-                        <div class="form-group">
-                            <label asp-for="MaxImageMegabytes"></label>
-                            <input asp-for="MaxImageMegabytes" class="form-control" style="max-width: 8rem" min="1" max="@SettingsViewModel.MAX_IMAGE_MEGABYTES" />
-                            <span asp-validation-for="MaxImageMegabytes" class="text-danger"></span>
-                            <small class="d-block text-muted">At most @SettingsViewModel.MAX_IMAGE_MEGABYTES.</small>
-                        </div>
-                        <button type="submit" class="btn btn-success">Save</button>
                     </div>
-                </form>
-                @await Html.PartialAsync("_Email", ViewData["Email"])
-                @await Html.PartialAsync("_Storage", ViewData["Storage"])
+                }
                 <div class="card">
                     <div class="card-body">
                         <a asp-controller="ApiKeys" asp-action="Index">API keys</a>

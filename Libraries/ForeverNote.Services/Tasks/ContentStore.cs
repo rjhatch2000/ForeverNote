@@ -236,13 +236,16 @@ namespace ForeverNote.Services.Tasks
             public Kind Kind { get; set; }
         }
 
+        // Of all users: a file without a row is deleted, and this can run in a request of one of them
+        private IQueryable<T> All<T>() where T : class => _context.Set<T>().IgnoreQueryFilters();
+
         private async Task<List<Item>> GetItems(CancellationToken cancellationToken = default)
         {
-            var items = await _context.Set<NoteFile>()
+            var items = await All<NoteFile>()
                 .Select(x => new Item { Id = x.Id, Length = x.Content == null ? null : x.Content.Length, Kind = Kind.File }).ToListAsync(cancellationToken);
-            items.AddRange(await _context.Set<NoteRecording>()
+            items.AddRange(await All<NoteRecording>()
                 .Select(x => new Item { Id = x.Id, Length = x.Content == null ? null : x.Content.Length, Kind = Kind.Recording }).ToListAsync(cancellationToken));
-            items.AddRange(await _context.Set<Picture>()
+            items.AddRange(await All<Picture>()
                 .Select(x => new Item { Id = x.Id, Length = x.PictureBinary == null ? null : x.PictureBinary.Length, Kind = Kind.Picture }).ToListAsync(cancellationToken));
             // Old rows of before ForeverNote had images are empty
             return items.Where(x => x.Length != 0).ToList();
@@ -255,17 +258,17 @@ namespace ForeverNote.Services.Tasks
 
         private Task<byte[]> GetColumn(Item item, CancellationToken cancellationToken) => item.Kind switch
         {
-            Kind.File => _context.Set<NoteFile>().Where(x => x.Id == item.Id).Select(x => x.Content).FirstOrDefaultAsync(cancellationToken),
-            Kind.Recording => _context.Set<NoteRecording>().Where(x => x.Id == item.Id).Select(x => x.Content).FirstOrDefaultAsync(cancellationToken),
-            _ => _context.Set<Picture>().Where(x => x.Id == item.Id).Select(x => x.PictureBinary).FirstOrDefaultAsync(cancellationToken),
+            Kind.File => All<NoteFile>().Where(x => x.Id == item.Id).Select(x => x.Content).FirstOrDefaultAsync(cancellationToken),
+            Kind.Recording => All<NoteRecording>().Where(x => x.Id == item.Id).Select(x => x.Content).FirstOrDefaultAsync(cancellationToken),
+            _ => All<Picture>().Where(x => x.Id == item.Id).Select(x => x.PictureBinary).FirstOrDefaultAsync(cancellationToken),
         };
 
         /// <returns>False when the row was deleted in the meantime</returns>
         private async Task<bool> SetColumn(Item item, byte[] content) => await (item.Kind switch
         {
-            Kind.File => _context.Set<NoteFile>().Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Content, content)),
-            Kind.Recording => _context.Set<NoteRecording>().Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Content, content)),
-            _ => _context.Set<Picture>().Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.PictureBinary, content)),
+            Kind.File => All<NoteFile>().Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Content, content)),
+            Kind.Recording => All<NoteRecording>().Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Content, content)),
+            _ => All<Picture>().Where(x => x.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.PictureBinary, content)),
         }) > 0;
 
         #endregion

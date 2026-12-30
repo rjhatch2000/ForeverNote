@@ -33,6 +33,7 @@ namespace ForeverNote.Services.Notes
         private readonly IRepository<NoteAlert> _alertRepository;
         private readonly ProjectService _projectService;
         private readonly ICacheBase _cacheBase;
+        private readonly ICurrentUser _currentUser;
 
         #endregion
 
@@ -50,7 +51,8 @@ namespace ForeverNote.Services.Notes
             IRepository<NoteFile> fileRepository,
             ContentStore contentStore,
             IRepository<NoteAlert> alertRepository,
-            ProjectService projectService
+            ProjectService projectService,
+            ICurrentUser currentUser
         )
         {
             _cacheBase = cacheBase;
@@ -62,6 +64,7 @@ namespace ForeverNote.Services.Notes
             _contentStore = contentStore;
             _alertRepository = alertRepository;
             _projectService = projectService;
+            _currentUser = currentUser;
         }
 
         #endregion
@@ -130,7 +133,7 @@ namespace ForeverNote.Services.Notes
             if (fromDB)
                 return await _noteRepository.GetByIdAsync(noteId);
 
-            var key = string.Format(CacheKey.NOTES_BY_ID_KEY, noteId);
+            var key = _currentUser.GetCacheKey(string.Format(CacheKey.NOTES_BY_ID_KEY, noteId));
             var note = await _cacheBase.GetAsync(key, () => _noteRepository.GetByIdAsync(noteId));
 
             // TODO: Can probs be refactored...
@@ -305,7 +308,7 @@ namespace ForeverNote.Services.Notes
             note.ShowOnHomePage = isPinned;
             await _noteRepository.UpdateField(note.Id, x => x.ShowOnHomePage, isPinned);
 
-            await _cacheBase.RemoveAsync(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
+            await _cacheBase.RemoveByPrefix(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
         }
 
         /// <summary>
@@ -374,7 +377,6 @@ namespace ForeverNote.Services.Notes
                 .Set(x => x.SubjectToAcl, note.SubjectToAcl)
                 .Set(x => x.UnitId, note.UnitId)
                 .Set(x => x.GenericAttributes, note.GenericAttributes)
-                .Set(x => x.UpdatedOnUtc, DateTime.UtcNow)
                 ;
 
             if (updateUpdatedOnField)
@@ -383,7 +385,7 @@ namespace ForeverNote.Services.Notes
             await _noteRepository.UpdateOneAsync(x => x.Id == note.Id, update);
 
             //cache
-            await _cacheBase.RemoveAsync(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
+            await _cacheBase.RemoveByPrefix(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
         }
 
         /// <summary>
@@ -474,7 +476,7 @@ namespace ForeverNote.Services.Notes
             await _noteRepository.UpdateOneAsync(x => x.Id == noteId, update);
 
             //cache
-            await _cacheBase.RemoveAsync(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
+            await _cacheBase.RemoveByPrefix(string.Format(CacheKey.NOTES_BY_ID_KEY, note.Id));
 
         }
 

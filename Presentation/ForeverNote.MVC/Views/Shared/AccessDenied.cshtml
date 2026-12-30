@@ -1,0 +1,17 @@
+@model string
+@{
+    ViewData["Title"] = "No access";
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>No access</h2>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div id="access-denied" class="alert alert-danger" role="alert">@Model</div>
+        <a href="/">Home</a>
+    </div>
+</section>

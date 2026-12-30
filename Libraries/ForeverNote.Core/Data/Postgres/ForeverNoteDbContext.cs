@@ -1,3 +1,4 @@
+using ForeverNote.Core.Domain;
 using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Configuration;
 using ForeverNote.Core.Domain.Localization;
@@ -12,19 +13,31 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace ForeverNote.Core.Data.Postgres
 {
     /// <summary>
     /// Every concrete <see cref="BaseEntity"/> in the Domain namespace gets its own table.
     /// Lists of strings are Postgres arrays; lists of objects are stored as jsonb.
+    /// Everything that is <see cref="IUserOwned"/> can only be seen and changed by its owner.
     /// </summary>
     public class ForeverNoteDbContext : DbContext
     {
-        public ForeverNoteDbContext(DbContextOptions<ForeverNoteDbContext> options) : base(options)
+        private readonly ICurrentUser _currentUser;
+
+        /// <param name="currentUser">Null for everything of everyone, like during an installation</param>
+        public ForeverNoteDbContext(DbContextOptions<ForeverNoteDbContext> options, ICurrentUser currentUser = null) : base(options)
         {
+            _currentUser = currentUser;
         }
+
+        // Properties of the context: the query filters read them again for every query
+        private bool IsRestricted => _currentUser?.IsRestricted == true;
+        private string CurrentUserId => _currentUser?.Id;
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
@@ -50,6 +63,9 @@ namespace ForeverNote.Core.Data.Postgres
 
                 foreach (var property in type.GetProperties().Where(p => p.SetMethod != null && JsonColumn.IsObjectList(p.PropertyType)))
                     JsonColumn.Configure(entity.Property(property.PropertyType, property.Name));
+
+                if (typeof(IUserOwned).IsAssignableFrom(type))
+                    _ = _setOwner.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
             }
 
             _ = modelBuilder.Entity<StoredFile>().ToTable("stored_files");
@@ -93,6 +109,97 @@ namespace ForeverNote.Core.Data.Postgres
             foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
                 property.SetColumnName(ToSnakeCase(property.Name));
         }
+
+        #region Owners
+
+        private static readonly MethodInfo _setOwner = typeof(ForeverNoteDbContext).GetMethod(nameof(SetOwner), BindingFlags.NonPublic | BindingFlags.Instance);
+
+        private static readonly MethodInfo _getOwnersOf = typeof(ForeverNoteDbContext).GetMethod(nameof(GetOwnersOf), BindingFlags.NonPublic | BindingFlags.Instance);
+
+        private void SetOwner<T>(ModelBuilder modelBuilder) where T : BaseEntity, IUserOwned
+        {
+            var entity = modelBuilder.Entity<T>();
+            _ = entity.HasQueryFilter(x => !IsRestricted || x.UserId == CurrentUserId);
+            // Every update has it in its condition, so it can't reach a row of someone else
+            _ = entity.Property(x => x.UserId).IsRequired().IsConcurrencyToken();
+            _ = entity.HasIndex(x => x.UserId);
+        }
+
+        /// <summary>
+        /// Whose these are, of all users. See <see cref="OwnedIds"/>.
+        /// </summary>
+        internal IQueryable<OwnedId> GetOwners(IReadOnlyCollection<string> ids)
+        {
+            return Model.GetEntityTypes().Select(x => x.ClrType).Where(typeof(IUserOwned).IsAssignableFrom)
+                .Select(x => (IQueryable<OwnedId>)_getOwnersOf.MakeGenericMethod(x).Invoke(this, [ids]))
+                .Aggregate(Queryable.Concat);
+        }
+
+        private IQueryable<OwnedId> GetOwnersOf<T>(IReadOnlyCollection<string> ids) where T : BaseEntity, IUserOwned
+        {
+            return Set<T>().IgnoreQueryFilters().Where(x => ids.Contains(x.Id)).Select(x => new OwnedId { Id = x.Id, UserId = x.UserId });
+        }
+
+        /// <summary>
+        /// Gives new rows their owner, and makes sure that the others keep theirs
+        /// </summary>
+        private void SetOwners()
+        {
+            foreach (var entry in ChangeTracker.Entries<IUserOwned>().Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            {
+                var userId = entry.Property(x => x.UserId);
+                if (IsRestricted)
+                {
+                    // An entity can come from a form or a program, so what it says about its owner doesn't count
+                    userId.CurrentValue = CurrentUserId ?? throw new NotOwnerException();
+                    userId.OriginalValue = CurrentUserId;
+                }
+                else if (string.IsNullOrEmpty(userId.CurrentValue))
+                {
+                    throw new InvalidOperationException($"This {entry.Metadata.ClrType.Name} has no owner.");
+                }
+                if (entry.State == EntityState.Modified)
+                    userId.IsModified = false;
+            }
+        }
+
+        // The rows that weren't there to update: gone, or of someone else
+        private IReadOnlyCollection<string> GetMissedIds(DbUpdateConcurrencyException exception)
+        {
+            return IsRestricted ? exception.Entries.Where(x => x.Entity is IUserOwned).Select(x => ((BaseEntity)x.Entity).Id).ToList() : [];
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            SetOwners();
+            try
+            {
+                return base.SaveChanges(acceptAllChangesOnSuccess);
+            }
+            catch (DbUpdateConcurrencyException exception) when (GetMissedIds(exception) is { Count: > 0 } ids)
+            {
+                if (GetOwners(ids).Any(x => x.UserId != CurrentUserId))
+                    throw new NotOwnerException(exception);
+                throw;
+            }
+        }
+
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            SetOwners();
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException exception) when (GetMissedIds(exception) is { Count: > 0 } ids)
+            {
+                if (await GetOwners(ids).AnyAsync(x => x.UserId != CurrentUserId, cancellationToken))
+                    throw new NotOwnerException(exception);
+                throw;
+            }
+        }
+
+        #endregion
 
         private static string ToTableName(string name)
         {

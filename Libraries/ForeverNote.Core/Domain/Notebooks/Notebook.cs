@@ -7,8 +7,10 @@ namespace ForeverNote.Core.Domain.Notebooks
     /// <summary>
     /// Represents a notebook
     /// </summary>
-    public partial class Notebook : BaseEntity, ILocalizedEntity, ITreeNode
+    public partial class Notebook : BaseEntity, IUserOwned, ILocalizedEntity, ITreeNode
     {
+        public string UserId { get; set; }
+
         public Notebook()
         {
             Locales = new List<LocalizedProperty>();

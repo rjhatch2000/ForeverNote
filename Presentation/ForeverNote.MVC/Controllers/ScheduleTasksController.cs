@@ -1,5 +1,6 @@
 using ForeverNote.Core.Domain.Tasks;
 using ForeverNote.Core.Infrastructure.Configuration;
+using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
 using ForeverNote.Services.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ForeverNote.MVC.Controllers
 {
     [Authorize]
+    [AdministratorOnly]
     [Route("scheduletasks")]
     public class ScheduleTasksController : Controller
     {

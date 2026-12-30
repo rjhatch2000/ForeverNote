@@ -38,9 +38,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> GetNoteById(string noteId)
         {
-            //TODO: make sure this is Authorized
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var note = await _noteService.GetNoteById(noteId);
 
             //TODO: Make sure this returns what we expect it to...
@@ -61,8 +58,6 @@ namespace ForeverNote.API.Controllers
             eNoteOrderBy orderBy = eNoteOrderBy.UpdatedDateDescending
         )
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var notes = await _noteService.GetNotesByNotebook(
                 notebookId,
                 isRecursive,
@@ -83,8 +78,6 @@ namespace ForeverNote.API.Controllers
             eNoteOrderBy orderNotesBy = eNoteOrderBy.UpdatedDateDescending
         )
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var notes = await _noteService.GetNotesByNotebook(
                 notebookId,
                 isRecursive,
@@ -104,8 +97,6 @@ namespace ForeverNote.API.Controllers
         ////[ProducesResponseType((int)HttpStatusCode.BadRequest)]
         public async Task<IActionResult> CreateNote([FromBody] NoteCreateModel model)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             if (string.IsNullOrWhiteSpace(model?.Title) && string.IsNullOrWhiteSpace(model?.Body))
                 return BadRequest("A note needs a title or a text.");
 
@@ -146,8 +137,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> UpdateNote([FromBody] NoteUpdateModel model)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var entity = await GetEntity(model);
             if (entity == null)
                 return NotFound();
@@ -164,8 +153,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> UpdateNotePinStatus([FromBody] NoteUpdateModel model)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var entity = await GetEntity(model);
             if (entity == null)
                 return NotFound();
@@ -181,8 +168,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> SoftDeleteNote(string key)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var note = await _noteService.GetNoteById(key);
             if (note == null)
                 return NotFound();
@@ -199,8 +184,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> DeleteNote(string key)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var note = await _noteService.GetNoteById(key);
             if (note == null)
                 return NotFound();

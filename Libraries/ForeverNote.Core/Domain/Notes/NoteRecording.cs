@@ -3,8 +3,10 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// A sound that was recorded on the page of a note
     /// </summary>
-    public class NoteRecording : BaseEntity
+    public class NoteRecording : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         public string NoteId { get; set; }
 
         public string Title { get; set; }

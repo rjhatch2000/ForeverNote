@@ -3,8 +3,10 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// A file that was added to a note, of any type
     /// </summary>
-    public class NoteFile : BaseEntity
+    public class NoteFile : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         public string NoteId { get; set; }
 
         /// <summary>

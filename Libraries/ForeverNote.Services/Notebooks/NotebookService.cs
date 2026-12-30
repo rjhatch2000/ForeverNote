@@ -31,6 +31,7 @@ namespace ForeverNote.Services.Notebooks
         private readonly IRepository<Picture> _pictureRepository;
         private readonly ContentStore _contentStore;
         private readonly IServiceProvider _serviceProvider;
+        private readonly ICurrentUser _currentUser;
 
         #endregion
 
@@ -44,13 +45,15 @@ namespace ForeverNote.Services.Notebooks
         /// <param name="noteRepository">Note repository</param>
         /// <param name="pictureRepository">Picture repository</param>
         /// <param name="contentStore">Content of the pictures</param>
+        /// <param name="currentUser">Whose notebooks these are</param>
         public NotebookService(
             ICacheBase cacheBase,
             IRepository<Notebook> notebookRepository,
             IRepository<Note> noteRepository,
             IRepository<Picture> pictureRepository,
             ContentStore contentStore,
-            IServiceProvider serviceProvider
+            IServiceProvider serviceProvider,
+            ICurrentUser currentUser
         )
         {
             _cacheBase = cacheBase;
@@ -59,6 +62,7 @@ namespace ForeverNote.Services.Notebooks
             _pictureRepository = pictureRepository;
             _contentStore = contentStore;
             _serviceProvider = serviceProvider;
+            _currentUser = currentUser;
         }
 
         #endregion
@@ -120,7 +124,7 @@ namespace ForeverNote.Services.Notebooks
         public virtual async Task<IList<Notebook>> GetAllNotebooksByParentNotebookId(string parentNotebookId = "",
             bool includeAllLevels = false)
         {
-            var key = string.Format(CacheKey.NOTEBOOKS_BY_PARENT_NOTEBOOK_ID_KEY, parentNotebookId, /*showHidden, customer.Id, storeId, */ includeAllLevels); //TODO: Cleanup
+            var key = _currentUser.GetCacheKey(string.Format(CacheKey.NOTEBOOKS_BY_PARENT_NOTEBOOK_ID_KEY, parentNotebookId, includeAllLevels));
             return await _cacheBase.GetAsync(key, async () =>
             {
                 var query = _notebookRepository.Table.Where(c => c.ParentNotebookId == parentNotebookId);
@@ -247,7 +251,7 @@ namespace ForeverNote.Services.Notebooks
         /// <returns>Notebook</returns>
         public virtual async Task<Notebook> GetNotebookById(string notebookId)
         {
-            var key = string.Format(CacheKey.NOTEBOOKS_BY_ID_KEY, notebookId);
+            var key = _currentUser.GetCacheKey(string.Format(CacheKey.NOTEBOOKS_BY_ID_KEY, notebookId));
             return await _cacheBase.GetAsync(key, () => _notebookRepository.GetByIdAsync(notebookId));
         }
 

@@ -4,6 +4,7 @@ using ForeverNote.MVC.Models;
 using ForeverNote.Services.Notes;
 using ForeverNote.Services.Projects;
 using ForeverNote.Services.Tasks;
+using ForeverNote.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
@@ -26,6 +27,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly HatService _hatService;
         private readonly ReviewSetting _reviewSetting;
         private readonly RewardSetting _rewardSetting;
+        private readonly CurrentAccount _currentAccount;
 
         public HomeController(
             INoteService noteService,
@@ -38,7 +40,8 @@ namespace ForeverNote.MVC.Controllers
             ProjectService projectService,
             HatService hatService,
             ReviewSetting reviewSetting,
-            RewardSetting rewardSetting
+            RewardSetting rewardSetting,
+            CurrentAccount currentAccount
         )
         {
             _noteService = noteService;
@@ -52,6 +55,7 @@ namespace ForeverNote.MVC.Controllers
             _hatService = hatService;
             _reviewSetting = reviewSetting;
             _rewardSetting = rewardSetting;
+            _currentAccount = currentAccount;
         }
 
         public async Task<IActionResult> Index()
@@ -87,7 +91,7 @@ namespace ForeverNote.MVC.Controllers
                 HasMorePinnedNotes = pinnedNotes.Count > MAX_NOTES,
                 RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),
                 IsNew = recentNotes.Count == 0 && await _trashService.GetNoteCount() == 0,
-                FailingTasks = (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList(),
+                FailingTasks = await _currentAccount.IsAdmin() ? (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList() : [],
             });
         }
 

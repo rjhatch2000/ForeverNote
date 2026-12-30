@@ -42,7 +42,7 @@
                     </select>
                     @if (!EmailSender.IsSetUp)
                     {
-                        <small id="alert-no-email" class="d-block text-danger mt-1">Email isn't set up yet. You can do that in the <a href="/settings#email">settings</a>.</small>
+                        <small id="alert-no-email" class="d-block text-danger mt-1">Email isn't set up yet. @if (await CurrentAccount.IsAdmin()) { <text>You can do that in the <a href="/settings#email">settings</a>.</text> } else { <text>The administrator can do that.</text> }</small>
                     }
                     <small id="alert-blocked" class="d-none text-danger mt-1">Notifications of this site are blocked in your browser, so you only see alerts while you look at one of its pages.</small>
                 </div>

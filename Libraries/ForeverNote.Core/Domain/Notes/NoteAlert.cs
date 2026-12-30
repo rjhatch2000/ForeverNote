@@ -14,8 +14,10 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// Something to be told about a note at a certain time. A note can have several.
     /// </summary>
-    public class NoteAlert : BaseEntity
+    public class NoteAlert : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         public string NoteId { get; set; }
 
         /// <summary>What to say besides the title of the note, or empty</summary>

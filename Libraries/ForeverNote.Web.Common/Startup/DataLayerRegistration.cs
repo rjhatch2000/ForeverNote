@@ -2,6 +2,7 @@
 using ForeverNote.Core.Data.LiteDb;
 using ForeverNote.Core.Data.Postgres;
 using ForeverNote.Core.Infrastructure.Configuration;
+using ForeverNote.Web.Common.Infrastructure;
 using LiteDB;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -13,6 +14,8 @@ namespace ForeverNote.Web.Common.Startup
     {
         public static void Register(IServiceCollection serviceCollection, IConfiguration configuration)
         {
+            _ = serviceCollection.AddScoped<ICurrentUser, WebCurrentUser>();
+
             var dbConfig = new DatabaseConfig();
             configuration.GetSection("Database").Bind(dbConfig);
 
@@ -27,6 +30,7 @@ namespace ForeverNote.Web.Common.Startup
             }
 
             _ = serviceCollection.AddDbContext<ForeverNoteDbContext>(options => options.UseNpgsql(settings.ConnectionString));
+            _ = serviceCollection.AddScoped<OwnedIds>();
             _ = serviceCollection.AddScoped<IDatabaseContext, PostgresDatabaseContext>();
             _ = serviceCollection.AddScoped<IStoreFilesContext, PostgresStoreFilesContext>();
             _ = serviceCollection.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));

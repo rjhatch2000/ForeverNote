@@ -35,8 +35,10 @@ namespace ForeverNote.Core.Domain.Projects
     /// <summary>
     /// Something to do. Not to be confused with an item of a checklist, which is only text in a note, or a ScheduleTask.
     /// </summary>
-    public class ProjectTask : BaseEntity
+    public class ProjectTask : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         /// <summary>Empty when it isn't in a project</summary>
         public string ProjectId { get; set; }
 

@@ -1,4 +1,5 @@
 ﻿using ForeverNote.API.Factories.Notebooks;
+using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notebooks;
 using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Models.Notebooks;
@@ -21,28 +22,37 @@ namespace ForeverNote.MVC.Factories
             public const string PATH_NAMES = "ForeverNote.MVC.NotebookWrapper.GetPathNames";
         }
 
+        // Part of the keys, so with the next number nothing that was cached is found anymore
+        private static int _version;
+
         private readonly IMemoryCache _memoryCache;
         private readonly INotebookService _notebookService;
         private readonly INotebookFactory _notebookFactory;
         private readonly INoteService _noteService;
+        private readonly ICurrentUser _currentUser;
 
         public NotebookWrapper(
             IMemoryCache memoryCache,
             INotebookService notebookService,
             INotebookFactory notebookFactory,
-            INoteService noteService
+            INoteService noteService,
+            ICurrentUser currentUser
         )
         {
             _memoryCache = memoryCache;
             _notebookService = notebookService;
             _notebookFactory = notebookFactory;
             _noteService = noteService;
+            _currentUser = currentUser;
         }
+
+        // Everyone has other notebooks
+        private string GetKey(string key) => _currentUser.GetCacheKey($"{key}.{Volatile.Read(ref _version)}");
 
         public async Task<IList<NotebookListModel>> GetNotebookHierarchy()
         {
             var notebooks = await _memoryCache.GetOrCreateAsync(
-                key: CacheKeys.HIERARCHY,
+                key: GetKey(CacheKeys.HIERARCHY),
                 factory: async (cacheEntry) =>
                 {
                     var notebooks = await GetNotebooks();
@@ -88,7 +98,7 @@ namespace ForeverNote.MVC.Factories
             // Only the full list is cached; other lists on the same page need all of the notebooks
             return ignoreNotebookId != null
                 ? await createList()
-                : (await _memoryCache.GetOrCreateAsync(CacheKeys.SELECT_LIST, _ => createList()))!;
+                : (await _memoryCache.GetOrCreateAsync(GetKey(CacheKeys.SELECT_LIST), _ => createList()))!;
         }
 
         /// <summary>
@@ -131,7 +141,7 @@ namespace ForeverNote.MVC.Factories
         {
 
             var notebooks = await _memoryCache.GetOrCreateAsync(
-                key: CacheKeys.NOTEBOOKS,
+                key: GetKey(CacheKeys.NOTEBOOKS),
                 factory: async (cacheEntry) =>
                 {
                     var notebooks = await _notebookService.GetAllNotebooks();
@@ -205,7 +215,7 @@ namespace ForeverNote.MVC.Factories
         /// </summary>
         public async Task<IDictionary<string, string>> GetPathNames()
         {
-            return (await _memoryCache.GetOrCreateAsync(CacheKeys.PATH_NAMES, async _ =>
+            return (await _memoryCache.GetOrCreateAsync(GetKey(CacheKeys.PATH_NAMES), async _ =>
             {
                 var notebooks = await GetNotebooks();
                 return notebooks.ToDictionary(
@@ -232,12 +242,21 @@ namespace ForeverNote.MVC.Factories
             return notebook;
         }
 
+        /// <summary>
+        /// For a change of the settings, which are for all users
+        /// </summary>
+        public void ClearCacheOfEveryone()
+        {
+            ClearCache();
+            _ = Interlocked.Increment(ref _version);
+        }
+
         public void ClearCache()
         {
-            _memoryCache.Remove(CacheKeys.NOTEBOOKS);
-            _memoryCache.Remove(CacheKeys.HIERARCHY);
-            _memoryCache.Remove(CacheKeys.SELECT_LIST);
-            _memoryCache.Remove(CacheKeys.PATH_NAMES);
+            _memoryCache.Remove(GetKey(CacheKeys.NOTEBOOKS));
+            _memoryCache.Remove(GetKey(CacheKeys.HIERARCHY));
+            _memoryCache.Remove(GetKey(CacheKeys.SELECT_LIST));
+            _memoryCache.Remove(GetKey(CacheKeys.PATH_NAMES));
         }
     }
 }

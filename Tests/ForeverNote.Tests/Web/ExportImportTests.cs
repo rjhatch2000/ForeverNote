@@ -102,7 +102,7 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         var trashed = await app.AddTask(NewName("Trashed"));
         _ = await app.Client.Post("/projects/tasks/delete", new() { ["id"] = trashed });
         _ = await app.Client.Post("/hat/save", new() { ["name"] = "Small", ["projectIds"] = project, ["priorities"] = "Urgent", ["efforts"] = "XL", ["isToDo"] = "false" });
-        await app.Database.Execute("insert into bingo_cards (id, size, task_ids, created_on_utc, updated_on_utc) values ('0123456789abcdef01234567', 3, array[$1,'','','','','','','',''], now(), now())", other);
+        await app.Database.Execute("insert into bingo_cards (id, user_id, size, task_ids, created_on_utc, updated_on_utc) values ('0123456789abcdef01234567', (select id from users), 3, array[$1,'','','','','','','',''], now(), now())", other);
         _ = await app.AddAlert(note, DateTime.UtcNow.AddDays(3), "Now", "2w", 1);
         var past = await app.AddAlert(note, DateTime.UtcNow.AddDays(2), "Late", "", 2);
         var pastWeekly = await app.AddAlert(note, DateTime.UtcNow.AddDays(2), "Weekly", "1w", 2);

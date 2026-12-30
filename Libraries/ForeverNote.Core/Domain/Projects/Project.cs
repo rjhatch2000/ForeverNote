@@ -16,8 +16,10 @@ namespace ForeverNote.Core.Domain.Projects
     /// <summary>
     /// Things to do that belong together. Ideas and reference go in a notebook, which a project can point to.
     /// </summary>
-    public class Project : BaseEntity
+    public class Project : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         public string Name { get; set; }
 
         /// <summary>The project that it is part of, or empty at the top level. That project can be gone.</summary>

@@ -1,4 +1,5 @@
 using ForeverNote.API.Factories.Notebooks;
+using ForeverNote.API.Infrastructure.Owners;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,7 @@ ForeverNote.Core.Infrastructure.StartupBase.ConfigureServices(builder.Services, 
 
 // API Service DI
 builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
+builder.Services.AddOwners();
 
 var app = builder.Build();
 

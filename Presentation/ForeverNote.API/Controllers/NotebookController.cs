@@ -35,9 +35,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> GetNotebookById(string key)
         {
-            //TODO: make sure this is Authorized
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
             var notebook = await _notebookService.GetNotebookById(key);
 
             //TODO: Make sure this returns what we expect it to...
@@ -54,8 +51,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.OK)]
         public async Task<IActionResult> GetNotebooks()
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
             var notebooks = await _notebookService.GetAllNotebooks();
             return Ok(notebooks);
         }
@@ -68,8 +63,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.OK)]
         public async Task<IActionResult> GetNotebookHierarchy()
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
             var notebooks = await _notebookService.GetAllNotebooks();
             var notebookList = _notebookFactory.GetNotebookHierarchy(notebooks);
             return Ok(notebookList);
@@ -82,8 +75,6 @@ namespace ForeverNote.API.Controllers
         ////[ProducesResponseType((int)HttpStatusCode.BadRequest)]
         public async Task<IActionResult> CreateNotebook([FromBody] NotebookCreateModel model)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
             if (string.IsNullOrWhiteSpace(model?.Name))
                 return BadRequest("A notebook needs a name.");
 
@@ -100,8 +91,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> UpdateNotebook([FromBody] NotebookUpdateModel model)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
             var notebook = await _notebookService.GetNotebookById(model?.Id);
             if (notebook == null || model == null)
                 return NotFound();
@@ -124,8 +113,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> DeleteNotebook(string key)
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
             var notebook = await _notebookService.GetNotebookById(key);
             if (notebook == null)
                 return NotFound();

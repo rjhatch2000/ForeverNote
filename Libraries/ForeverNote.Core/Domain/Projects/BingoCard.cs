@@ -6,8 +6,10 @@ namespace ForeverNote.Core.Domain.Projects
     /// <summary>
     /// A card with tasks. Whoever has done all of a row, a column or a diagonal gets a reward. There is one at a time.
     /// </summary>
-    public class BingoCard : BaseEntity
+    public class BingoCard : BaseEntity, IUserOwned
     {
+        public string UserId { get; set; }
+
         /// <summary>How many rows, and how many columns</summary>
         public int Size { get; set; }
 

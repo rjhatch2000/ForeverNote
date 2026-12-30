@@ -98,6 +98,11 @@ public class UpgradeTests(AppWithOldDatabase app) : IClassFixture<AppWithOldData
         Assert.Equal(-999, await app.GetNotebook<int>(AppWithOldDatabase.INBOX, "display_order"));
         Assert.Equal(999, await app.GetNotebook<int>(AppWithOldDatabase.WORK, "display_order"));
 
+        // It all belongs to the account that is there, which is the administrator
+        foreach (var table in new[] { "notebooks", "notes", "pictures" })
+            Assert.Equal(1L, await app.Database.Get<long>($"select count(distinct user_id) from {table} where user_id = (select id from users where is_admin)"));
+        Assert.Equal(0L, await app.Database.Get<long>("select count(*) from (select user_id from notebooks union all select user_id from notes union all select user_id from pictures) x where user_id = ''"));
+
         Assert.Equal("2, 3, 4", await app.Database.Get<string>("select string_agg(right(id, 1), ', ' order by id) from pictures"));
 
         Assert.Contains("1 &lt; 2 and 3 &gt; 2", WebUtility.HtmlDecode(await app.Client.GetPage($"/notes/note/{AppWithOldDatabase.PLAIN}")));

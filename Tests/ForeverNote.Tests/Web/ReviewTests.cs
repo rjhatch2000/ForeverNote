@@ -71,7 +71,7 @@ public class ReviewTests(OwnApp app) : IClassFixture<OwnApp>
         // Done: also the earlier times of a repeating task, but not those of long ago
         Assert.Contains("You did 2 tasks", await GetStep("done"));
         foreach (var days in new[] { 2, 20 })
-            await app.Database.Execute($"insert into task_completions (id, task_id, done_on_utc, created_on_utc, updated_on_utc, generic_attributes) select $2, $1, now() - interval '{days} days', now(), now(), generic_attributes from project_tasks where id = $1", weekly, NewName("c"));
+            await app.Database.Execute($"insert into task_completions (id, user_id, task_id, done_on_utc, created_on_utc, updated_on_utc, generic_attributes) select $2, user_id, $1, now() - interval '{days} days', now(), now(), generic_attributes from project_tasks where id = $1", weekly, NewName("c"));
         Assert.Contains("You did 3 tasks", await GetStep("done"));
         Assert.Contains(", 2 times", await GetStep("done"));
 

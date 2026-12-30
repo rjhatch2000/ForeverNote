@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace ForeverNote.Services.Alerts
 {
     /// <summary>
-    /// Sends emails to the user, with the account on the Settings page
+    /// Sends emails to the users, with the account on the Settings page
     /// </summary>
     public class EmailSender
     {
@@ -55,7 +55,7 @@ namespace ForeverNote.Services.Alerts
             if (!Enum.IsDefined(settings.Security))
                 return "Choose one of the kinds of encryption.";
             if (settings.To == null || !MailboxAddress.TryParse(settings.To, out _))
-                return "Enter the email address that the alerts go to.";
+                return "Enter the email address that your alerts go to.";
             settings.From ??= settings.To;
             if (!MailboxAddress.TryParse(settings.From, out _))
                 return "The address of the sender isn't an email address.";
@@ -83,8 +83,9 @@ namespace ForeverNote.Services.Alerts
         private static bool IsThisComputer(string host) =>
             host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address);
 
+        /// <param name="to">Null for the address on the Settings page</param>
         /// <returns>What went wrong, or null when it is sent</returns>
-        public async Task<string> Send(string subject, string text, CancellationToken cancellationToken = default)
+        public async Task<string> Send(string subject, string text, string to = null, CancellationToken cancellationToken = default)
         {
             var settings = Settings;
             if (string.IsNullOrEmpty(settings.Host))
@@ -103,7 +104,9 @@ namespace ForeverNote.Services.Alerts
 
             using var message = new MimeMessage();
             message.From.Add(MailboxAddress.Parse(settings.From));
-            message.To.Add(MailboxAddress.Parse(settings.To));
+            if (!MailboxAddress.TryParse(to ?? settings.To, out var address))
+                return $"{to ?? settings.To} isn't an email address.";
+            message.To.Add(address);
             message.Subject = subject.ReplaceLineEndings(" ");
             message.Body = new TextPart("plain") { Text = text };
 

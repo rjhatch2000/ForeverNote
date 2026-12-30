@@ -32,9 +32,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> GetCount()
         {
-            //TODO: make sure this is Authorized
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var count = await _trashService.GetNoteCount();
 
             return Ok(count);
@@ -47,8 +44,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.OK)]
         public async Task<IActionResult> GetNotes()
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var notes = await _trashService.GetNotes();
 
             return Ok(notes);
@@ -61,8 +56,6 @@ namespace ForeverNote.API.Controllers
         [ProducesResponseType((int)HttpStatusCode.OK)]
         public async Task<IActionResult> GetNoteCards()
         {
-            ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
             var notes = await _trashService.GetNotes();
 
             var noteCards = notes.Select(x => x.ToListModel()).ToList();

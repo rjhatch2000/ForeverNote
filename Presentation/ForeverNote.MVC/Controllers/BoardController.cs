@@ -5,6 +5,7 @@ using ForeverNote.Services.Notes;
 using ForeverNote.Services.Projects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace ForeverNote.MVC.Controllers
 {
@@ -15,7 +16,8 @@ namespace ForeverNote.MVC.Controllers
     [Route("tasks/board")]
     public class BoardController : Controller
     {
-        private const string COOKIE = "boardFilter";
+        // Of each user: with projects of someone else it would only give an error
+        private string CookieName => $"boardFilter-{User.FindFirstValue(ClaimTypes.NameIdentifier)}";
         // Browsers don't keep a cookie of more than 4 KB
         private const int MAX_COOKIE_LENGTH = 3000;
 
@@ -40,16 +42,16 @@ namespace ForeverNote.MVC.Controllers
         public async Task<IActionResult> Index(bool filter, string[]? project, string[]? tag)
         {
             var url = BoardViewModel.GetUrl([], []);
-            if (!filter && Request.Cookies[COOKIE] is { } last && last.StartsWith(url + "&"))
+            if (!filter && Request.Cookies[CookieName] is { } last && last.StartsWith(url + "&"))
                 return Redirect(last);
 
             var projects = await _projectService.GetProjects();
             var board = new TaskBoard(await _projectService.GetTasks(), projects, project?.Where(x => x != null) ?? [], tag?.Where(x => x != null) ?? []);
             url = BoardViewModel.GetUrl(board.ProjectIds, board.Tags);
             if (url.Length > MAX_COOKIE_LENGTH || board.ProjectIds.Count + board.Tags.Count == 0)
-                Response.Cookies.Delete(COOKIE);
+                Response.Cookies.Delete(CookieName);
             else
-                Response.Cookies.Append(COOKIE, url, new CookieOptions { MaxAge = TimeSpan.FromDays(365), HttpOnly = true, SameSite = SameSiteMode.Lax });
+                Response.Cookies.Append(CookieName, url, new CookieOptions { MaxAge = TimeSpan.FromDays(365), HttpOnly = true, SameSite = SameSiteMode.Lax });
 
             var open = board.All.Where(x => x.CompletedOnUtc == null).ToList();
             // A task also counts for the projects that its project is part of

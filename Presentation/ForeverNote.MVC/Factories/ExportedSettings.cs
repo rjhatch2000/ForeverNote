@@ -3,6 +3,7 @@ using ForeverNote.MVC.Models;
 using ForeverNote.Services.Configuration;
 using ForeverNote.Services.Notes;
 using ForeverNote.Services.Projects;
+using ForeverNote.Services.Users;
 
 namespace ForeverNote.MVC.Factories
 {
@@ -18,10 +19,11 @@ namespace ForeverNote.MVC.Factories
         private readonly ScratchpadSetting _scratchpadSetting;
         private readonly ReviewSetting _reviewSetting;
         private readonly RewardSetting _rewardSetting;
+        private readonly CurrentAccount _currentAccount;
 
         public ExportedSettings(
             NoteAppSettings noteAppSettings, ISettingService settingService, INoteService noteService, NoteSortSetting noteSortSetting,
-            ScratchpadSetting scratchpadSetting, ReviewSetting reviewSetting, RewardSetting rewardSetting)
+            ScratchpadSetting scratchpadSetting, ReviewSetting reviewSetting, RewardSetting rewardSetting, CurrentAccount currentAccount)
         {
             _noteAppSettings = noteAppSettings;
             _settingService = settingService;
@@ -30,6 +32,7 @@ namespace ForeverNote.MVC.Factories
             _scratchpadSetting = scratchpadSetting;
             _reviewSetting = reviewSetting;
             _rewardSetting = rewardSetting;
+            _currentAccount = currentAccount;
         }
 
         public async Task<NoteExportData.SettingsData> Get()
@@ -56,13 +59,17 @@ namespace ForeverNote.MVC.Factories
         public async Task Set(NoteExportData.SettingsData settings, DateTime exportedOnUtc)
         {
             var name = settings.AppName?.Replace("\0", "").Trim();
-            await _settingService.SaveSetting(new NoteAppSettings
+            // These are for everyone
+            if (await _currentAccount.IsAdmin())
             {
-                AppName = name?.Length is > 0 and <= 40 ? name : _noteAppSettings.AppName,
-                ShowNotesOfNotebooksInside = settings.ShowNotesOfNotebooksInside,
-                MaxImageMegabytes = settings.MaxImageMegabytes is > 0 and <= SettingsViewModel.MAX_IMAGE_MEGABYTES ? settings.MaxImageMegabytes : _noteAppSettings.MaxImageMegabytes,
-                ImageHeight = SettingsViewModel.ImageHeights.ContainsKey(settings.ImageHeight) ? settings.ImageHeight : _noteAppSettings.ImageHeight,
-            });
+                await _settingService.SaveSetting(new NoteAppSettings
+                {
+                    AppName = name?.Length is > 0 and <= 40 ? name : _noteAppSettings.AppName,
+                    ShowNotesOfNotebooksInside = settings.ShowNotesOfNotebooksInside,
+                    MaxImageMegabytes = settings.MaxImageMegabytes is > 0 and <= SettingsViewModel.MAX_IMAGE_MEGABYTES ? settings.MaxImageMegabytes : _noteAppSettings.MaxImageMegabytes,
+                    ImageHeight = SettingsViewModel.ImageHeights.ContainsKey(settings.ImageHeight) ? settings.ImageHeight : _noteAppSettings.ImageHeight,
+                });
+            }
 
             if (Enum.TryParse<eNoteOrderBy>(settings.NoteOrder, out var order))
                 await _noteSortSetting.Set(order);

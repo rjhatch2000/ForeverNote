@@ -1,5 +1,6 @@
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.API.Infrastructure.ApiKeys;
+using ForeverNote.API.Infrastructure.Owners;
 using ForeverNote.MVC.Areas.Install;
 using ForeverNote.MVC.Factories;
 using ForeverNote.Services.Tasks;
@@ -91,6 +92,9 @@ builder.Services.AddAuthorizationBuilder()
 //POST, PUT and DELETE need the token that the forms contain (scripts can send it in the X-CSRF-TOKEN header),
 //or for the API: a key that was made on the API keys page
 builder.Services.AddApiKeys();
+
+//everything belongs to one user, and is an error for the others
+builder.Services.AddOwners();
 
 var app = builder.Build();
 

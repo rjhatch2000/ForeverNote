@@ -25,16 +25,19 @@ namespace ForeverNote.Services.Projects
         private static readonly SemaphoreSlim _lock = new(1, 1);
 
         private readonly ForeverNoteDbContext _context;
+        private readonly OwnedIds _ownedIds;
+        private Dictionary<string, string> _replacements = [];
         private readonly IRepository<Project> _projectRepository;
         private readonly IRepository<ProjectTask> _taskRepository;
         private readonly IRepository<TaskCompletion> _completionRepository;
         private readonly IRepository<Hat> _hatRepository;
 
         public TasksInAHatImportService(
-            ForeverNoteDbContext context, IRepository<Project> projectRepository, IRepository<ProjectTask> taskRepository,
+            ForeverNoteDbContext context, OwnedIds ownedIds, IRepository<Project> projectRepository, IRepository<ProjectTask> taskRepository,
             IRepository<TaskCompletion> completionRepository, IRepository<Hat> hatRepository)
         {
             _context = context;
+            _ownedIds = ownedIds;
             _projectRepository = projectRepository;
             _taskRepository = taskRepository;
             _completionRepository = completionRepository;
@@ -69,6 +72,10 @@ namespace ForeverNote.Services.Projects
         {
             var priorities = export["Priority"].Where(x => x.GetId("Id") != null).DistinctBy(x => x.GetId("Id")).ToDictionary(x => x.GetId("Id"), x => x.GetText("Title"));
             var efforts = export["Effort"].Where(x => x.GetId("Id") != null).DistinctBy(x => x.GetId("Id")).ToDictionary(x => x.GetId("Id"), x => x.GetText("Title"));
+
+            // Another user can have imported the same tasks
+            _replacements = await _ownedIds.GetReplacements(new[] { "Project", "TaskItem", "RecurringTaskHistory", "DailyTask", "Hat" }
+                .SelectMany(x => GetRows(export, x)).Select(x => Hash(x.GetId("Id"))));
 
             // Projects
             var projects = GetRows(export, "Project").Select(x => GetProject(x, priorities)).ToList();
@@ -144,7 +151,9 @@ namespace ForeverNote.Services.Projects
         /// <summary>
         /// Always the same one for the same row, so a second import knows what is here already
         /// </summary>
-        private static string GetNewId(string id) => id == null ? "" : Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes("TasksInAHat " + id)))[..24];
+        private string GetNewId(string id) => id == null ? "" : _replacements.GetValueOrDefault(Hash(id)) ?? Hash(id);
+
+        private static string Hash(string id) => Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes("TasksInAHat " + id)))[..24];
 
         private static string OneLine(string text) => text == "" ? "(no title)" : text.ReplaceLineEndings(" ");
 
@@ -160,7 +169,7 @@ namespace ForeverNote.Services.Projects
             return string.Equals(priorities.GetValueOrDefault(priorityId ?? ""), "Waiting", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static Project GetProject(Row row, Dictionary<string, string> priorities)
+        private Project GetProject(Row row, Dictionary<string, string> priorities)
         {
             var createdOn = row.GetTime("CreatedOnUtc") ?? DateTime.UtcNow;
             return new Project
@@ -177,7 +186,7 @@ namespace ForeverNote.Services.Projects
             };
         }
 
-        private static ProjectTask GetTask(
+        private ProjectTask GetTask(
             Row row, Dictionary<string, string> priorities, Dictionary<string, string> efforts, HashSet<string> projectIds, ILookup<string, TaskCompletion> completions, TimeZoneInfo timeZone)
         {
             var createdOn = row.GetTime("CreatedOnUtc") ?? DateTime.UtcNow;
@@ -253,7 +262,7 @@ namespace ForeverNote.Services.Projects
         /// <summary>
         /// When the repeating and the daily tasks were done
         /// </summary>
-        private static List<TaskCompletion> GetCompletions(TasksInAHatExport export)
+        private List<TaskCompletion> GetCompletions(TasksInAHatExport export)
         {
             TaskCompletion Get(Row row, DateTime? time) => new()
             {
@@ -288,7 +297,7 @@ namespace ForeverNote.Services.Projects
                 task.DailyOrder = ++order;
         }
 
-        private static List<Hat> GetHats(
+        private List<Hat> GetHats(
             TasksInAHatExport export, Dictionary<string, string> priorities, Dictionary<string, string> efforts, HashSet<string> projectIds, HashSet<string> taskIds, IList<string> remarks)
         {
             static bool? GetChoice(Row row, string name) => row.GetInt(name) switch { 1 => true, 0 => false, _ => null };
