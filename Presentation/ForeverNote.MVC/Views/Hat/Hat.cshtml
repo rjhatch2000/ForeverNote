@@ -9,13 +9,13 @@
 
 <link rel="stylesheet" href="~/css/hat.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>Hat</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 <a href="/hat/bingo" class="btn btn-default">Bingo</a>
                 <a href="/hat/coin" class="btn btn-default">Coin &amp; Dice</a>
                 <a href="/hat/new" class="btn btn-primary">Add Hat</a>
@@ -25,7 +25,7 @@
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @if (Model.Hats.Count > 1)
         {
@@ -41,8 +41,8 @@
                 @if (Model.Done != null)
                 {
                     <div id="hat-done" class="alert alert-success d-flex align-items-center" role="status">
-                        <span class="mr-auto text-break"><i class="fas fa-check mr-2"></i>Done: @Model.Done.Title@if (Model.HasEarnedReward) {<br /><i class="fas fa-gift mr-2"></i><text>You earned a reward! </text><a href="/tasks/rewards">Choose one</a>}</span>
-                        <form method="post" asp-action="Undo" class="ml-2">
+                        <span class="me-auto text-break"><i class="fas fa-check me-2"></i>Done: @Model.Done.Title@if (Model.HasEarnedReward) {<br /><i class="fas fa-gift me-2"></i><text>You earned a reward! </text><a href="/tasks/rewards">Choose one</a>}</span>
+                        <form method="post" asp-action="Undo" class="ms-2">
                             <input type="hidden" name="id" value="@hat.Id" />
                             <input type="hidden" name="taskId" value="@Model.Done.Id" />
                             <input type="hidden" name="timeZone" />
@@ -65,7 +65,7 @@
                                 <div class="mt-1">@await Html.PartialAsync("~/Views/Projects/_TaskBadges.cshtml", task)</div>
                                 @if (task.DueOn != null)
                                 {
-                                    <div class="mt-1"><i class="far fa-calendar-alt mr-1"></i><span data-due="@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span></div>
+                                    <div class="mt-1"><i class="far fa-calendar-alt me-1"></i><span data-due="@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@task.DueOn.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span></div>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(task.Description))
                                 {
@@ -74,7 +74,7 @@
                                 }
                                 @foreach (var note in Model.Notes)
                                 {
-                                    <div class="mt-2 text-break"><a href="/notes/note/@note.Id"><i class="fas fa-file-alt mr-1"></i>@(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : note.Title)</a></div>
+                                    <div class="mt-2 text-break"><a href="/notes/note/@note.Id"><i class="fas fa-file-alt me-1"></i>@(string.IsNullOrWhiteSpace(note.Title) ? "(no title)" : note.Title)</a></div>
                                 }
                             </div>
                             <div class="mt-4">

@@ -63,17 +63,17 @@ namespace ForeverNote.Tests.Browser
         public async Task The_menu_opens_and_all_of_it_can_be_reached(Orientation orientation)
         {
             await using var page = await browser.Open(app, "/tags", device.In(orientation));
-            var menu = page.Locate(".main-sidebar");
+            var menu = page.Locate(".app-sidebar");
 
             // It is in front of the page when there is no room next to it
             if (page.Screen.Width < 992)
             {
                 await Expect(menu).Not.ToBeInViewportAsync();
-                await page.Press(page.Locate("[data-widget=pushmenu]"));
+                await page.Press(page.Locate("[data-lte-toggle=sidebar]"));
             }
             await Expect(menu).ToBeInViewportAsync(new() { Ratio = 0.95f });
 
-            var last = menu.Locator(".nav-sidebar > .nav-item > .nav-link").Last;
+            var last = menu.Locator(".sidebar-menu > .nav-item > .nav-link").Last;
             await page.AssertInScreen(last);
             await page.Press(menu.Locator("a[href='/trash' i]"));
 
@@ -130,7 +130,7 @@ namespace ForeverNote.Tests.Browser
             var name = NewName("Renamed");
             await using var page = await browser.Open(app, $"/notebooks/notebook/{id}", device.In(orientation));
 
-            await page.Press(page.Locate("[data-target='#edit-notebook-modal']"));
+            await page.Press(page.Locate("[data-bs-target='#edit-notebook-modal']"));
             var form = page.Locate("#edit-notebook-modal");
             await page.AssertInScreen(form.Locator("[name=Name]"));
             await form.Locator("[name=Name]").FillAsync(name);
@@ -148,8 +148,8 @@ namespace ForeverNote.Tests.Browser
             var id = await app.AddNote(NewName(string.Join(' ', Enumerable.Repeat("word", 40))));
             await using var page = await browser.Open(app, $"/notes/note/{id}", device.In(orientation));
 
-            var title = (await page.Locate(".content-header h2").BoundingBoxAsync())!;
-            var buttons = (await page.Locate(".content-header .text-right .btn").First.BoundingBoxAsync())!;
+            var title = (await page.Locate(".app-content-header h2").BoundingBoxAsync())!;
+            var buttons = (await page.Locate(".app-content-header .text-end .btn").First.BoundingBoxAsync())!;
             // Next to the title, or below it
             var room = buttons.Y < title.Y + title.Height ? buttons.X - title.X : page.Screen.Width;
             Assert.True(title.Width > room - 40, $"The title is {title.Width:0} wide, and there is room for {room:0}.");
@@ -233,7 +233,7 @@ namespace ForeverNote.Tests.Browser
             await page.AssertInScreen(page.Locate(".viewer-description"));
             await page.Turn();
             await page.AssertInScreen(page.Locate(".viewer-image"));
-            await page.Press(page.Locate("#note-image-viewer .close"));
+            await page.Press(page.Locate("#note-image-viewer .btn-close"));
             await Expect(page.Locate("#note-image-viewer")).ToBeHiddenAsync();
             await page.AssertFits();
         }

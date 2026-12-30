@@ -12,7 +12,7 @@ public class TaskNoteTests(OwnApp app) : IClassFixture<OwnApp>
 {
     private async Task<int> GetTaskCount() => int.Parse(Regex.Match(await app.Client.GetPage("/tags"), @"Tasks \((\d+)\)").Groups[1].Value);
 
-    private async Task<string> GetList(string url) => (await app.Client.GetPage(url)).Split("class=\"content-header\"").Last();
+    private async Task<string> GetList(string url) => (await app.Client.GetPage(url)).Split("class=\"app-content-header\"").Last();
 
     private async Task<bool> IsLineDone(string noteId) => (await app.GetNote<string>(noteId, "body"))!.Contains("checked");
 

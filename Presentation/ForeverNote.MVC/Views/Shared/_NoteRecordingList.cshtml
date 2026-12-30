@@ -16,10 +16,10 @@
                 @* No name, so it isn't part of the form *@
                 <input type="text" class="recording-title form-control form-control-sm" value="@recording.Title" maxlength="@ForeverNote.Services.Notes.NoteRecordingService.MAX_TITLE_LENGTH" aria-label="Title of the recording" autocomplete="off" />
             }
-            <span class="text-muted small text-nowrap ml-2">@TimeSpan.FromSeconds(recording.DurationSeconds).ToString(recording.DurationSeconds < 3600 ? @"m\:ss" : @"h\:mm\:ss")</span>
+            <span class="text-muted small text-nowrap ms-2">@TimeSpan.FromSeconds(recording.DurationSeconds).ToString(recording.DurationSeconds < 3600 ? @"m\:ss" : @"h\:mm\:ss")</span>
             @if (!Model.IsDeleted)
             {
-                <button type="button" class="recording-remove btn btn-danger btn-xs ml-2" title="Remove recording" aria-label="Remove recording"><i class="fas fa-times fa-fw"></i></button>
+                <button type="button" class="recording-remove btn btn-danger btn-xs ms-2" title="Remove recording" aria-label="Remove recording"><i class="fas fa-times fa-fw"></i></button>
             }
         </div>
         <audio controls preload="none" src="/notes/recordings/@Model.Id/@recording.Id"></audio>

@@ -102,10 +102,10 @@ var dueDates = (function () {
             form.setAttribute('role', 'dialog');
             form.setAttribute('aria-label', 'Due date');
             form.innerHTML = '<div class="card-body p-2">' +
-                '<select class="custom-select custom-select-sm mb-2" aria-label="Repeat"><option value="">Does not repeat</option></select>' +
+                '<select class="form-select form-select-sm mb-2" aria-label="Repeat"><option value="">Does not repeat</option></select>' +
                 '<div class="btn-group btn-group-sm d-flex mb-2"></div>' +
                 '<div class="input-group input-group-sm"><input type="date" class="form-control" aria-label="Date" min="1900-01-01" max="2999-12-31" required>' +
-                '<div class="input-group-append"><button type="submit" class="btn btn-primary">Set</button></div></div></div>';
+                '<button type="submit" class="btn btn-primary">Set</button></div></div>';
             var input = form.querySelector('input');
             input.value = current || '';
 
@@ -159,7 +159,7 @@ var dueDates = (function () {
             if (current) {
                 var remove = document.createElement('button');
                 remove.type = 'button';
-                remove.className = 'due-remove btn btn-default btn-sm btn-block mt-2';
+                remove.className = 'due-remove btn btn-default btn-sm w-100 mt-2';
                 remove.textContent = 'Remove the date';
                 remove.addEventListener('click', function () { finish({ due: '', repeat: '' }); });
                 form.firstElementChild.append(remove);

@@ -3,8 +3,8 @@
   "defaultProvider": "jsdelivr",
   "libraries": [
     {
-      "library": "admin-lte@3.2.0",
-      "destination": "wwwroot/lib/admin-lte-3.2.0",
+      "library": "admin-lte@4.10.6",
+      "destination": "wwwroot/lib/admin-lte",
       "fileMappings": [
         {
           "root": "dist",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "library": "bootstrap@4.6.2",
+      "library": "bootstrap@5.3.8",
       "destination": "wwwroot/lib/bootstrap",
       "fileMappings": [ { "root": "dist", "files": [ "js/*" ] } ]
     },
@@ -30,11 +30,6 @@
       "library": "@fortawesome/fontawesome-free@5.15.4",
       "destination": "wwwroot/lib/fontawesome-free",
       "files": [ "css/*", "webfonts/*" ]
-    },
-    {
-      "library": "icheck-bootstrap@3.0.1",
-      "destination": "wwwroot/lib/icheck-bootstrap",
-      "files": [ "icheck-bootstrap.css", "icheck-bootstrap.min.css", "LICENSE" ]
     },
     {
       "library": "jquery@3.8.0",
@@ -45,7 +40,7 @@
       "library": "summernote@0.9.1",
       "destination": "wwwroot/lib/summernote",
       "fileMappings": [
-        { "root": "dist", "files": [ "summernote-bs4.min.css", "summernote-bs4.min.js", "font/*" ] }
+        { "root": "dist", "files": [ "summernote-bs5.min.css", "summernote-bs5.min.js", "font/*" ] }
       ]
     },
     {

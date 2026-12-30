@@ -6,7 +6,7 @@
 }
 
 <form class="d-inline-block align-middle" method="post" asp-controller="Notes" asp-action="SetSort" autocomplete="off">
-    <select name="orderBy" class="custom-select w-auto" aria-label="Sort notes by" title="Sort notes by" onchange="this.form.submit()">
+    <select name="orderBy" class="form-select w-auto" aria-label="Sort notes by" title="Sort notes by" onchange="this.form.submit()">
         @foreach (var choice in NoteSortSetting.Choices)
         {
             <option value="@choice.Key" selected="@(choice.Key == orderBy)">@choice.Value</option>

@@ -5,20 +5,20 @@
 
 <link rel="stylesheet" href="~/css/coin.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>Coin and Dice</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 <a href="/hat" class="btn btn-default">Hat</a>
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
@@ -36,10 +36,10 @@
                         <div id="dice" aria-hidden="true"></div>
                         <p id="dice-result" class="h4 my-3" role="status">What will it be?</p>
                         <div class="d-flex flex-wrap justify-content-center align-items-center">
-                            <label for="dice-count" class="font-weight-normal mb-2 mr-2">Dice</label>
-                            <input type="number" id="dice-count" class="form-control mr-3 mb-2" style="width: 5rem" value="1" min="1" max="10" required />
-                            <label for="dice-sides" class="font-weight-normal mb-2 mr-2">Sides</label>
-                            <select id="dice-sides" class="custom-select mr-3 mb-2" style="width: 5rem">
+                            <label for="dice-count" class="mb-2 me-2">Dice</label>
+                            <input type="number" id="dice-count" class="form-control me-3 mb-2" style="width: 5rem" value="1" min="1" max="10" required />
+                            <label for="dice-sides" class="mb-2 me-2">Sides</label>
+                            <select id="dice-sides" class="form-select me-3 mb-2" style="width: 5rem">
                                 @foreach (var sides in new[] { 4, 6, 8, 10, 12, 20 })
                                 {
                                     <option selected="@(sides == 6)">@sides</option>

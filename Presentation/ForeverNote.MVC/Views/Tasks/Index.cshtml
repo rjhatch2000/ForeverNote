@@ -8,13 +8,13 @@
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-3">
                 <h2>Tasks</h2>
             </div>
-            <div class="col-md-9 text-right">
+            <div class="col-md-9 text-end">
                 @await Html.PartialAsync("_NoteSort")
                 @await Html.PartialAsync("_HeaderButtons")
             </div>
@@ -22,7 +22,7 @@
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("_TaskTabs", "Open")
         @await Html.PartialAsync("~/Views/Projects/_AddTasks.cshtml", new AddTasksViewModel(null, Model.Projects))
@@ -49,7 +49,7 @@
                     }
                     else
                     {
-                        <a href="/projects/@group.Key.Id" class="font-weight-bold text-break"><i class="fas fa-tasks mr-1"></i>@group.Key.PathName</a>
+                        <a href="/projects/@group.Key.Id" class="fw-bold text-break"><i class="fas fa-tasks me-1"></i>@group.Key.PathName</a>
                     }
                 </div>
                 <div class="list-group list-group-flush">
@@ -64,10 +64,10 @@
         {
             <div class="card task-note">
                 <div class="card-header d-flex align-items-center">
-                    <a href="/notes/note/@item.Note.Id" class="font-weight-bold text-break mr-auto">@(string.IsNullOrWhiteSpace(item.Note.Title) ? "(no title)" : item.Note.Title)</a>
+                    <a href="/notes/note/@item.Note.Id" class="fw-bold text-break me-auto">@(string.IsNullOrWhiteSpace(item.Note.Title) ? "(no title)" : item.Note.Title)</a>
                     @if (item.NotebookName != null)
                     {
-                        <small class="text-muted ml-3 text-break"><i class="fas fa-book mr-1"></i>@item.NotebookName</small>
+                        <small class="text-muted ms-3 text-break"><i class="fas fa-book me-1"></i>@item.NotebookName</small>
                     }
                 </div>
                 <div class="list-group list-group-flush">

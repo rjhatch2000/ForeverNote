@@ -38,10 +38,10 @@ var noteAlerts = (function () {
         card.className = 'card shadow mb-2';
         card.dataset.key = alert.id + '-' + alert.ring;
         card.setAttribute('role', 'alert');
-        card.innerHTML = '<div class="card-body p-3"><div class="d-flex"><i class="fas fa-bell text-warning mt-1 mr-2"></i>' +
-            '<div class="flex-fill text-break"><a class="font-weight-bold"></a><div class="message"></div><div class="time small text-muted"></div>' +
+        card.innerHTML = '<div class="card-body p-3"><div class="d-flex"><i class="fas fa-bell text-warning mt-1 me-2"></i>' +
+            '<div class="flex-fill text-break"><a class="fw-bold"></a><div class="message"></div><div class="time small text-muted"></div>' +
             '<div class="email-error small text-danger"></div></div></div>' +
-            '<div class="text-right mt-2"><button type="button" class="alert-dismiss btn btn-default btn-sm">Dismiss</button></div></div>';
+            '<div class="text-end mt-2"><button type="button" class="alert-dismiss btn btn-default btn-sm">Dismiss</button></div></div>';
         card.querySelector('a').href = '/notes/note/' + alert.noteId;
         card.querySelector('a').textContent = alert.title;
         card.querySelector('.message').textContent = alert.message;

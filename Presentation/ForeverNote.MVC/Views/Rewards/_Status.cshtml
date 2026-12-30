@@ -4,7 +4,7 @@
 @if (Model != null)
 {
     <h4 class="mb-1">
-        <i class="fas fa-gift mr-1 @(Model.Available > 0 ? "text-success" : "text-muted")"></i>
+        <i class="fas fa-gift me-1 @(Model.Available > 0 ? "text-success" : "text-muted")"></i>
         @if (Model.Available > 0)
         {
             <text>You can take @(Model.Available == 1 ? "a reward" : $"{Model.Available:N0} rewards")</text>

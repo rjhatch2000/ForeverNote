@@ -7,10 +7,10 @@
     var due = Model.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
 }
 
-<label class="list-group-item d-flex mb-0 py-2 font-weight-normal task-item" data-note-id="@note.Note.Id" data-index="@Model.Index" data-text="@Model.Text" data-due="@due" data-repeat="@(Model.Repeat ?? "")">
+<label class="list-group-item d-flex mb-0 py-2 task-item" data-note-id="@note.Note.Id" data-index="@Model.Index" data-text="@Model.Text" data-due="@due" data-repeat="@(Model.Repeat ?? "")">
     @* No autocomplete: a reloaded page has to show what is stored *@
-    <input type="checkbox" class="mr-3" autocomplete="off" />
-    <div class="mr-auto">
+    <input type="checkbox" class="me-3" autocomplete="off" />
+    <div class="me-auto">
         @if (Model.Parents != "")
         {
             <small class="d-block text-muted text-break">@Model.Parents</small>
@@ -21,5 +21,5 @@
             <small class="d-block text-break"><a href="/notes/note/@note.Note.Id">@(string.IsNullOrWhiteSpace(note.Note.Title) ? "(no title)" : note.Note.Title)</a></small>
         }
     </div>
-    <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span>@if (Model.Repeat != null) {<i class="fas fa-redo-alt ml-1 task-repeat"></i>}</button>
+    <button type="button" class="btn btn-default btn-sm text-nowrap ms-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span>@if (Model.Repeat != null) {<i class="fas fa-redo-alt ms-1 task-repeat"></i>}</button>
 </label>

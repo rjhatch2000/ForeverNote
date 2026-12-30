@@ -7,14 +7,14 @@
     string Count(int count, string name) => $"{count} {name}{(count == 1 ? "" : "s")}";
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Import</h2>
         <h6><a href="/notes">Notes</a></h6>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @if (Model.Error != null)
         {
@@ -75,13 +75,13 @@
                     Choose a ZIP file that was made with Export All. Notes with their images, recordings, files and alerts, notebooks, projects, tasks and hats that aren't here yet are added.
                     Notes and tasks that you already have stay as they are now, also when the file has another version of them.
                 </p>
-                <div class="form-group">
-                    <label for="import-file">Export file</label>
-                    <input type="file" id="import-file" name="file" class="form-control-file" accept=".zip" data-max-megabytes="@Model.MaxMegabytes" required />
+                <div class="mb-3">
+                    <label for="import-file" class="form-label">Export file</label>
+                    <input type="file" id="import-file" name="file" class="form-control" accept=".zip" data-max-megabytes="@Model.MaxMegabytes" required />
                 </div>
-                <div class="custom-control custom-checkbox mb-3">
-                    <input type="checkbox" id="import-settings" name="withSettings" value="true" class="custom-control-input" />
-                    <label for="import-settings" class="custom-control-label font-weight-normal">Also use the settings in the file instead of mine</label>
+                <div class="form-check mb-3">
+                    <input type="checkbox" id="import-settings" name="withSettings" value="true" class="form-check-input" />
+                    <label for="import-settings" class="form-check-label">Also use the settings in the file instead of mine</label>
                     <small class="d-block text-muted">The ones at the top of the Settings page, the order of the notes, your Scratchpad and your rewards. Folders, passwords and the email account are never in an export.</small>
                 </div>
                 <button type="submit" class="btn btn-success">Import</button>

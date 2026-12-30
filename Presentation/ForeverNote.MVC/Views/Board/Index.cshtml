@@ -13,20 +13,20 @@
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/board.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Board</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Board")
         <form id="board-filter" class="d-flex flex-wrap" autocomplete="off">
             @foreach (var (name, title, choices) in new[] { ("project", "Projects", Model.Projects), ("tag", "Tags", Model.Tags) })
             {
-                <div class="dropdown mr-2 mb-2">
-                    <button type="button" id="board-@(name)s" class="btn btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@title</button>
+                <div class="dropdown me-2 mb-2">
+                    <button type="button" id="board-@(name)s" class="btn btn-default dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@title</button>
                     <div class="dropdown-menu board-choices" aria-labelledby="board-@(name)s">
                         @if (choices.Count > 8)
                         {
@@ -36,7 +36,7 @@
                         {
                             <label class="dropdown-item mb-0">
                                 <input type="checkbox" name="@name" value="@choice.Value" checked="@choice.IsChosen" />
-                                <span class="mx-2">@choice.Name</span><small class="ml-auto">@choice.Count</small>
+                                <span class="mx-2">@choice.Name</span><small class="ms-auto">@choice.Count</small>
                             </label>
                         }
                         @if (choices.Count == 0)
@@ -55,7 +55,7 @@
                 <div id="board-chosen" class="mb-2">
                     @foreach (var choice in chosen)
                     {
-                        <a href="@Model.GetUrlWithout(choice)" class="btn btn-sm mb-1 text-break @(Model.Tags.Contains(choice) ? "btn-info" : "btn-primary")" title="Remove from the filter">@choice.Name<i class="fas fa-times ml-2"></i></a>
+                        <a href="@Model.GetUrlWithout(choice)" class="btn btn-sm mb-1 text-break @(Model.Tags.Contains(choice) ? "btn-info" : "btn-primary")" title="Remove from the filter">@choice.Name<i class="fas fa-times ms-2"></i></a>
                     }
                     <a href="@BoardViewModel.GetUrl([], [])" class="btn btn-sm btn-link mb-1">Clear</a>
                 </div>
@@ -69,7 +69,7 @@
                             <button type="button" class="btn btn-sm board-add-open" title="Add a task" aria-label="Add a task to @BoardViewModel.GetName(column.Stage)"><i class="fas fa-plus"></i></button>
                         }
                         <h3 class="board-heading">
-                            @BoardViewModel.GetName(column.Stage) <span class="badge badge-secondary">@column.Tasks.Count</span>
+                            @BoardViewModel.GetName(column.Stage) <span class="badge text-bg-secondary">@column.Tasks.Count</span>
                             @if (column.Stage == TaskStage.Done)
                             {
                                 <small class="text-muted">Last @TaskBoard.DONE_DAYS days</small>
@@ -81,7 +81,7 @@
                         }
                         @if (column.Tasks.Count > SHOWN)
                         {
-                            <button type="button" class="btn btn-default btn-sm btn-block board-show-more">Show @((column.Tasks.Count - SHOWN).ToString("N0")) More</button>
+                            <button type="button" class="btn btn-default btn-sm w-100 board-show-more">Show @((column.Tasks.Count - SHOWN).ToString("N0")) More</button>
                             <div class="board-more" hidden>
                                 @foreach (var task in column.Tasks.Skip(SHOWN))
                                 {
@@ -96,7 +96,7 @@
             <form id="board-add" class="card board-card" hidden>
                 <textarea name="titles" class="form-control form-control-sm" rows="2" placeholder="New task, or several: one on each line" aria-label="New tasks"></textarea>
                 <input type="hidden" name="tags" value="@string.Join(", ", Model.Board.Tags)" />
-                <select name="projectId" class="custom-select custom-select-sm mt-1 @(Model.ProjectsForNew.Count == 1 ? "d-none" : "")" aria-label="Project">
+                <select name="projectId" class="form-select form-select-sm mt-1 @(Model.ProjectsForNew.Count == 1 ? "d-none" : "")" aria-label="Project">
                     @foreach (var choice in Model.ProjectsForNew)
                     {
                         <option value="@(choice.Value == TaskBoard.NO_PROJECT ? "" : choice.Value)">@choice.Name</option>

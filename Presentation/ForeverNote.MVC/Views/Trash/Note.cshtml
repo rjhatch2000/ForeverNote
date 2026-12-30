@@ -10,14 +10,14 @@
 <link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>@Model.Title</h2>
         <a href="/trash">Back to the trash</a>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <form method="post" class="mb-3">
         <input type="hidden" name="noteId" value="@Model.Id" />
         <button type="submit" asp-action="Restore" class="btn btn-success">Restore</button>

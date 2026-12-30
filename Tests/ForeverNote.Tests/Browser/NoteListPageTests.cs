@@ -135,7 +135,7 @@ public class NoteListPageTests(App app, Infrastructure.Browser browser)
     public async Task The_footer_is_at_the_bottom()
     {
         await using var page = await browser.Open(app, "/tags", new Screen(1300, 900, false));
-        var footer = page.Locate(".main-footer");
+        var footer = page.Locate(".app-footer");
         await Expect(footer).ToContainTextAsync($"{DateTime.Now.Year} Forever Note");
         Assert.Matches(@"Version \d+\.\d+\.\d+( \([0-9a-f]{7}\))?", await footer.InnerTextAsync());
 
@@ -149,7 +149,7 @@ public class NoteListPageTests(App app, Infrastructure.Browser browser)
             var box = (await footer.BoundingBoxAsync())!;
             Assert.InRange(box.Y + box.Height, 895, 901);
             Assert.True(box.X >= 249);
-            var content = (await page.Locate(".content-wrapper").BoundingBoxAsync())!;
+            var content = (await page.Locate(".app-main").BoundingBoxAsync())!;
             Assert.InRange(box.Y, content.Y + content.Height - 1, content.Y + content.Height + 1);
         }
     }

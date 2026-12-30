@@ -3,13 +3,13 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Weekly Review</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Review")
         <div id="review-finished" class="card">

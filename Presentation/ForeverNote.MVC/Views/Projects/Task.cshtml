@@ -8,13 +8,13 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName("Tasks");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>Task</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 <form method="post" asp-action="DeleteTask">
                     <input type="hidden" name="id" value="@task.Id" />
                     <button type="submit" class="btn btn-danger">Delete Task</button>
@@ -24,7 +24,7 @@
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-8">
@@ -32,19 +32,19 @@
                     <input type="hidden" name="id" value="@task.Id" />
                     <input type="hidden" name="timeZone" />
                     <div class="card-body">
-                        <div class="form-group">
-                            <label for="task-title">Title</label>
+                        <div class="mb-3">
+                            <label for="task-title" class="form-label">Title</label>
                             <input type="text" id="task-title" name="title" class="form-control" value="@task.Title" required />
                         </div>
-                        <div class="form-group">
-                            <label for="task-description">Description</label>
+                        <div class="mb-3">
+                            <label for="task-description" class="form-label">Description</label>
                             <textarea id="task-description" name="description" class="form-control" rows="4">@task.Description</textarea>
                             @await Html.PartialAsync("_Links", task.Description ?? "")
                         </div>
-                        <div class="form-row">
-                            <div class="form-group col-sm-6">
-                                <label for="task-project">Project</label>
-                                <select id="task-project" name="projectId" class="custom-select">
+                        <div class="row gx-2">
+                            <div class="mb-3 col-sm-6">
+                                <label for="task-project" class="form-label">Project</label>
+                                <select id="task-project" name="projectId" class="form-select">
                                     <option value="">No project</option>
                                     @foreach (var project in Model.Projects)
                                     {
@@ -52,15 +52,15 @@
                                     }
                                 </select>
                             </div>
-                            <div class="form-group col-sm-6">
-                                <label for="task-due">Due date</label>
+                            <div class="mb-3 col-sm-6">
+                                <label for="task-due" class="form-label">Due date</label>
                                 <input type="date" id="task-due" name="dueOn" class="form-control" value="@task.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" min="1900-01-01" max="2999-12-31" />
                             </div>
-                            <div class="form-group col-12">
-                                <label for="task-repeat-unit">Comes back</label>
+                            <div class="mb-3 col-12">
+                                <label for="task-repeat-unit" class="form-label">Comes back</label>
                                 <div class="d-flex">
-                                    <input type="number" id="task-repeat-count" name="repeatCount" class="form-control mr-2" style="width: 5rem" value="@TaskRepeat.GetCount(task.Repeat)" min="1" max="99" required aria-label="After how many" />
-                                    <select id="task-repeat-unit" name="repeatUnit" class="custom-select">
+                                    <input type="number" id="task-repeat-count" name="repeatCount" class="form-control me-2" style="width: 5rem" value="@TaskRepeat.GetCount(task.Repeat)" min="1" max="99" required aria-label="After how many" />
+                                    <select id="task-repeat-unit" name="repeatUnit" class="form-select">
                                         <option value="">Never</option>
                                         <option value="@TaskRepeat.DAILY" selected="@TaskRepeat.IsDaily(task.Repeat)">Daily task, on these days:</option>
                                         @foreach (var (unit, name) in new[] { ("h", "hours"), ("d", "days"), ("w", "weeks"), ("m", "months"), ("y", "years") })
@@ -72,57 +72,57 @@
                                 <div id="task-days" class="mt-2">
                                     @foreach (var day in Enum.GetValues<DayOfWeek>())
                                     {
-                                        <div class="custom-control custom-checkbox custom-control-inline">
-                                            <input type="checkbox" id="task-day-@day" name="days" value="@day" class="custom-control-input" checked="@(!TaskRepeat.IsDaily(task.Repeat) || TaskRepeat.IsOn(task.Repeat, day))" />
-                                            <label for="task-day-@day" class="custom-control-label font-weight-normal">@day.ToString()[..3]</label>
+                                        <div class="form-check form-check-inline">
+                                            <input type="checkbox" id="task-day-@day" name="days" value="@day" class="form-check-input" checked="@(!TaskRepeat.IsDaily(task.Repeat) || TaskRepeat.IsOn(task.Repeat, day))" />
+                                            <label for="task-day-@day" class="form-check-label">@day.ToString()[..3]</label>
                                         </div>
                                     }
                                 </div>
                                 <small id="task-repeat-hint" class="text-muted">With a due date, it comes back on its next date.</small>
                             </div>
-                        <div class="form-group col-sm-6">
-                            <label for="task-priority">Priority</label>
-                            <select id="task-priority" name="priority" class="custom-select">
+                        <div class="mb-3 col-sm-6">
+                            <label for="task-priority" class="form-label">Priority</label>
+                            <select id="task-priority" name="priority" class="form-select">
                                 @foreach (var choice in Enum.GetValues<TaskPriority>())
                                 {
                                     <option value="@choice" selected="@(choice == task.Priority)">@TaskText.Get(choice)</option>
                                 }
                             </select>
                         </div>
-                        <div class="form-group col-sm-6">
-                            <label for="task-effort">Effort</label>
-                            <select id="task-effort" name="effort" class="custom-select">
+                        <div class="mb-3 col-sm-6">
+                            <label for="task-effort" class="form-label">Effort</label>
+                            <select id="task-effort" name="effort" class="form-select">
                                 @foreach (var choice in Enum.GetValues<TaskEffort>())
                                 {
                                     <option value="@choice" selected="@(choice == task.Effort)">@TaskText.GetWithTime(choice)</option>
                                 }
                             </select>
                         </div>
-                        <div class="form-group col-12">
-                            <label for="task-tags">Tags</label>
+                        <div class="mb-3 col-12">
+                            <label for="task-tags" class="form-label">Tags</label>
                             <input type="text" id="task-tags" name="tags" class="form-control" value="@string.Join(", ", task.Tags)" placeholder="Separate them with commas" />
                         </div>
                         </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="task-todo" name="isToDo" value="true" class="custom-control-input" checked="@task.IsToDo" />
-                        <label for="task-todo" class="custom-control-label font-weight-normal">To do: picked to be done soon</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="task-todo" name="isToDo" value="true" class="form-check-input" checked="@task.IsToDo" />
+                        <label for="task-todo" class="form-check-label">To do: picked to be done soon</label>
                     </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="task-doing" name="isDoing" value="true" class="custom-control-input" checked="@(task.StartedOnUtc != null)" />
-                        <label for="task-doing" class="custom-control-label font-weight-normal">Doing: started, but not done</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="task-doing" name="isDoing" value="true" class="form-check-input" checked="@(task.StartedOnUtc != null)" />
+                        <label for="task-doing" class="form-check-label">Doing: started, but not done</label>
                     </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="task-waiting" name="isWaitingOn" value="true" class="custom-control-input" checked="@task.IsWaitingOn" />
-                        <label for="task-waiting" class="custom-control-label font-weight-normal">Waiting on someone or something</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="task-waiting" name="isWaitingOn" value="true" class="form-check-input" checked="@task.IsWaitingOn" />
+                        <label for="task-waiting" class="form-check-label">Waiting on someone or something</label>
                         <input type="text" id="task-waiting-for" name="waitingFor" class="form-control mt-1" value="@task.WaitingFor" placeholder="Who or what?" aria-label="Who or what it waits on" />
                     </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="task-reward" name="isReward" value="true" class="custom-control-input" checked="@task.IsReward" />
-                        <label for="task-reward" class="custom-control-label font-weight-normal">Reward: a treat</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="task-reward" name="isReward" value="true" class="form-check-input" checked="@task.IsReward" />
+                        <label for="task-reward" class="form-check-label">Reward: a treat</label>
                     </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="task-done" name="isDone" value="true" class="custom-control-input" checked="@(task.CompletedOnUtc != null)" />
-                        <label for="task-done" class="custom-control-label font-weight-normal">Done</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="task-done" name="isDone" value="true" class="form-check-input" checked="@(task.CompletedOnUtc != null)" />
+                        <label for="task-done" class="form-check-label">Done</label>
                     </div>
                     @if (task.ReadyOnUtc != null)
                     {
@@ -139,7 +139,7 @@
                 <div id="task-notes" data-task-id="@task.Id">
                     <h5>Notes</h5>
                     <div class="task-note-links">@await Html.PartialAsync("_TaskNotes", Model.Notes)</div>
-                    <button type="button" class="btn btn-default note-link"><i class="fas fa-link mr-1"></i>Link a Note</button>
+                    <button type="button" class="btn btn-default note-link"><i class="fas fa-link me-1"></i>Link a Note</button>
                 </div>
                 @if (Model.Completions.Count > 0)
                 {
@@ -163,7 +163,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="link-note-modal-title">Link a Note</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="search" class="form-control mb-2" placeholder="Search notes" aria-label="Search notes" autocomplete="off" />

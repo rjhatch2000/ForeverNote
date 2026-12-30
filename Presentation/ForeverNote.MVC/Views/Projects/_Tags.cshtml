@@ -3,5 +3,5 @@
 
 @foreach (var tag in Model)
 {
-    <a class="badge badge-info text-wrap text-break task-tag" href="@BoardViewModel.GetUrl([], [tag])" title="Show on the board">@tag</a>
+    <a class="badge text-bg-info text-wrap text-break task-tag" href="@BoardViewModel.GetUrl([], [tag])" title="Show on the board">@tag</a>
 }

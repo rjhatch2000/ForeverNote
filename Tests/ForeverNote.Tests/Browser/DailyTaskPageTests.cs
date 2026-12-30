@@ -45,6 +45,8 @@ public class DailyTaskPageTests(OwnApp app, Infrastructure.Browser browser) : IC
             _ = await page.Page.GotoAsync("/tasks/daily");
             await Expect(page.Locate($"{list} .project-task", title)).ToBeVisibleAsync();
         }
+        // The other tests count the tasks of today
+        _ = await app.Client.Post("/projects/tasks/delete", new() { ["id"] = id });
     }
 
     [Fact]

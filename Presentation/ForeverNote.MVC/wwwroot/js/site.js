@@ -3,31 +3,30 @@
 
 // Write your JavaScript code.
 
-// AdminLTE only expands a menu item that has children, wherever it is clicked. Let just the arrow do that,
-// so the rest of the item opens its page (e.g. a notebook that contains other notebooks).
-document.addEventListener('click', function (event) {
-    var link = event.target.closest('.nav-sidebar a.nav-link');
-    if (link && link.getAttribute('href') !== '#' && !event.target.closest('.menu-toggle'))
-        event.stopPropagation();
-}, true);
+// The pop-ups choose a field for the focus. AdminLTE listens on the document, and would move it to their X.
+document.body.addEventListener('shown.bs.modal', function (event) { event.stopPropagation(); });
 
 // isLong: more than a browser sends for a page that is closed already
 function postForm(url, values, isLong) {
     return fetch(url, {
         method: 'POST',
-        headers: { 'X-CSRF-TOKEN': document.querySelector('.main-sidebar [data-token]').dataset.token },
+        headers: { 'X-CSRF-TOKEN': document.querySelector('.app-sidebar [data-token]').dataset.token },
         body: new URLSearchParams(values),
         keepalive: !isLong // Also when another page is opened right after
     });
 }
 
-// Remember which menu items are expanded. AdminLTE does the expanding, after this.
+// Just the arrow expands a menu item, so the rest of the item opens its page (e.g. a notebook that contains other notebooks).
+// AdminLTE would also do that for a click on the item or on its actions. Remember which ones are expanded.
 var expandedSaves = Promise.resolve(); // One at a time, so the last click wins
 document.addEventListener('click', function (event) {
-    var toggle = event.target.closest('.nav-sidebar .menu-toggle');
-    if (!toggle)
+    var link = event.target.closest('.sidebar-menu a.nav-link');
+    if (!link || !event.target.closest('.menu-toggle') && link.getAttribute('href') !== '#')
         return;
-    var item = toggle.closest('.nav-item');
+    event.preventDefault();
+    var item = link.closest('.nav-item');
+    if (!item.classList.contains('has-treeview'))
+        return;
     var name = item.dataset.menuItem;
     var isExpanded = !item.classList.contains('menu-open');
     if (name.startsWith('notebook-')) {
@@ -41,10 +40,13 @@ document.addEventListener('click', function (event) {
     } else {
         document.cookie = 'menu-' + name + '=' + (isExpanded ? 1 : 0) + '; path=/; max-age=31536000; samesite=lax';
     }
-}, true);
+    adminlte.Treeview.getOrCreateInstance(item, { accordion: false }).toggle();
+});
 
 // The actions of a notebook or project in the menu. The menu scrolls, and would cut off the list of actions if it wasn't fixed.
-$('.menu-actions > [data-toggle=dropdown]').dropdown({ popperConfig: { positionFixed: true } });
+document.querySelectorAll('.menu-actions > [data-bs-toggle=dropdown]').forEach(function (button) {
+    new bootstrap.Dropdown(button, { popperConfig: { strategy: 'fixed' } });
+});
 
 // The first one can't go up, and the last one can't go down
 $('.notebook-actions').on('show.bs.dropdown', function () {
@@ -157,12 +159,8 @@ document.addEventListener('click', function (event) {
 
 // Light or dark. The cookie lets the server send the next page, and the login page, in the right colors.
 function showTheme(isDark) {
-    var navbar = document.querySelector('.main-header').classList;
     var toggle = document.getElementById('theme-toggle');
-    document.body.classList.toggle('dark-mode', isDark);
-    navbar.toggle('navbar-dark', isDark);
-    navbar.toggle('navbar-white', !isDark);
-    navbar.toggle('navbar-light', !isDark);
+    document.documentElement.dataset.bsTheme = isDark ? 'dark' : 'light';
     toggle.setAttribute('aria-pressed', isDark);
     toggle.title = isDark ? 'Light mode' : 'Dark mode';
     toggle.firstElementChild.className = 'fas ' + (isDark ? 'fa-sun' : 'fa-moon');
@@ -186,7 +184,7 @@ window.addEventListener('afterprint', function () { showTheme(isDarkChosen()); }
 
 // The menu scrolls by itself. When it is long, start at the current item instead of at the top.
 (function () {
-    var sidebar = document.querySelector('.main-sidebar .sidebar');
+    var sidebar = document.querySelector('.sidebar-wrapper');
     var active = sidebar && Array.from(sidebar.querySelectorAll('.nav-link.active')).pop();
     if (!active)
         return;

@@ -1,18 +1,17 @@
 /* Small screens. The sizes are those of Bootstrap: below "md" the columns are under each other. */
 @media (max-width: 767.98px) {
     /* The top bar is mostly for searching */
-    .main-header .navbar-nav .nav-link { padding-left: .7rem; padding-right: .7rem; }
-    .main-header form { margin-left: .25rem !important; margin-right: .25rem; }
+    .app-header .navbar-nav .nav-link { padding-left: .7rem; padding-right: .7rem; }
+    .app-header form { margin-left: .25rem !important; margin-right: .25rem; }
     /* Phones zoom in on a field with smaller text */
-    .main-header .form-control-navbar, .due-picker .form-control, .due-picker .custom-select { font-size: 1rem; }
+    .app-header .form-control, .due-picker .form-control, .due-picker .form-select { font-size: 1rem; }
 
     /* The buttons below the title */
-    .content-header .text-right { text-align: left !important; }
-    .content-header .text-right > * { margin-top: .5rem; }
+    .app-content-header .text-end { text-align: left !important; }
+    .app-content-header .text-end > * { margin-top: .5rem; }
 
     /* The same space at the sides on every page */
-    .content-wrapper > .content { padding-left: 1rem; padding-right: 1rem; }
-    .content > .container-fluid { padding-left: 0; padding-right: 0; }
+    .app-main > .app-content, .app-main .app-content-header { padding-left: 1rem; padding-right: 1rem; }
 
     /* Easier to tap */
     .note-notebook a { display: inline-block; padding: .3rem 0; }
@@ -24,13 +23,13 @@
 
 @media (max-width: 575.98px) {
     /* The switch on its own line, then how often and Save */
-    .schedule-task .form-inline { display: flex !important; margin: 0 0 .5rem !important; }
-    .schedule-task .custom-switch { width: 100%; justify-content: flex-start; margin-bottom: .5rem; }
+    .schedule-task .schedule-form { display: flex !important; margin: 0 0 .5rem !important; }
+    .schedule-task .form-switch { width: 100%; justify-content: flex-start; margin-bottom: .5rem; }
     .schedule-task input[type=number] { width: 4.5rem !important; }
     .schedule-task select { width: auto; flex: 1 1 5rem; min-width: 0; }
 }
 
 @media (max-width: 359.98px) {
-    .main-header .navbar-nav .nav-link { padding-left: .4rem; padding-right: .4rem; }
-    .schedule-task .form-inline .btn { margin-top: .5rem; }
+    .app-header .navbar-nav .nav-link { padding-left: .4rem; padding-right: .4rem; }
+    .schedule-task .schedule-form .btn { margin-top: .5rem; }
 }

@@ -9,13 +9,13 @@
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Rewards</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Rewards")
         <div class="card">
@@ -28,15 +28,15 @@
                 <div id="reward-intro" class="card-body pb-0">Earn a treat by doing your tasks. Every task that you finish from now on counts, also the daily ones.</div>
             }
             <div class="@(Model.Status != null ? "card-footer py-2" : "card-body") d-flex flex-wrap align-items-center">
-                <form id="reward-form" method="post" asp-action="Save" class="d-flex flex-wrap align-items-center mr-3" autocomplete="off">
-                    <label for="reward-every" class="font-weight-normal mb-0 mr-2">A reward for every</label>
-                    <input type="number" id="reward-every" name="every" class="form-control form-control-sm mr-2 my-1" style="width: 4.5rem" value="@(Model.Status?.Every ?? RewardPlan.DEFAULT_EVERY)" min="1" max="@RewardPlan.MAX_EVERY" required />
-                    <span class="mr-2">tasks</span>
+                <form id="reward-form" method="post" asp-action="Save" class="d-flex flex-wrap align-items-center me-3" autocomplete="off">
+                    <label for="reward-every" class="mb-0 me-2">A reward for every</label>
+                    <input type="number" id="reward-every" name="every" class="form-control form-control-sm me-2 my-1" style="width: 4.5rem" value="@(Model.Status?.Every ?? RewardPlan.DEFAULT_EVERY)" min="1" max="@RewardPlan.MAX_EVERY" required />
+                    <span class="me-2">tasks</span>
                     <button type="submit" class="btn btn-sm my-1 @(Model.Status != null ? "btn-default" : "btn-success")">@(Model.Status != null ? "Change" : "Start")</button>
                 </form>
                 @if (Model.Status != null)
                 {
-                    <form method="post" asp-action="Stop" class="ml-auto" onsubmit="return confirm('Stop earning rewards? What you earned is gone then. The rewards themselves stay.')">
+                    <form method="post" asp-action="Stop" class="ms-auto" onsubmit="return confirm('Stop earning rewards? What you earned is gone then. The rewards themselves stay.')">
                         <button type="submit" id="reward-stop" class="btn btn-sm btn-default my-1">Stop</button>
                     </form>
                 }
@@ -45,7 +45,7 @@
 
         @if (Model.Rewards.Count > 1)
         {
-            <button type="button" id="task-pick" class="btn btn-success btn-sm mb-3"><i class="fas fa-random mr-1"></i>Pick One for Me</button>
+            <button type="button" id="task-pick" class="btn btn-success btn-sm mb-3"><i class="fas fa-random me-1"></i>Pick One for Me</button>
         }
         @if (Model.Rewards.Count > 0)
         {

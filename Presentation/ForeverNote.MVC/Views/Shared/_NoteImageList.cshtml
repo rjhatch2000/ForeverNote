@@ -10,7 +10,7 @@
 {
     var url = $"/notes/images/{Model.Id}/{picture.PictureId}";
     var description = string.IsNullOrEmpty(picture.AltAttribute) ? picture.TitleAttribute : picture.AltAttribute;
-    <div class="note-image d-inline-block position-relative align-top mr-2 mb-2" data-picture-id="@picture.PictureId" data-title="@(picture.TitleAttribute ?? "")" data-description="@(picture.AltAttribute ?? "")">
+    <div class="note-image d-inline-block position-relative align-top me-2 mb-2" data-picture-id="@picture.PictureId" data-title="@(picture.TitleAttribute ?? "")" data-description="@(picture.AltAttribute ?? "")">
         <a href="@url" target="_blank" title="@picture.TitleAttribute">
             <img src="@url" alt="@description" loading="lazy" class="img-thumbnail" style="height: @(height)px; min-width: 60px; max-width: min(@(height * 2)px, 100vw - 4rem); object-fit: cover" />
         </a>

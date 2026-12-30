@@ -7,30 +7,28 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title">Create Note</h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="form-group">
-                        <fn-label asp-for="SelectedNotebookId" class="" />
+                    <div class="mb-3">
+                        <fn-label asp-for="SelectedNotebookId" class="form-label" />
                         <fn-select asp-for="SelectedNotebookId" asp-items="Model.AvailableNotebooks" />
                     </div>
-                    <div class="form-group">
-                        <fn-label asp-for="Title" class="" />
+                    <div class="mb-3">
+                        <fn-label asp-for="Title" class="form-label" />
                         <fn-input asp-for="Title" />
                     </div>
-                    <div class="form-group">
-                        <fn-label asp-for="Body" class="" />
+                    <div class="mb-3">
+                        <fn-label asp-for="Body" class="form-label" />
                         <fn-textarea asp-for="Body" />
                     </div>
-                    <div class="form-group">
-                        <fn-label asp-for="Tags" class="" />
+                    <div class="mb-3">
+                        <fn-label asp-for="Tags" class="form-label" />
                         <fn-input asp-for="Tags" />
                     </div>
                 </div>
                 <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-default" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary">Save changes</button>
                 </div>
             </div>

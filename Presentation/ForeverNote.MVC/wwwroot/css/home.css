@@ -3,7 +3,7 @@
 
 /* A yellow sticky note, with the editor in it */
 #scratchpad { --paper: #fff9d6; --edge: #eadf9c; background: var(--paper); border-top: 3px solid #e0c341; }
-.dark-mode #scratchpad { --paper: #45412f; --edge: #5f593c; }
+[data-bs-theme=dark] #scratchpad { --paper: #45412f; --edge: #5f593c; }
 #scratchpad .card-header { border-color: var(--edge); }
 #scratchpad #note-conflict { margin: .75rem; }
 #scratchpad .note-editor.note-frame { border: 0; margin: 0; background: none; box-shadow: none; }

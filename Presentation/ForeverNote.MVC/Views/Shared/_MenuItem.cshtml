@@ -69,7 +69,7 @@ else*@
 
                 @if (hasChildNodes)
                 {
-                    <i class="right fas fa-angle-left menu-toggle" title="Expand / collapse"></i>
+                    <i class="nav-arrow fas fa-angle-right menu-toggle" title="Expand / collapse"></i>
                 }
             </p>
             @if (Model.Count != null)
@@ -80,10 +80,10 @@ else*@
         @if (Model.SystemName?.StartsWith("notebook-") == true)
         {
             <div class="dropdown menu-actions notebook-actions" data-notebook-id="@Model.SystemName["notebook-".Length..]">
-                <button type="button" class="btn btn-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
+                <button type="button" class="btn btn-sm" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
                     <i class="fas fa-ellipsis-v fa-fw"></i>
                 </button>
-                <div class="dropdown-menu dropdown-menu-right">
+                <div class="dropdown-menu dropdown-menu-end">
                     <button type="button" class="dropdown-item" data-notebook-action="add-note">Add Note</button>
                     <button type="button" class="dropdown-item" data-notebook-action="add-notebook">Add Notebook Inside</button>
                     <div class="dropdown-divider"></div>
@@ -98,10 +98,10 @@ else*@
         {
             var projectId = Model.SystemName["project-".Length..];
             <div class="dropdown menu-actions">
-                <button type="button" class="btn btn-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
+                <button type="button" class="btn btn-sm" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @Model.Title" title="Actions">
                     <i class="fas fa-ellipsis-v fa-fw"></i>
                 </button>
-                <div class="dropdown-menu dropdown-menu-right">
+                <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item" href="/projects/@projectId#add-tasks">Add Task</a>
                     <a class="dropdown-item" href="/projects/new?parentId=@projectId">Add Subproject</a>
                     <div class="dropdown-divider"></div>
@@ -111,7 +111,7 @@ else*@
         }
         @if (hasChildNodes)
         {
-            <ul class="nav nav-treeview ml-2">
+            <ul class="nav nav-treeview ms-2">
                 @foreach (var childItem in childNodes)
                 {
                     @await Html.PartialAsync("_MenuItem", childItem)

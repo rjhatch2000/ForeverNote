@@ -15,28 +15,28 @@
 
 <link rel="stylesheet" href="~/css/task-grid.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>Task Grid</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 <a href="@Url.Action("Tasks", "Print", new { filter.Text, filter.Project, filter.State, filter.Priority, filter.Effort, filter.Kind, filter.Sort, filter.IsDescending })" id="grid-print" class="btn btn-default" title="The tasks of this filter">Print</a>
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("_TaskTabs", "Grid")
-        <form id="grid-filter" class="form-row" method="get" action="/tasks/grid" autocomplete="off">
+        <form id="grid-filter" class="row gx-2" method="get" action="/tasks/grid" autocomplete="off">
             <input type="hidden" name="sort" value="@filter.Sort" />
             <input type="hidden" name="isDescending" value="@(filter.IsDescending ? "true" : "false")" />
             <div class="col-12 col-md-3 mb-2"><input type="search" name="text" class="form-control" value="@filter.Text" placeholder="Words in the task" aria-label="Words in the task" /></div>
             <div class="col-6 col-md-2 mb-2">
-                <select name="project" class="custom-select" aria-label="Project">
+                <select name="project" class="form-select" aria-label="Project">
                     <option value="">All projects</option>
                     <option value="@TaskGridFilter.NO_PROJECT" selected="@(filter.Project == TaskGridFilter.NO_PROJECT)">No project</option>
                     @foreach (var project in projects)
@@ -46,14 +46,14 @@
                 </select>
             </div>
             <div class="col-6 col-md mb-2">
-                <select name="state" class="custom-select" aria-label="Open or done">
+                <select name="state" class="form-select" aria-label="Open or done">
                     <option value="Open">Open</option>
                     <option value="Done" selected="@(filter.State == TaskGridState.Done)">Done</option>
                     <option value="All" selected="@(filter.State == TaskGridState.All)">Open, done</option>
                 </select>
             </div>
             <div class="col-6 col-md mb-2">
-                <select name="priority" class="custom-select" aria-label="Priority">
+                <select name="priority" class="form-select" aria-label="Priority">
                     <option value="">All priorities</option>
                     @foreach (var choice in Enum.GetValues<TaskPriority>())
                     {
@@ -62,7 +62,7 @@
                 </select>
             </div>
             <div class="col-6 col-md mb-2">
-                <select name="effort" class="custom-select" aria-label="Effort">
+                <select name="effort" class="form-select" aria-label="Effort">
                     <option value="">All efforts</option>
                     @foreach (var choice in Enum.GetValues<TaskEffort>())
                     {
@@ -71,7 +71,7 @@
                 </select>
             </div>
             <div class="col-6 col-md mb-2">
-                <select name="kind" class="custom-select" aria-label="Kind">
+                <select name="kind" class="form-select" aria-label="Kind">
                     @foreach (var (kind, name) in new[] { (TaskGridKind.All, "All kinds"), (TaskGridKind.ToDo, "To do"), (TaskGridKind.Waiting, "Waiting"), (TaskGridKind.Reward, "Rewards"),
                         (TaskGridKind.Repeating, "Repeating"), (TaskGridKind.Daily, "Daily"), (TaskGridKind.Dated, "With a due date") })
                     {
@@ -84,10 +84,10 @@
 
         <div id="grid-bar" class="card">
             <div class="card-body py-2 d-flex flex-wrap align-items-center">
-                <span class="mr-3 my-1"><span id="grid-count">@Model.Ids.Count.ToString("N0") @(Model.Ids.Count == 1 ? "task" : "tasks")</span><span id="grid-selected" class="font-weight-bold"></span></span>
-                <button type="button" id="grid-select-all" class="btn btn-link btn-sm mr-3" hidden></button>
+                <span class="me-3 my-1"><span id="grid-count">@Model.Ids.Count.ToString("N0") @(Model.Ids.Count == 1 ? "task" : "tasks")</span><span id="grid-selected" class="fw-bold"></span></span>
+                <button type="button" id="grid-select-all" class="btn btn-link btn-sm me-3" hidden></button>
                 <form id="grid-change" autocomplete="off" hidden>
-                    <select id="grid-change-field" class="custom-select custom-select-sm mr-2 my-1" aria-label="What to change">
+                    <select id="grid-change-field" class="form-select form-select-sm me-2 my-1" aria-label="What to change">
                         <option value="">Change...</option>
                         @foreach (var (field, name) in new[] { ("Project", "Project"), ("Priority", "Priority"), ("Effort", "Effort"), ("Due", "Due date"), ("Repeat", "Comes back"),
                             ("ToDo", "To do"), ("Waiting", "Waiting"), ("Reward", "Reward"), ("Done", "Done"), ("AddTags", "Add tags"), ("RemoveTags", "Remove tags") })
@@ -97,7 +97,7 @@
                     </select>
                     @* task-grid.js shows the one of the field that is chosen *@
                     <span data-field="Project" class="grid-new-value" hidden>
-                        <select class="custom-select custom-select-sm" aria-label="New project">
+                        <select class="form-select form-select-sm" aria-label="New project">
                             <option value="">No project</option>
                             @foreach (var project in projects)
                             {
@@ -106,7 +106,7 @@
                         </select>
                     </span>
                     <span data-field="Priority" class="grid-new-value" hidden>
-                        <select class="custom-select custom-select-sm" aria-label="New priority">
+                        <select class="form-select form-select-sm" aria-label="New priority">
                             @foreach (var choice in Enum.GetValues<TaskPriority>())
                             {
                                 <option value="@choice">@TaskText.Get(choice)</option>
@@ -114,7 +114,7 @@
                         </select>
                     </span>
                     <span data-field="Effort" class="grid-new-value" hidden>
-                        <select class="custom-select custom-select-sm" aria-label="New effort">
+                        <select class="form-select form-select-sm" aria-label="New effort">
                             @foreach (var choice in Enum.GetValues<TaskEffort>())
                             {
                                 <option value="@choice">@TaskText.Get(choice)</option>
@@ -130,16 +130,16 @@
                     @foreach (var field in new[] { "ToDo", "Waiting", "Reward", "Done" })
                     {
                         <span data-field="@field" class="grid-new-value" hidden>
-                            <select class="custom-select custom-select-sm" aria-label="Yes or no">
+                            <select class="form-select form-select-sm" aria-label="Yes or no">
                                 <option value="true">Yes</option>
                                 <option value="false">No</option>
                             </select>
                         </span>
                     }
-                    <button type="submit" class="btn btn-primary btn-sm ml-2 my-1" hidden>Apply</button>
-                    <button type="button" id="grid-delete" class="btn btn-danger btn-sm ml-2 my-1">Delete</button>
+                    <button type="submit" class="btn btn-primary btn-sm ms-2 my-1" hidden>Apply</button>
+                    <button type="button" id="grid-delete" class="btn btn-danger btn-sm ms-2 my-1">Delete</button>
                 </form>
-                <span class="ml-auto my-1"><span id="grid-message" role="status"></span> <button type="button" id="grid-undo" class="btn btn-default btn-sm ml-1" hidden>Undo</button></span>
+                <span class="ms-auto my-1"><span id="grid-message" role="status"></span> <button type="button" id="grid-undo" class="btn btn-default btn-sm ms-1" hidden>Undo</button></span>
             </div>
         </div>
 

@@ -16,7 +16,7 @@ public class DailyTaskTests(OwnApp app) : IClassFixture<OwnApp>
 
     private Task<T?> GetTask<T>(string id, string column) => app.Database.Get<T>($"select {column} from project_tasks where id = $1", id);
 
-    private async Task<string> GetContent(string url) => (await app.Client.GetPage(url)).Split("class=\"content-header\"").Last();
+    private async Task<string> GetContent(string url) => (await app.Client.GetPage(url)).Split("class=\"app-content-header\"").Last();
 
     /// <returns>What is in the element with this id, up to the next card</returns>
     private async Task<string> GetCard(string url, string id)

@@ -9,13 +9,13 @@
 
 <link rel="stylesheet" href="~/css/bingo.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>Bingo</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 @if (state != null)
                 {
                     <a href="/print/bingo" class="btn btn-default">Print</a>
@@ -26,7 +26,7 @@
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @if (Model.Error != null)
         {
@@ -66,7 +66,7 @@
                             else if (state.IsBingo)
                             {
                                 <div id="bingo-won" role="status">
-                                    <h3 class="text-success"><i class="fas fa-trophy mr-2"></i>Bingo!</h3>
+                                    <h3 class="text-success"><i class="fas fa-trophy me-2"></i>Bingo!</h3>
                                     @if (Model.CanTakeReward)
                                     {
                                         <p>Your reward: <strong id="bingo-reward-title" class="text-break">@(Model.Reward!.Title)</strong></p>
@@ -112,14 +112,14 @@
                                 {
                                     <p class="text-muted mb-0">The other tasks wait on something, or were deleted.</p>
                                 }
-                                <p class="text-muted text-break mt-3 mb-0"><i class="fas fa-gift mr-1"></i>Reward: @(Model.CanTakeReward ? Model.Reward!.Title : "a surprise")</p>
+                                <p class="text-muted text-break mt-3 mb-0"><i class="fas fa-gift me-1"></i>Reward: @(Model.CanTakeReward ? Model.Reward!.Title : "a surprise")</p>
                             }
                         </div>
                     </div>
                     @if (state.Squares.Any(x => x.IsGone))
                     {
                         <form id="bingo-refill" method="post" asp-action="Refill" class="mb-3">
-                            <button type="submit" class="btn btn-default btn-block">Replace the Deleted Tasks</button>
+                            <button type="submit" class="btn btn-default w-100">Replace the Deleted Tasks</button>
                         </form>
                     }
                 </div>

@@ -22,7 +22,7 @@
     };
     <div class="note-file mb-2" data-file-id="@file.Id">
         <div class="d-flex align-items-center">
-            <i class="far @icon fa-fw text-muted mr-2"></i>
+            <i class="far @icon fa-fw text-muted me-2"></i>
             <div class="flex-fill text-break">
                 @if (kind == NoteFileKind.Document)
                 {
@@ -32,12 +32,12 @@
                 {
                     <a href="@url">@file.Name</a>
                 }
-                <span class="text-muted small text-nowrap ml-1">@GetSize(file.Size)</span>
+                <span class="text-muted small text-nowrap ms-1">@GetSize(file.Size)</span>
             </div>
-            <a href="@url" class="btn btn-default btn-xs ml-2" title="Download" aria-label="Download @file.Name"><i class="fas fa-download fa-fw"></i></a>
+            <a href="@url" class="btn btn-default btn-xs ms-2" title="Download" aria-label="Download @file.Name"><i class="fas fa-download fa-fw"></i></a>
             @if (!Model.IsDeleted)
             {
-                <button type="button" class="file-remove btn btn-danger btn-xs ml-2" title="Remove file" aria-label="Remove @file.Name"><i class="fas fa-times fa-fw"></i></button>
+                <button type="button" class="file-remove btn btn-danger btn-xs ms-2" title="Remove file" aria-label="Remove @file.Name"><i class="fas fa-times fa-fw"></i></button>
             }
         </div>
         @if (kind == NoteFileKind.Sound)

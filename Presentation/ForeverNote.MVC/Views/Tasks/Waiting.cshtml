@@ -8,13 +8,13 @@
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Waiting On</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("_TaskTabs", "Waiting On")
         @if (Model.Count > 0)

@@ -5,14 +5,14 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName("ScheduleTasks");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Scheduled Tasks</h2>
         <h6 class="text-muted">The app runs these by itself, as long as it is running.</h6>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @if ((bool)ViewData["IsSchedulerOff"]!)
         {
@@ -31,23 +31,23 @@
                         @task.ScheduleTaskName
                         @if (item.IsRunning)
                         {
-                            <span class="badge badge-info ml-2">Running</span>
+                            <span class="badge text-bg-info ms-2">Running</span>
                         }
                         else if (task.LastStartUtc == null)
                         {
-                            <span class="badge badge-secondary ml-2">Never run</span>
+                            <span class="badge text-bg-secondary ms-2">Never run</span>
                         }
                         else if (task.LastNonSuccessEndUtc != null)
                         {
-                            <span class="badge badge-danger ml-2">Failed</span>
+                            <span class="badge text-bg-danger ms-2">Failed</span>
                         }
                         else if (task.LastSuccessUtc >= task.LastStartUtc)
                         {
-                            <span class="badge badge-success ml-2">OK</span>
+                            <span class="badge text-bg-success ms-2">OK</span>
                         }
                         else
                         {
-                            <span class="badge badge-warning ml-2">Interrupted</span>
+                            <span class="badge text-bg-warning ms-2">Interrupted</span>
                         }
                     </h5>
                     @if (!item.IsRunning && !string.IsNullOrEmpty(task.LastError))
@@ -75,15 +75,15 @@
                             }
                         </dd>
                     </dl>
-                    <form class="form-inline d-inline-flex mr-3" method="post" asp-action="Save">
+                    <form class="schedule-form d-inline-flex align-items-center me-3" method="post" asp-action="Save">
                         <input type="hidden" name="taskId" value="@task.Id" />
-                        <div class="custom-control custom-switch mr-3">
-                            <input type="checkbox" class="custom-control-input" id="enabled-@task.Id" name="enabled" value="true" checked="@task.Enabled" />
-                            <label class="custom-control-label" for="enabled-@task.Id">Turned on</label>
+                        <div class="form-check form-switch mb-0 me-3">
+                            <input type="checkbox" class="form-check-input" id="enabled-@task.Id" name="enabled" value="true" checked="@task.Enabled" />
+                            <label class="form-check-label" for="enabled-@task.Id">Turned on</label>
                         </div>
-                        <label class="mr-2" for="interval-@task.Id">Every</label>
-                        <input type="number" class="form-control mr-2" style="width: 6rem" id="interval-@task.Id" name="interval" value="@(task.TimeInterval / item.UnitMinutes)" min="1" required />
-                        <select class="form-control mr-2" name="unitMinutes" aria-label="Unit">
+                        <label class="me-2" for="interval-@task.Id">Every</label>
+                        <input type="number" class="form-control me-2" style="width: 6rem" id="interval-@task.Id" name="interval" value="@(task.TimeInterval / item.UnitMinutes)" min="1" required />
+                        <select class="form-select me-2" name="unitMinutes" aria-label="Unit">
                             @foreach (var unit in ScheduleTaskViewModel.Units)
                             {
                                 <option value="@unit.Minutes" selected="@(unit.Minutes == item.UnitMinutes)">@unit.Name</option>
@@ -109,9 +109,7 @@
                 <p>Every backup and the files of your notes are also copied to this folder. Choose one on another drive, or one that is synced to the cloud, so a broken drive doesn't take your notes and their backups.</p>
                 <div class="input-group">
                     <input type="text" id="second-folder-path" name="folder" class="form-control @(folderError != null ? "is-invalid" : "")" value="@(folderError != null ? TempData["SecondFolder"] : secondFolder)" placeholder="E:\ForeverNote Backups" autocomplete="off" spellcheck="false" />
-                    <div class="input-group-append">
-                        <button type="submit" class="btn btn-success">Save</button>
-                    </div>
+                    <button type="submit" class="btn btn-success">Save</button>
                 </div>
                 @if (folderError != null)
                 {

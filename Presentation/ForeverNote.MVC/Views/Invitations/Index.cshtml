@@ -6,14 +6,14 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Invitations</h2>
         <a asp-controller="Settings" asp-action="Index">Settings</a>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-8 col-lg-6">
@@ -24,10 +24,8 @@
                     <div class="alert alert-success" role="status">
                         <label for="invitation-link" class="text-break">@TempData["InvitationMessage"]</label>
                         <div class="input-group">
-                            <input type="text" id="invitation-link" class="form-control text-monospace" value="@link" readonly autocomplete="off" />
-                            <div class="input-group-append">
-                                <button type="button" id="copy-invitation" class="btn btn-light">Copy</button>
-                            </div>
+                            <input type="text" id="invitation-link" class="form-control font-monospace" value="@link" readonly autocomplete="off" />
+                            <button type="button" id="copy-invitation" class="btn btn-light">Copy</button>
                         </div>
                         <div class="mt-2">It works once, for @AccountRegistration.INVITATION_DAYS days. It can't be shown again.</div>
                     </div>
@@ -35,8 +33,8 @@
 
                 <form id="invitation-form" class="card" method="post" asp-action="Create" novalidate>
                     <div class="card-body">
-                        <div class="form-group">
-                            <label for="invitation-email">Email</label>
+                        <div class="mb-3">
+                            <label for="invitation-email" class="form-label">Email</label>
                             <input type="email" id="invitation-email" name="email" class="form-control" value="@Model.Email" autocomplete="off" />
                             @Html.ValidationMessage("email", new { @class = "text-danger" })
                         </div>
@@ -51,7 +49,7 @@
                             @foreach (var invitation in Model.Invitations)
                             {
                                 <li class="list-group-item d-flex align-items-center">
-                                    <div class="flex-grow-1 text-break mr-3">
+                                    <div class="flex-grow-1 text-break me-3">
                                         <strong>@invitation.Email</strong>
                                         <div class="text-muted small">
                                             @if (invitation.UsedOnUtc != null)

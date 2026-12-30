@@ -6,36 +6,36 @@
 
     <h2 class="h5 mt-3">Your account</h2>
     <p class="text-muted small">You sign in with this. Leave it empty if the database already has your notes: then it has your account too.</p>
-    <div class="form-group">
-        <label asp-for="Email"></label>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
         <input asp-for="Email" type="email" class="form-control" autocomplete="username" autofocus>
         <span asp-validation-for="Email" class="text-danger"></span>
     </div>
-    <div class="form-group">
-        <label asp-for="Password"></label>
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
         <input asp-for="Password" type="password" value="@Model.Password" class="form-control" autocomplete="new-password">
         <span asp-validation-for="Password" class="text-danger"></span>
     </div>
-    <div class="form-group">
-        <label asp-for="ConfirmPassword"></label>
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
         <input asp-for="ConfirmPassword" type="password" value="@Model.ConfirmPassword" class="form-control" autocomplete="new-password">
         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
     </div>
 
     <h2 class="h5 mt-4">The database</h2>
     <p class="text-muted small">For the one of <code>docker-compose.yml</code> only the password is missing. That is <code>POSTGRES_PASSWORD</code> in the <code>.env</code> file.</p>
-    <div class="form-group">
-        <label asp-for="DatabasePassword"></label>
+    <div class="mb-3">
+        <label asp-for="DatabasePassword" class="form-label"></label>
         <input asp-for="DatabasePassword" type="password" value="@Model.DatabasePassword" class="form-control" autocomplete="off">
         <span asp-validation-for="DatabasePassword" class="text-danger"></span>
     </div>
-    <div class="form-row">
-        <div class="form-group col-8">
-            <label asp-for="Host"></label>
+    <div class="row gx-2">
+        <div class="mb-3 col-8">
+            <label asp-for="Host" class="form-label"></label>
             <input asp-for="Host" class="form-control" spellcheck="false" autocomplete="off">
         </div>
-        <div class="form-group col-4">
-            <label asp-for="Port"></label>
+        <div class="mb-3 col-4">
+            <label asp-for="Port" class="form-label"></label>
             <input asp-for="Port" class="form-control" autocomplete="off">
         </div>
         <div class="col-12 mt-n3 mb-3">
@@ -43,16 +43,16 @@
             <span asp-validation-for="Port" class="text-danger"></span>
         </div>
     </div>
-    <div class="form-group">
-        <label asp-for="Database"></label>
+    <div class="mb-3">
+        <label asp-for="Database" class="form-label"></label>
         <input asp-for="Database" class="form-control" spellcheck="false" autocomplete="off">
         <small class="text-muted">It is made if it doesn't exist.</small>
         <span asp-validation-for="Database" class="text-danger d-block"></span>
     </div>
-    <div class="form-group">
-        <label asp-for="DatabaseUser"></label>
+    <div class="mb-3">
+        <label asp-for="DatabaseUser" class="form-label"></label>
         <input asp-for="DatabaseUser" class="form-control" spellcheck="false" autocomplete="off">
         <span asp-validation-for="DatabaseUser" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-primary btn-block">Set Up</button>
+    <button type="submit" class="btn btn-primary w-100">Set Up</button>
 </form>

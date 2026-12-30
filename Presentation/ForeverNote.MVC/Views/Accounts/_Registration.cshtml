@@ -18,13 +18,13 @@
         {
             <div class="alert alert-danger text-break" role="alert">Not saved. @error</div>
         }
-        <fieldset class="form-group">
-            <legend class="h6 font-weight-bold">Who can register on the login page</legend>
+        <fieldset class="mb-3">
+            <legend class="h6 fw-bold">Who can register on the login page</legend>
             @foreach (var (mode, id, name, text) in modes)
             {
-                <div class="custom-control custom-radio mt-1">
-                    <input type="radio" name="Mode" id="@id" value="@mode" class="custom-control-input" checked="@(mode == Model.Mode)" />
-                    <label for="@id" class="custom-control-label">@name</label>
+                <div class="form-check mt-1">
+                    <input type="radio" name="Mode" id="@id" value="@mode" class="form-check-input" checked="@(mode == Model.Mode)" />
+                    <label for="@id" class="form-check-label">@name</label>
                     <small class="d-block text-muted">@text</small>
                 </div>
             }
@@ -33,21 +33,21 @@
                 <small class="d-block text-muted mt-2">Email isn't set up in the <a href="/settings#email">settings</a>, so the app can't check whether an address belongs to the person who registers with it.</small>
             }
         </fieldset>
-        <fieldset class="form-group">
-            <legend class="h6 font-weight-bold">Who can invite others</legend>
-            <div class="custom-control custom-radio mt-1">
-                <input type="radio" name="EveryoneCanInvite" id="invite-chosen" value="false" class="custom-control-input" checked="@(!Model.EveryoneCanInvite)" />
-                <label for="invite-chosen" class="custom-control-label">Only me, and the accounts that I allow it for</label>
+        <fieldset class="mb-3">
+            <legend class="h6 fw-bold">Who can invite others</legend>
+            <div class="form-check mt-1">
+                <input type="radio" name="EveryoneCanInvite" id="invite-chosen" value="false" class="form-check-input" checked="@(!Model.EveryoneCanInvite)" />
+                <label for="invite-chosen" class="form-check-label">Only me, and the accounts that I allow it for</label>
                 <small class="d-block text-muted">With Allow Inviting in the list of accounts.</small>
             </div>
-            <div class="custom-control custom-radio mt-1">
-                <input type="radio" name="EveryoneCanInvite" id="invite-everyone" value="true" class="custom-control-input" checked="@Model.EveryoneCanInvite" />
-                <label for="invite-everyone" class="custom-control-label">Everyone with an account</label>
+            <div class="form-check mt-1">
+                <input type="radio" name="EveryoneCanInvite" id="invite-everyone" value="true" class="form-check-input" checked="@Model.EveryoneCanInvite" />
+                <label for="invite-everyone" class="form-check-label">Everyone with an account</label>
             </div>
             <small class="d-block text-muted mt-2">Who is invited doesn't need your approval.</small>
         </fieldset>
-        <div class="form-group">
-            <label for="registration-address">Address of the app</label>
+        <div class="mb-3">
+            <label for="registration-address" class="form-label">Address of the app</label>
             <input type="url" id="registration-address" name="Address" class="form-control" value="@(Model.Address ?? $"{Context.Request.Scheme}://{Context.Request.Host}")" spellcheck="false" autocomplete="off" />
             <small class="d-block text-muted">For the links in emails and invitations, also for a forgotten password. The others have to be able to open it: an address with localhost only works on this computer.</small>
         </div>

@@ -8,20 +8,20 @@
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>Daily Tasks</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 <a href="/print/daily" class="btn btn-default" title="A week on paper">Print</a>
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("_TaskTabs", "Daily")
         @await Html.PartialAsync("~/Views/Projects/_AddTasks.cshtml", new AddTasksViewModel(null, Model.Projects, IsDaily: true))

@@ -10,8 +10,8 @@
 .bingo-top button { padding: 0 .15rem; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; }
 .bingo-call { color: #6f42c1; font-size: 3rem; font-weight: 700; line-height: 1.1; }
 #bingo-new summary { cursor: pointer; }
-.dark-mode #bingo-card td:not(.is-done) { background: #343a40; }
-.dark-mode #bingo-card th, .dark-mode .bingo-call { color: #b794f4; }
+[data-bs-theme=dark] #bingo-card td:not(.is-done) { background: #343a40; }
+[data-bs-theme=dark] #bingo-card th, [data-bs-theme=dark] .bingo-call { color: #b794f4; }
 @media (max-width: 575.98px) {
     #bingo-card table { border-spacing: .15rem; }
     #bingo-card td { padding: .2rem; font-size: .8rem; }

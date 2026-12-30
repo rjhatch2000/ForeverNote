@@ -6,14 +6,14 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName($"notebook-{Model.Notebook.Id}");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-3">
                 <h2>
                     @if (Model.Edit.PictureUrl != null)
                     {
-                        <img src="@Model.Edit.PictureUrl" alt="" class="notebook-picture notebook-picture-lg mr-1" />
+                        <img src="@Model.Edit.PictureUrl" alt="" class="notebook-picture notebook-picture-lg me-1" />
                     }
                     @Model.Notebook.Name
                 </h2>
@@ -25,11 +25,11 @@
                     }
                 </h6>
             </div>
-            <div class="col-md-9 text-right">
+            <div class="col-md-9 text-end">
                 @await Html.PartialAsync("_NoteSort")
                 @await Html.PartialAsync("_HeaderButtons")
-                <button class="btn btn-default" data-toggle="modal" data-target="#edit-notebook-modal">Edit Notebook</button>
-                <button class="btn btn-danger" data-toggle="modal" data-target="#delete-notebook-modal">Delete Notebook</button>
+                <button class="btn btn-default" data-bs-toggle="modal" data-bs-target="#edit-notebook-modal">Edit Notebook</button>
+                <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-notebook-modal">Delete Notebook</button>
             </div>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.Notebook.Description))
@@ -41,14 +41,14 @@
             <p id="notebook-projects" class="text-break mt-2 mb-0">
                 @foreach (var project in Model.Projects)
                 {
-                    <a href="/projects/@project.Id" class="mr-3"><i class="fas fa-tasks mr-1"></i>@project.PathName</a>
+                    <a href="/projects/@project.Id" class="me-3"><i class="fas fa-tasks me-1"></i>@project.PathName</a>
                 }
             </p>
         }
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="row">
         @await Html.PartialAsync("_NoteCards", Model.Cards)
     </div>

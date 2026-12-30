@@ -10,13 +10,13 @@
 
 <link rel="stylesheet" href="~/css/hat.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>@(Model.IsNew ? "New Hat" : "Edit Hat")</h2>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 @if (!Model.IsNew)
                 {
                     <form method="post" asp-action="Delete" onsubmit="return confirm('Delete this hat? Its tasks stay.')">
@@ -29,49 +29,49 @@
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-8">
                 <form id="hat-form" class="card" method="post" asp-action="Save" autocomplete="off">
                     <input type="hidden" name="id" value="@(Model.IsNew ? "" : hat.Id)" />
                     <div class="card-body">
-                        <div class="form-group">
-                            <label for="hat-name">Name</label>
+                        <div class="mb-3">
+                            <label for="hat-name" class="form-label">Name</label>
                             <input type="text" id="hat-name" name="name" class="form-control" value="@hat.Name" required autofocus="@Model.IsNew" />
                         </div>
                         <p class="text-muted">Which tasks are in it? Where nothing is checked, all of them are. Tasks that wait on something never are.</p>
-                        <fieldset class="form-group">
+                        <fieldset class="mb-3">
                             <legend class="hat-legend">Priority</legend>
                             @foreach (var choice in Enum.GetValues<TaskPriority>())
                             {
-                                <div class="custom-control custom-checkbox custom-control-inline">
-                                    <input type="checkbox" id="hat-priority-@choice" name="priorities" value="@choice" class="custom-control-input" checked="@(hat.Priorities.Contains((int)choice))" />
-                                    <label for="hat-priority-@choice" class="custom-control-label font-weight-normal text-break">@TaskText.Get(choice)</label>
+                                <div class="form-check form-check-inline">
+                                    <input type="checkbox" id="hat-priority-@choice" name="priorities" value="@choice" class="form-check-input" checked="@(hat.Priorities.Contains((int)choice))" />
+                                    <label for="hat-priority-@choice" class="form-check-label text-break">@TaskText.Get(choice)</label>
                                 </div>
                             }
                         </fieldset>
-                        <fieldset class="form-group">
+                        <fieldset class="mb-3">
                             <legend class="hat-legend">Effort</legend>
                             @foreach (var choice in Enum.GetValues<TaskEffort>())
                             {
-                                <div class="custom-control custom-checkbox custom-control-inline">
-                                    <input type="checkbox" id="hat-effort-@choice" name="efforts" value="@choice" class="custom-control-input" checked="@(hat.Efforts.Contains((int)choice))" />
-                                    <label for="hat-effort-@choice" class="custom-control-label font-weight-normal text-break">@TaskText.Get(choice)</label>
+                                <div class="form-check form-check-inline">
+                                    <input type="checkbox" id="hat-effort-@choice" name="efforts" value="@choice" class="form-check-input" checked="@(hat.Efforts.Contains((int)choice))" />
+                                    <label for="hat-effort-@choice" class="form-check-label text-break">@TaskText.Get(choice)</label>
                                 </div>
                             }
                         </fieldset>
-                        <fieldset class="form-group">
+                        <fieldset class="mb-3">
                             <legend class="hat-legend">Projects</legend>
-                            <div class="custom-control custom-checkbox custom-control-inline">
-                                <input type="checkbox" id="hat-project-none" name="projectIds" value="@HatController.NO_PROJECT" class="custom-control-input" checked="@(hat.ProjectIds.Contains(""))" />
-                                <label for="hat-project-none" class="custom-control-label font-weight-normal text-break">No project</label>
+                            <div class="form-check form-check-inline">
+                                <input type="checkbox" id="hat-project-none" name="projectIds" value="@HatController.NO_PROJECT" class="form-check-input" checked="@(hat.ProjectIds.Contains(""))" />
+                                <label for="hat-project-none" class="form-check-label text-break">No project</label>
                             </div>
                             @foreach (var project in Model.Projects.Where(x => x.IsActive || hat.ProjectIds.Contains(x.Id)))
                             {
-                                <div class="custom-control custom-checkbox custom-control-inline">
-                                    <input type="checkbox" id="hat-project-@project.Id" name="projectIds" value="@project.Id" class="custom-control-input" checked="@(hat.ProjectIds.Contains(project.Id))" />
-                                    <label for="hat-project-@project.Id" class="custom-control-label font-weight-normal text-break">@project.PathName</label>
+                                <div class="form-check form-check-inline">
+                                    <input type="checkbox" id="hat-project-@project.Id" name="projectIds" value="@project.Id" class="form-check-input" checked="@(hat.ProjectIds.Contains(project.Id))" />
+                                    <label for="hat-project-@project.Id" class="form-check-label text-break">@project.PathName</label>
                                 </div>
                             }
                             @if (Model.Projects.Any(x => x.Parent != null))
@@ -79,26 +79,26 @@
                                 <small class="d-block text-muted">With the projects inside them.</small>
                             }
                         </fieldset>
-                        <div class="form-row">
-                            <div class="form-group col-sm-4">
-                                <label for="hat-todo">To do</label>
-                                <select id="hat-todo" name="isToDo" class="custom-select">
+                        <div class="row gx-2">
+                            <div class="mb-3 col-sm-4">
+                                <label for="hat-todo" class="form-label">To do</label>
+                                <select id="hat-todo" name="isToDo" class="form-select">
                                     <option value="">All</option>
                                     <option value="true" selected="@(hat.IsToDo == true)">Only to do</option>
                                     <option value="false" selected="@(hat.IsToDo == false)">Only the others</option>
                                 </select>
                             </div>
-                            <div class="form-group col-sm-4">
-                                <label for="hat-reward">Rewards</label>
-                                <select id="hat-reward" name="isReward" class="custom-select">
+                            <div class="mb-3 col-sm-4">
+                                <label for="hat-reward" class="form-label">Rewards</label>
+                                <select id="hat-reward" name="isReward" class="form-select">
                                     <option value="">All</option>
                                     <option value="true" selected="@(hat.IsReward == true)">Only rewards</option>
                                     <option value="false" selected="@(hat.IsReward == false)">No rewards</option>
                                 </select>
                             </div>
-                            <div class="form-group col-sm-4">
-                                <label for="hat-repeating">Repeating</label>
-                                <select id="hat-repeating" name="isRepeating" class="custom-select">
+                            <div class="mb-3 col-sm-4">
+                                <label for="hat-repeating" class="form-label">Repeating</label>
+                                <select id="hat-repeating" name="isRepeating" class="form-select">
                                     <option value="">All</option>
                                     <option value="true" selected="@(hat.IsRepeating == true)">Only repeating</option>
                                     <option value="false" selected="@(hat.IsRepeating == false)">Only once</option>

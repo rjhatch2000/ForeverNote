@@ -12,7 +12,7 @@
             @* At the top level, the heading above the cards says it *@
             @if (item.Project.Parent != null && item.Project.Status != ProjectStatus.Active)
             {
-                <small class="badge badge-secondary">@TaskText.Get(item.Project.Status)</small>
+                <small class="badge text-bg-secondary">@TaskText.Get(item.Project.Status)</small>
             }
         </h5>
         @await Html.PartialAsync("_ProjectProgress", item)
@@ -39,9 +39,9 @@
                         <a href="/projects/@inside.Project.Id">@inside.Project.Name</a>
                         @if (inside.Project.Status != ProjectStatus.Active)
                         {
-                            <span class="badge badge-secondary">@TaskText.Get(inside.Project.Status)</span>
+                            <span class="badge text-bg-secondary">@TaskText.Get(inside.Project.Status)</span>
                         }
-                        <small class="text-muted ml-1">@inside.Progress</small>
+                        <small class="text-muted ms-1">@inside.Progress</small>
                     </li>
                 }
             </ul>

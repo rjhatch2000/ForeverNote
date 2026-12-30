@@ -16,7 +16,7 @@
             <strong>@title</strong>
             @if (isClear)
             {
-                <i class="fas fa-check text-success ml-1" title="Nothing to do here"></i>
+                <i class="fas fa-check text-success ms-1" title="Nothing to do here"></i>
             }
             <small class="d-block text-muted">@hint</small>
         </div>
@@ -27,13 +27,13 @@
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Weekly Review</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("~/Views/Tasks/_TaskTabs.cshtml", "Review")
 
@@ -55,7 +55,7 @@
             {
                 <details class="card-body py-2">
                     <summary>Show them</summary>
-                    <ul class="mt-2 mb-0 pl-4">
+                    <ul class="mt-2 mb-0 ps-4">
                         @foreach (var (task, count) in Model.Done)
                         {
                             <li class="text-break"><a href="/projects/tasks/@task.Id">@task.Title</a>@(count > 1 ? $", {count} times" : "")</li>
@@ -95,7 +95,7 @@
             <div class="list-group list-group-flush">
                 @foreach (var (project, reason) in Model.StuckProjects)
                 {
-                    <div class="list-group-item py-2 text-break"><a href="/projects/@project.Id">@project.PathName</a> <small class="text-muted ml-1">@reason</small></div>
+                    <div class="list-group-item py-2 text-break"><a href="/projects/@project.Id">@project.PathName</a> <small class="text-muted ms-1">@reason</small></div>
                 }
             </div>
             @if (Model.ProjectsOnHold.Count > 0)
@@ -143,7 +143,7 @@
 
         <form method="post" asp-action="Finish" class="pb-3">
             <button type="submit" id="review-finish" class="btn btn-success">Finish Review</button>
-            <small class="text-muted ml-2">Not everything has to be empty.</small>
+            <small class="text-muted ms-2">Not everything has to be empty.</small>
         </form>
     </div>
 </section>

@@ -7,13 +7,13 @@
     var isAdmin = await CurrentAccount.IsAdmin();
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>Settings</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-8 col-lg-6">
@@ -25,22 +25,22 @@
                 {
                     <form id="settings-form" class="card" method="post" asp-action="Index" novalidate>
                         <div class="card-body">
-                            <div class="form-group">
-                                <label asp-for="AppName"></label>
+                            <div class="mb-3">
+                                <label asp-for="AppName" class="form-label"></label>
                                 <input asp-for="AppName" class="form-control" autocomplete="off" />
                                 <span asp-validation-for="AppName" class="text-danger"></span>
                                 <small class="d-block text-muted">In the menu, and in the title of every page.</small>
                             </div>
-                            <div class="form-group">
-                                <div class="custom-control custom-switch">
-                                    <input asp-for="ShowNotesOfNotebooksInside" class="custom-control-input" />
-                                    <label asp-for="ShowNotesOfNotebooksInside" class="custom-control-label"></label>
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input asp-for="ShowNotesOfNotebooksInside" class="form-check-input" />
+                                    <label asp-for="ShowNotesOfNotebooksInside" class="form-check-label"></label>
                                 </div>
                                 <small class="d-block text-muted">The number of notes in the menu follows this too.</small>
                             </div>
-                            <div class="form-group">
-                                <label asp-for="ImageHeight"></label>
-                                <select asp-for="ImageHeight" class="custom-select">
+                            <div class="mb-3">
+                                <label asp-for="ImageHeight" class="form-label"></label>
+                                <select asp-for="ImageHeight" class="form-select">
                                     @foreach (var choice in SettingsViewModel.ImageHeights)
                                     {
                                         <option value="@choice.Key">@choice.Value</option>
@@ -48,8 +48,8 @@
                                 </select>
                                 <span asp-validation-for="ImageHeight" class="text-danger"></span>
                             </div>
-                            <div class="form-group">
-                                <label asp-for="MaxImageMegabytes"></label>
+                            <div class="mb-3">
+                                <label asp-for="MaxImageMegabytes" class="form-label"></label>
                                 <input asp-for="MaxImageMegabytes" class="form-control" style="max-width: 8rem" min="1" max="@SettingsViewModel.MAX_IMAGE_MEGABYTES" />
                                 <span asp-validation-for="MaxImageMegabytes" class="text-danger"></span>
                                 <small class="d-block text-muted">At most @SettingsViewModel.MAX_IMAGE_MEGABYTES.</small>

@@ -136,10 +136,10 @@ namespace ForeverNote.MVC.Models
         /// <summary>The class of its badge</summary>
         public static string GetColor(TaskPriority priority) => priority switch
         {
-            TaskPriority.Urgent => "badge-danger",
-            TaskPriority.Now => "badge-warning",
-            TaskPriority.Next => "badge-primary",
-            _ => "badge-secondary",
+            TaskPriority.Urgent => "text-bg-danger",
+            TaskPriority.Now => "text-bg-warning",
+            TaskPriority.Next => "text-bg-primary",
+            _ => "text-bg-secondary",
         };
     }
 }

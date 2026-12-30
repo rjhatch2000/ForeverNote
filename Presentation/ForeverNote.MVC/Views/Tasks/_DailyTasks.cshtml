@@ -7,7 +7,7 @@
 
 <div id="daily-tasks" class="card" data-day="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
     <div class="card-header d-flex">
-        <strong class="mr-auto">Daily tasks</strong>
+        <strong class="me-auto">Daily tasks</strong>
         <span class="text-muted"><span class="daily-done">@tasks.Count(x => x.Task.CompletedOnUtc != null)</span> of @tasks.Count done</span>
     </div>
     <div class="list-group list-group-flush">

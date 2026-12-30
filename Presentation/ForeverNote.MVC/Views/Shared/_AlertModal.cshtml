@@ -10,16 +10,16 @@
             <input type="hidden" name="id" />
             <div class="modal-header">
                 <h5 class="modal-title" id="alert-modal-title">Alert</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="alert-time">When</label>
+                <div class="mb-3">
+                    <label for="alert-time" class="form-label">When</label>
                     <input type="datetime-local" id="alert-time" name="time" class="form-control" max="2999-12-31T23:59" required />
                 </div>
-                <div class="form-group">
-                    <label for="alert-repeat">Repeat</label>
-                    <select id="alert-repeat" name="repeat" class="custom-select">
+                <div class="mb-3">
+                    <label for="alert-repeat" class="form-label">Repeat</label>
+                    <select id="alert-repeat" name="repeat" class="form-select">
                         <option value="">Does not repeat</option>
                         @foreach (var repeat in new[] { "1d", "1w", "2w", "1m", "3m", "1y" })
                         {
@@ -27,14 +27,14 @@
                         }
                     </select>
                 </div>
-                <div class="form-group">
-                    <label for="alert-message">Message <span class="font-weight-normal text-muted">(optional)</span></label>
+                <div class="mb-3">
+                    <label for="alert-message" class="form-label">Message <span class="text-muted">(optional)</span></label>
                     <input type="text" id="alert-message" name="message" class="form-control" maxlength="@NoteAlertService.MAX_MESSAGE_LENGTH" />
                     <small class="text-muted">The title of the note is always shown.</small>
                 </div>
-                <div class="form-group mb-0">
-                    <label for="alert-delivery">Tell me</label>
-                    <select id="alert-delivery" name="delivery" class="custom-select">
+                <div class="mb-0">
+                    <label for="alert-delivery" class="form-label">Tell me</label>
+                    <select id="alert-delivery" name="delivery" class="form-select">
                         <option value="@((int)NoteAlertDelivery.BrowserOrEmail)">In the browser, or by email if it isn't open</option>
                         <option value="@((int)NoteAlertDelivery.Both)">In the browser and by email</option>
                         <option value="@((int)NoteAlertDelivery.Browser)">Only in the browser</option>
@@ -49,7 +49,7 @@
                 <div id="alert-error" class="text-danger mt-3" role="alert"></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" class="btn btn-success">Save Alert</button>
             </div>
         </form>

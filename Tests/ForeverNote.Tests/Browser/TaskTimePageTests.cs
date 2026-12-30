@@ -22,7 +22,7 @@ public class TaskTimePageTests(OwnApp app, Infrastructure.Browser browser) : ICl
         // Another one every time
         var picked = page.Locate(".task-picked .task-text");
         await page.Press(page.Locate("#task-pick"));
-        await page.Page.EvaluateAsync("document.body.classList.add('dark-mode')");
+        await page.Page.EvaluateAsync("document.documentElement.dataset.bsTheme = 'dark'");
         await Expect(page.Locate(".task-picked")).ToHaveCSSAsync("background-color", "rgba(40, 167, 69, 0.2)");
         for (var i = 0; i < 3; i++)
         {

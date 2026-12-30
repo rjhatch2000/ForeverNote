@@ -5,14 +5,14 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName("Tags");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
                 <h2>@Model.Tag</h2>
                 <h6><a href="/tags">Tags</a></h6>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 @await Html.PartialAsync("_NoteSort")
                 @await Html.PartialAsync("_HeaderButtons")
             </div>
@@ -20,7 +20,7 @@
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="row">
         @await Html.PartialAsync("_NoteCards", Model.Cards)
     </div>

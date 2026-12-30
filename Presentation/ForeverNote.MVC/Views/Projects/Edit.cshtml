@@ -7,32 +7,32 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName(!Model.IsNew && project.IsActive ? $"project-{project.Id}" : "Projects");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <h2>@(Model.IsNew ? "New Project" : "Edit Project")</h2>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-8">
                 <form id="project-form" class="card" method="post" asp-action="Save" autocomplete="off">
                     <input type="hidden" name="id" value="@(Model.IsNew ? "" : project.Id)" />
                     <div class="card-body">
-                        <div class="form-group">
-                            <label for="project-name">Name</label>
+                        <div class="mb-3">
+                            <label for="project-name" class="form-label">Name</label>
                             <input type="text" id="project-name" name="name" class="form-control" value="@project.Name" required autofocus="@Model.IsNew" />
                         </div>
-                        <div class="form-group">
-                            <label for="project-description">Description</label>
+                        <div class="mb-3">
+                            <label for="project-description" class="form-label">Description</label>
                             <textarea id="project-description" name="description" class="form-control" rows="3">@project.Description</textarea>
                         </div>
                         @if (Model.Parents.Count > 0)
                         {
-                            <div class="form-group">
-                                <label for="project-parent">Part of</label>
-                                <select id="project-parent" name="parentId" class="custom-select">
+                            <div class="mb-3">
+                                <label for="project-parent" class="form-label">Part of</label>
+                                <select id="project-parent" name="parentId" class="form-select">
                                     <option value="">No other project</option>
                                     @foreach (var parent in Model.Parents)
                                     {
@@ -42,19 +42,19 @@
                                 <small class="text-muted">It has the tags of that project too, and its priority if it has none itself. When that project is on hold or finished, so is this one.</small>
                             </div>
                         }
-                        <div class="form-row">
-                        <div class="form-group col-sm-6">
-                            <label for="project-status">Status</label>
-                            <select id="project-status" name="status" class="custom-select">
+                        <div class="row gx-2">
+                        <div class="mb-3 col-sm-6">
+                            <label for="project-status" class="form-label">Status</label>
+                            <select id="project-status" name="status" class="form-select">
                                 @foreach (var choice in Enum.GetValues<ProjectStatus>())
                                 {
                                     <option value="@choice" selected="@(choice == project.Status)">@TaskText.Get(choice)</option>
                                 }
                             </select>
                         </div>
-                        <div class="form-group col-sm-6">
-                            <label for="project-priority">Priority</label>
-                            <select id="project-priority" name="priority" class="custom-select">
+                        <div class="mb-3 col-sm-6">
+                            <label for="project-priority" class="form-label">Priority</label>
+                            <select id="project-priority" name="priority" class="form-select">
                                 @foreach (var choice in Enum.GetValues<TaskPriority>())
                                 {
                                     <option value="@choice" selected="@(choice == project.Priority)">@TaskText.Get(choice)</option>
@@ -62,22 +62,22 @@
                             </select>
                         </div>
                         </div>
-                        <div class="form-group">
-                            <label for="project-notebook">Notebook with its notes</label>
-                            <select id="project-notebook" name="notebookId" asp-items="Model.Notebooks" class="custom-select"></select>
+                        <div class="mb-3">
+                            <label for="project-notebook" class="form-label">Notebook with its notes</label>
+                            <select id="project-notebook" name="notebookId" asp-items="Model.Notebooks" class="form-select"></select>
                         </div>
-                        <div class="form-group">
-                            <label for="project-tags">Tags</label>
+                        <div class="mb-3">
+                            <label for="project-tags" class="form-label">Tags</label>
                             <input type="text" id="project-tags" name="tags" class="form-control" value="@string.Join(", ", project.Tags)" placeholder="Separate them with commas" />
                             <small class="text-muted">Its tasks and the projects inside it have them too. On the board, a tag shows related projects together.</small>
                         </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="project-ongoing" name="isOngoing" value="true" class="custom-control-input" checked="@project.IsOngoing" />
-                        <label for="project-ongoing" class="custom-control-label font-weight-normal">Ongoing: it doesn't have an end</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="project-ongoing" name="isOngoing" value="true" class="form-check-input" checked="@project.IsOngoing" />
+                        <label for="project-ongoing" class="form-check-label">Ongoing: it doesn't have an end</label>
                     </div>
-                    <div class="custom-control custom-checkbox mb-2">
-                        <input type="checkbox" id="project-reward" name="isReward" value="true" class="custom-control-input" checked="@project.IsReward" />
-                        <label for="project-reward" class="custom-control-label font-weight-normal">Reward: its tasks are treats</label>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="project-reward" name="isReward" value="true" class="form-check-input" checked="@project.IsReward" />
+                        <label for="project-reward" class="form-check-label">Reward: its tasks are treats</label>
                     </div>
                     </div>
                     <div class="card-footer">

@@ -20,7 +20,7 @@
             }
             else
             {
-                <select name="projectId" class="custom-select mr-2 mb-2" aria-label="Project">
+                <select name="projectId" class="form-select me-2 mb-2" aria-label="Project">
                     <option value="">No project</option>
                     @foreach (var project in (Model.Projects ?? []).Where(x => x.IsActive))
                     {
@@ -30,7 +30,7 @@
             }
             @await Html.PartialAsync("~/Views/Projects/_TaskChoices.cshtml")
             <button type="submit" class="btn btn-success mb-2">Add</button>
-            <small id="add-tasks-hint" class="text-muted ml-2 mb-2">Shift+Enter starts another one</small>
+            <small id="add-tasks-hint" class="text-muted ms-2 mb-2">Shift+Enter starts another one</small>
         </div>
     </div>
 </form>

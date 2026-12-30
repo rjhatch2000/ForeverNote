@@ -5,14 +5,15 @@
 #task-grid td { vertical-align: middle; }
 #task-grid td, #task-grid th { padding-left: .2rem; padding-right: .2rem; }
 #task-grid td .form-control { padding-left: .25rem; padding-right: .25rem; }
-#task-grid td .custom-select { padding-left: .25rem; }
+#task-grid td .form-select { padding-left: .25rem; padding-right: 1.1rem; background-position: right .15rem center; }
+#grid-filter .form-select { padding-right: 1.75rem; background-position: right .5rem center; }
 #task-grid th { white-space: nowrap; }
 #task-grid input[type=checkbox] { width: 1.1rem; height: 1.1rem; vertical-align: middle; }
-#task-grid td .form-control, #task-grid td .custom-select { border-color: transparent; background-color: transparent; }
-#task-grid td .form-control:hover, #task-grid td .custom-select:hover { border-color: #adb5bd; }
-#task-grid td .form-control:focus, #task-grid td .custom-select:focus { border-color: #80bdff; }
-.dark-mode #task-grid option { background-color: #343a40; }
-#task-grid .grid-title { min-width: 13rem; width: 40%; }
+#task-grid td .form-control, #task-grid td .form-select { border-color: transparent; background-color: transparent; }
+#task-grid td .form-control:hover, #task-grid td .form-select:hover { border-color: #adb5bd; }
+#task-grid td .form-control:focus, #task-grid td .form-select:focus { border-color: #86b7fe; }
+[data-bs-theme=dark] #task-grid option { background-color: var(--bs-body-bg); }
+#task-grid .grid-title { min-width: 12rem; width: 40%; }
 .grid-project { width: 9rem; }
 #task-grid .grid-tags { width: 6.5rem; }
 .grid-priority { width: 5.5rem; }
@@ -21,5 +22,5 @@
 #task-grid .grid-count, #grid-change .grid-count { width: 3rem; }
 .grid-unit { width: 6rem; }
 #task-grid .is-done .grid-title input { text-decoration: line-through; opacity: .6; }
-#task-grid .is-selected { background-color: rgba(0, 123, 255, .12); }
-#grid-change .custom-select, #grid-change .form-control { width: auto; max-width: 14rem; }
+#task-grid .is-selected { --bs-table-bg: rgba(var(--bs-primary-rgb), .12); }
+#grid-change .form-select, #grid-change .form-control { width: auto; max-width: 14rem; }

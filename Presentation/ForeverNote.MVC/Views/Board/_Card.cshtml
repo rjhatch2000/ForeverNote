@@ -10,7 +10,7 @@
 
 <div class="card board-card" draggable="true" data-task-id="@task.Id">
     <div class="d-flex">
-        <a href="/projects/tasks/@task.Id" class="board-title text-break mr-auto" draggable="false">@task.Title</a>
+        <a href="/projects/tasks/@task.Id" class="board-title text-break me-auto" draggable="false">@task.Title</a>
         @* The choices of the browser itself also work on a phone, where nothing can be dragged *@
         <span class="board-move" title="Move">
             <i class="fas fa-ellipsis-h"></i>
@@ -33,7 +33,7 @@
         }
         @if (task.Effort != 0)
         {
-            <span class="badge badge-light border" title="Effort">@TaskText.Get(task.Effort)</span>
+            <span class="badge text-bg-light border" title="Effort">@TaskText.Get(task.Effort)</span>
         }
         @if (task.DueOn != null)
         {

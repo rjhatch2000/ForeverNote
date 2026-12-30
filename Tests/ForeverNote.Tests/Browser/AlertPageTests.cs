@@ -48,7 +48,7 @@ public class AlertPageTests(OwnApp app, Infrastructure.Browser browser) : IClass
         await page.Locate("#alert-time").FillAsync("2001-02-03T09:00");
         await page.Locate("#alert-form [type=submit]").ClickAsync();
         await Expect(page.Locate("#alert-error")).ToHaveTextAsync("This time has already passed.");
-        await page.Locate("#alert-form [data-dismiss=modal]").First.ClickAsync();
+        await page.Locate("#alert-form [data-bs-dismiss=modal]").First.ClickAsync();
         await Expect(page.Locate("#alert-modal")).ToBeHiddenAsync();
 
         // Two pages; the time comes while they are open, without anyone doing something

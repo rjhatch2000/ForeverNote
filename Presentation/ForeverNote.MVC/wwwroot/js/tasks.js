@@ -28,7 +28,7 @@
         showDue(item, due);
         if (state !== lastState && item.closest('#dated-tasks, #due-tasks')) {
             var title = document.createElement('div');
-            title.className = 'list-group-item py-2 font-weight-bold task-title due-' + state;
+            title.className = 'list-group-item py-2 fw-bold task-title due-' + state;
             title.textContent = titles[state];
             item.before(title);
             lastState = state;
@@ -53,7 +53,7 @@
             message.setAttribute('role', 'status');
             document.body.append(message);
         }
-        message.innerHTML = isEarned ? '<div class="alert alert-success shadow mb-0"><i class="fas fa-gift mr-2"></i>You earned a reward! <a href="/tasks/rewards" class="ml-1">Choose one</a></div>' : '';
+        message.innerHTML = isEarned ? '<div class="alert alert-success shadow mb-0"><i class="fas fa-gift me-2"></i>You earned a reward! <a href="/tasks/rewards" class="ms-1">Choose one</a></div>' : '';
     }
 
     // For the lines of notes that became tasks
@@ -226,7 +226,7 @@
         if (document.hidden || !document.querySelector('.task-item') || new Date().toDateString() === openedOn)
             return;
         // Not while something is typed that isn't saved. The editor saves its own text.
-        var isTyped = Array.from(document.querySelectorAll('.content input[type=text], .content textarea')).some(function (field) {
+        var isTyped = Array.from(document.querySelectorAll('.app-content input[type=text], .app-content textarea')).some(function (field) {
             return !field.closest('.note-editor, #scratchpad') && field.value !== field.defaultValue;
         });
         if (!isTyped)

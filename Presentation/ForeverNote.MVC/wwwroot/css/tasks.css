@@ -5,7 +5,7 @@
 .project-task { cursor: auto; }
 .project-task input { cursor: pointer; }
 .project-task a.task-text { color: inherit !important; margin-right: .25rem; }
-#add-tasks .custom-select, .task-choices .custom-select { width: auto; max-width: 100%; }
+#add-tasks .form-select, .task-choices .form-select { width: auto; max-width: 100%; }
 #done-tasks summary { cursor: pointer; }
 .task-item input:checked ~ div .task-text { text-decoration: line-through; opacity: .6; }
 .task-due span:not(:empty) { margin-left: .4rem; }

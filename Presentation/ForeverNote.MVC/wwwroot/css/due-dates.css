@@ -1,5 +1,5 @@
 :root { --due: #6c757d; --due-today: #b35900; --due-late: #dc3545; }
-.dark-mode { --due: #adb5bd; --due-today: #ffc107; --due-late: #ff9d94; }
+[data-bs-theme=dark] { --due: #adb5bd; --due-today: #ffc107; --due-late: #ff9d94; }
 
 /* In the text of a note: right of the first line of the item. due-dates.js replaces the date with a shorter text. */
 .checklist li[data-due] { padding-right: 7rem; }

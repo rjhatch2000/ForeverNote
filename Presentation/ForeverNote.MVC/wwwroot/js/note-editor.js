@@ -199,8 +199,8 @@
             var item = '.checklist li[data-task="' + id + '"]';
             return item + ' { padding-right: 4rem; } ' +
                 item + ' > :is(ul, ol) { margin-right: -4rem; width: calc(100% + 4rem); } ' +
-                item + '::after { content: "Task \\203a"; position: absolute; right: 0; top: 0; line-height: 1.5rem; font-size: .875rem; display: inline-block; cursor: pointer; color: #007bff; } ' +
-                '.dark-mode ' + item + '::after { color: #8bbcff; }';
+                item + '::after { content: "Task \\203a"; position: absolute; right: 0; top: 0; line-height: 1.5rem; font-size: .875rem; display: inline-block; cursor: pointer; color: var(--bs-primary); } ' +
+                '[data-bs-theme=dark] ' + item + '::after { color: #8bbcff; }';
         }).join('\n');
     }
     setTasks(form.dataset.taskIds || '');
@@ -282,6 +282,8 @@
         return $.summernote.ui.button({ contents: '<i class="' + icon + '"></i>', tooltip: tooltip, click: click }).render();
     }
 
+    // Bootstrap only adds this to jQuery after the page is loaded, but the editor needs it now
+    $.fn.tooltip = $.fn.tooltip || bootstrap.Tooltip.jQueryInterface;
     body.summernote({
         minHeight: isSmall ? null : 420, // The scratchpad has it in home.css
         dialogsInBody: true, // Not in the form: Enter would submit it
@@ -435,7 +437,7 @@
 
     function show(text, isError) {
         status.textContent = text;
-        status.className = 'ml-2 ' + (isError ? 'text-danger' : 'text-muted');
+        status.className = 'ms-2 ' + (isError ? 'text-danger' : 'text-muted');
     }
 
     function changed() {
@@ -611,7 +613,7 @@
         list.className = 'mt-2';
         tags.forEach(function (tag) {
             var link = document.createElement('a');
-            link.className = 'badge badge-info text-wrap text-break';
+            link.className = 'badge text-bg-info text-wrap text-break';
             link.href = tag.url;
             link.textContent = tag.name;
             link.addEventListener('click', function (event) { event.stopPropagation(); });

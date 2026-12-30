@@ -1,5 +1,5 @@
 .hat-picture { font-size: 5rem; color: #6f42c1; }
-.dark-mode .hat-picture { color: #b794f4; }
+[data-bs-theme=dark] .hat-picture { color: #b794f4; }
 .hat-legend { font-size: 1rem; font-weight: 700; }
 
 /* Out of the hat */

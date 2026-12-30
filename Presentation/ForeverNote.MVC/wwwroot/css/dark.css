@@ -1,17 +1,9 @@
-/* What the dark mode of AdminLTE leaves out. The body has the class dark-mode, see setTheme in site.js. */
-.dark-mode { color-scheme: dark; }
-.dark-mode .content-wrapper a:not(.btn):not(.badge):not(.dropdown-item), .dark-mode .modal a:not(.btn), .dark-mode .login-box a:not(.btn) { color: #8cc4ff; }
-.dark-mode .content-wrapper a:not(.btn):not(.badge):not(.dropdown-item):hover, .dark-mode .modal a:not(.btn):hover, .dark-mode .login-box a:not(.btn):hover { color: #b8dbff; }
-.dark-mode .content-wrapper .text-danger, .dark-mode .modal .text-danger, .dark-mode .login-box .text-danger { color: #ff9d94 !important; }
-.dark-mode pre { color: inherit; }
-.dark-mode .login-box code { color: #ff9dc6; }
-.dark-mode .img-thumbnail { background-color: #343a40; border-color: #6c757d; }
-
-.dark-mode .btn-success { background-color: #1e7e34; border-color: #1c7430; }
-.dark-mode .btn-success:hover, .dark-mode .btn-success:focus { background-color: #19692c; border-color: #155d27; }
+/* What the dark mode of Bootstrap leaves out. The html has data-bs-theme="dark", see showTheme in site.js. */
+[data-bs-theme=dark] { --bs-link-color: #8cc4ff; --bs-link-color-rgb: 140, 196, 255; --bs-link-hover-color: #b8dbff; --bs-link-hover-color-rgb: 184, 219, 255; }
+[data-bs-theme=dark] .text-danger { color: #ff9d94 !important; }
 
 /* Colors in the text of a note. Highlighted text stays dark, unless it has a color of its own. */
-.dark-mode :is(.note-editable, .note-body) [style*="background-color"]:where(:not([color], [style*="background-color: transparent"], [style*="background-color: inherit"], [style*="background-color: rgba(0, 0, 0, 0)"])) { color: #212529; }
-.dark-mode :is(.note-editable, .note-body) :is([color], [style^="color:"], [style*="; color:"]) [style*="background-color"]:where(:not([color])) { color: inherit; }
+[data-bs-theme=dark] :is(.note-editable, .note-body) [style*="background-color"]:where(:not([color], [style*="background-color: transparent"], [style*="background-color: inherit"], [style*="background-color: rgba(0, 0, 0, 0)"])) { color: #212529; }
+[data-bs-theme=dark] :is(.note-editable, .note-body) :is([color], [style^="color:"], [style*="; color:"]) [style*="background-color"]:where(:not([color])) { color: inherit; }
 /* Black text that isn't highlighted can't be read on a dark page */
-.dark-mode :is(.note-editable, .note-body) :is([color="#000000"], [style^="color: rgb(0, 0, 0)"], [style*="; color: rgb(0, 0, 0)"], [style^="color: rgba(0, 0, 0, 1)"], [style*="; color: rgba(0, 0, 0, 1)"]):not([style*="background-color"]) { color: inherit !important; }
+[data-bs-theme=dark] :is(.note-editable, .note-body) :is([color="#000000"], [style^="color: rgb(0, 0, 0)"], [style*="; color: rgb(0, 0, 0)"], [style^="color: rgba(0, 0, 0, 1)"], [style*="; color: rgba(0, 0, 0, 1)"]):not([style*="background-color"]) { color: inherit !important; }

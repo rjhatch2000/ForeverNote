@@ -12,7 +12,7 @@ public class HatTests(OwnApp app) : IClassFixture<OwnApp>
 {
     private Task<T?> GetTask<T>(string id, string column) => app.Database.Get<T>($"select {column} from project_tasks where id = $1", id);
 
-    private async Task<string> GetList(string url) => (await app.Client.GetPage(url)).Split("class=\"content-header\"").Last();
+    private async Task<string> GetList(string url) => (await app.Client.GetPage(url)).Split("class=\"app-content-header\"").Last();
 
     private async Task SaveTask(string id, Dictionary<string, string> fields)
     {

@@ -8,23 +8,23 @@
 @foreach (var notebook in Model)
 {
     <a href="/notebooks/notebook/@notebook.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-        <div class="text-truncate mr-3" style="padding-left: @(level * 2)rem">
+        <div class="text-truncate me-3" style="padding-left: @(level * 2)rem">
             @if (notebook.PictureUrl != null)
             {
-                <img src="@notebook.PictureUrl" alt="" class="notebook-picture mr-2" />
+                <img src="@notebook.PictureUrl" alt="" class="notebook-picture me-2" />
             }
             else
             {
-                <i class="fas @(notebook.IsInbox ? "fa-inbox" : "fa-book") mr-2 text-muted"></i>
+                <i class="fas @(notebook.IsInbox ? "fa-inbox" : "fa-book") me-2 text-muted"></i>
             }
             @notebook.Name
             @if (!string.IsNullOrWhiteSpace(notebook.Description))
             {
-                <small class="text-muted ml-2" title="@notebook.Description">@notebook.Description</small>
+                <small class="text-muted ms-2" title="@notebook.Description">@notebook.Description</small>
             }
         </div>
         @* Includes the notes in the notebooks below it, just like the menu *@
-        <span class="badge badge-secondary badge-pill" title="Notes">@notebook.NoteCount</span>
+        <span class="badge text-bg-secondary rounded-pill" title="Notes">@notebook.NoteCount</span>
     </a>
     if (notebook.Children?.Count > 0)
     {

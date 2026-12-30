@@ -8,8 +8,8 @@
 
 <div class="list-group-item d-flex py-2 task-item project-task" data-task-id="@task.Id" data-due="@due">
     @* No autocomplete: a reloaded page has to show what is stored *@
-    <input type="checkbox" id="task-@task.Id" class="mr-3" autocomplete="off" checked="@(task.CompletedOnUtc != null)" aria-label="@task.Title is done" />
-    <div class="mr-auto">
+    <input type="checkbox" id="task-@task.Id" class="me-3" autocomplete="off" checked="@(task.CompletedOnUtc != null)" aria-label="@task.Title is done" />
+    <div class="me-auto">
         <a href="/projects/tasks/@task.Id" class="task-text text-break">@task.Title</a>
         @await Html.PartialAsync("~/Views/Projects/_TaskBadges.cshtml", task)
         @if (task.ReadyOnUtc != null && ViewData["IsDailyList"] is not true)
@@ -34,19 +34,19 @@
                         <button type="button" class="btn btn-default btn-sm" data-field="Priority" data-value="Deferred" data-answer="Put off" title="Gives it the priority Deferred">Put Off</button>
                     }
                     <button type="button" class="btn btn-default btn-sm" data-field="Deleted" data-value="true" data-answer="Moved to the trash">Delete</button>
-                    <small class="text-muted ml-1">Last changed @await Html.PartialAsync("_Time", task.UpdatedOnUtc)</small>
+                    <small class="text-muted ms-1">Last changed @await Html.PartialAsync("_Time", task.UpdatedOnUtc)</small>
                 </div>
-                <div class="task-review-answer" role="status" hidden><span></span> <button type="button" class="btn btn-default btn-sm ml-1">Undo</button></div>
+                <div class="task-review-answer" role="status" hidden><span></span> <button type="button" class="btn btn-default btn-sm ms-1">Undo</button></div>
             </div>
         }
     </div>
     @if (task.IsWaitingOn && ViewData["IsWaitingList"] is true)
     {
-        <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-stop-waiting" title="It can be done now">Stop Waiting</button>
+        <button type="button" class="btn btn-default btn-sm text-nowrap ms-2 align-self-start task-stop-waiting" title="It can be done now">Stop Waiting</button>
     }
     @if (ViewData["CanMove"] is true)
     {
-        <div class="btn-group btn-group-sm ml-2 align-self-start">
+        <div class="btn-group btn-group-sm ms-2 align-self-start">
             <button type="button" class="btn btn-default task-move" data-is-up="true" title="Move up" aria-label="Move @task.Title up"><i class="fas fa-arrow-up"></i></button>
             <button type="button" class="btn btn-default task-move" title="Move down" aria-label="Move @task.Title down"><i class="fas fa-arrow-down"></i></button>
         </div>
@@ -54,6 +54,6 @@
     @* A daily task has days instead *@
     @if (!TaskRepeat.IsDaily(task.Repeat))
     {
-    <button type="button" class="btn btn-default btn-sm text-nowrap ml-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span></button>
+    <button type="button" class="btn btn-default btn-sm text-nowrap ms-2 align-self-start task-due" title="@(due == "" ? "Set a due date" : "Change the due date")"><i class="far fa-calendar-alt"></i><span>@due</span></button>
     }
 </div>

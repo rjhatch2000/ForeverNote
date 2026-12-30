@@ -4,7 +4,7 @@
 @inject ProjectService ProjectService
 @model NoteViewModel
 
-<link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
+<link rel="stylesheet" href="~/lib/summernote/summernote-bs5.min.css" />
 <link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
@@ -12,7 +12,7 @@
 @if (Model.NotebookPath?.Count > 0)
 {
     <nav id="note-path" class="mb-2 text-break" aria-label="Notebook">
-        <i class="fas fa-book mr-1 text-muted"></i>
+        <i class="fas fa-book me-1 text-muted"></i>
         @for (var i = 0; i < Model.NotebookPath.Count; i++)
         {
             if (i > 0)
@@ -32,58 +32,58 @@
     <div class="mb-3">
         <button asp-controller="Notes" asp-action="Save" class="btn btn-success" type="submit">Save</button>
         <button asp-controller="Notes" asp-action="Delete" class="btn btn-danger" type="submit">Delete</button>
-        <label class="btn btn-default mb-0 font-weight-normal note-pin-field">
+        <label class="btn btn-default mb-0 note-pin-field">
             <input type="checkbox" asp-for="Note.ShowOnHomePage" class="sr-only" />
             <i class="far fa-star"></i> Pinned
         </label>
-        <a href="/print/note/@Model.Note.Id" id="note-print" class="btn btn-default"><i class="fas fa-print mr-1"></i>Print</a>
-        <span id="note-status" class="ml-2 text-muted" role="status"></span>
+        <a href="/print/note/@Model.Note.Id" id="note-print" class="btn btn-default"><i class="fas fa-print me-1"></i>Print</a>
+        <span id="note-status" class="ms-2 text-muted" role="status"></span>
     </div>
     @await Html.PartialAsync("_NoteConflict")
     <div class="row">
         <div class="col-lg-9">
-            <div class="form-group">
-                <fn-label asp-for="Note.Title" class="" />
+            <div class="mb-3">
+                <fn-label asp-for="Note.Title" class="form-label" />
                 <fn-input asp-for="Note.Title" />
             </div>
-            <div class="form-group">
-                <fn-label asp-for="Note.Body" class="" />
+            <div class="mb-3">
+                <fn-label asp-for="Note.Body" class="form-label" />
                 <textarea id="Note_Body" name="Note.Body" class="form-control" rows="20">@NoteBody.ToHtml(Model.Note)</textarea>
             </div>
-            <div id="note-tasks" class="form-group">
-                <label>Tasks</label>
+            <div id="note-tasks" class="mb-3">
+                <label class="form-label">Tasks</label>
                 @await Html.PartialAsync("~/Views/Projects/_NoteTasks.cshtml", new NoteTasksOfProjectsViewModel(Model.Note.Id))
-                <button type="button" class="btn btn-default btn-sm task-make"><i class="fas fa-tasks mr-1"></i>Make a Task</button>
-                <small class="text-muted ml-2">Of this note. For some of its text, use the same button above the text.</small>
+                <button type="button" class="btn btn-default btn-sm task-make"><i class="fas fa-tasks me-1"></i>Make a Task</button>
+                <small class="text-muted ms-2">Of this note. For some of its text, use the same button above the text.</small>
             </div>
-            <div id="note-images" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteAppSettings.MaxImageMegabytes">
-                <label for="note-images-input">Images</label>
+            <div id="note-images" class="mb-3" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteAppSettings.MaxImageMegabytes">
+                <label for="note-images-input" class="form-label">Images</label>
                 <div class="image-list">
                     @await Html.PartialAsync("_NoteImageList", Model.Note)
                 </div>
                 <div class="text-danger image-error" role="alert"></div>
                 @* No name, so it isn't part of the form *@
                 <input type="file" id="note-images-input" class="d-none" accept="image/jpeg,image/png,image/gif,image/webp" multiple />
-                <button type="button" class="btn btn-default btn-sm image-add"><i class="fas fa-image mr-1"></i><span>Add Images</span></button>
-                <small class="text-muted ml-2"><span class="d-none d-md-inline">Or drag them here, or paste a screenshot.</span> Images are saved right away.</small>
+                <button type="button" class="btn btn-default btn-sm image-add"><i class="fas fa-image me-1"></i><span>Add Images</span></button>
+                <small class="text-muted ms-2"><span class="d-none d-md-inline">Or drag them here, or paste a screenshot.</span> Images are saved right away.</small>
             </div>
-            <div id="note-recordings" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteRecordingService.MAX_MEGABYTES">
-                <label>Recordings</label>
+            <div id="note-recordings" class="mb-3" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteRecordingService.MAX_MEGABYTES">
+                <label class="form-label">Recordings</label>
                 <div class="recording-list">
                     @await Html.PartialAsync("_NoteRecordingList", Model.Note)
                 </div>
                 <div class="text-danger recording-error" role="alert"></div>
                 <div class="recorder-idle">
-                    <button type="button" class="recorder-start btn btn-default btn-sm"><i class="fas fa-microphone mr-1"></i><span>Record</span></button>
-                    <small class="text-muted ml-2">With the microphone. Saved when you stop.</small>
+                    <button type="button" class="recorder-start btn btn-default btn-sm"><i class="fas fa-microphone me-1"></i><span>Record</span></button>
+                    <small class="text-muted ms-2">With the microphone. Saved when you stop.</small>
                 </div>
                 <div class="recorder-active" hidden>
                     <div class="d-flex align-items-center mb-2">
-                        <i class="recorder-dot fas fa-circle text-danger mr-2"></i>
-                        <span class="recorder-time mr-3" role="timer">0:00</span>
+                        <i class="recorder-dot fas fa-circle text-danger me-2"></i>
+                        <span class="recorder-time me-3" role="timer">0:00</span>
                         <div class="recorder-level" aria-hidden="true"><div></div></div>
                     </div>
-                    <button type="button" class="recorder-stop btn btn-success btn-sm"><i class="fas fa-stop mr-1"></i>Stop and Save</button>
+                    <button type="button" class="recorder-stop btn btn-success btn-sm"><i class="fas fa-stop me-1"></i>Stop and Save</button>
                     <button type="button" class="recorder-pause btn btn-default btn-sm">Pause</button>
                     <button type="button" class="recorder-cancel btn btn-default btn-sm">Cancel</button>
                     <div class="recorder-silent small text-danger mt-2" role="status"></div>
@@ -95,31 +95,31 @@
                     <button type="button" class="recorder-discard btn btn-default btn-sm">Discard</button>
                 </div>
             </div>
-            <div id="note-files" class="form-group" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteFileService.MAX_MEGABYTES">
-                <label for="note-files-input">Files</label>
+            <div id="note-files" class="mb-3" data-note-id="@Model.Note.Id" data-max-megabytes="@NoteFileService.MAX_MEGABYTES">
+                <label for="note-files-input" class="form-label">Files</label>
                 <div class="file-list">
                     @await Html.PartialAsync("_NoteFileList", Model.Note)
                 </div>
                 <div class="text-danger file-error" role="alert"></div>
                 <input type="file" id="note-files-input" class="d-none" multiple />
-                <button type="button" class="btn btn-default btn-sm file-add"><i class="fas fa-paperclip mr-1"></i><span role="status">Add Files</span></button>
-                <small class="text-muted ml-2"><span class="d-none d-md-inline">Or drag them here.</span> Any type, up to @NoteFileService.MAX_MEGABYTES MB each.</small>
+                <button type="button" class="btn btn-default btn-sm file-add"><i class="fas fa-paperclip me-1"></i><span role="status">Add Files</span></button>
+                <small class="text-muted ms-2"><span class="d-none d-md-inline">Or drag them here.</span> Any type, up to @NoteFileService.MAX_MEGABYTES MB each.</small>
             </div>
         </div>
         <div class="col-lg-3">
-            <div class="form-group">
-                <fn-label asp-for="Note.NotebookId" class="" />
+            <div class="mb-3">
+                <fn-label asp-for="Note.NotebookId" class="form-label" />
                 <fn-select asp-for="Note.NotebookId" asp-items="Model.AvailableNotebooks" />
             </div>
-            <div class="form-group">
-                <label for="Note_Tags">Tags (separated by commas)</label>
+            <div class="mb-3">
+                <label for="Note_Tags" class="form-label">Tags (separated by commas)</label>
                 <input type="text" id="Note_Tags" name="Tags" value="@string.Join(", ", Model.Note.NoteTags)" class="form-control" autocomplete="off" />
                 <div class="note-tags">@await Html.PartialAsync("_NoteTags", Model.Note)</div>
             </div>
-            <div id="note-alerts" class="form-group" data-note-id="@Model.Note.Id">
-                <label>Alerts</label>
+            <div id="note-alerts" class="mb-3" data-note-id="@Model.Note.Id">
+                <label class="form-label">Alerts</label>
                 <div class="alert-list">@await Html.PartialAsync("_NoteAlertList", Model.Note)</div>
-                <button type="button" class="alert-add btn btn-default btn-sm"><i class="fas fa-bell mr-1"></i>Add Alert</button>
+                <button type="button" class="alert-add btn btn-default btn-sm"><i class="fas fa-bell me-1"></i>Add Alert</button>
             </div>
             <dl id="note-details" class="small text-muted">
                 <dt>Created</dt>
@@ -142,7 +142,7 @@
 <script src="~/js/note-files.js" asp-append-version="true"></script>
 <script src="~/js/note-alerts.js" asp-append-version="true"></script>
 @* Deferred, because the layout loads jQuery at the end of the page *@
-<script src="~/lib/summernote/summernote-bs4.min.js" defer></script>
+<script src="~/lib/summernote/summernote-bs5.min.js" defer></script>
 <script src="~/js/due-dates.js" asp-append-version="true" defer></script>
 <script src="~/js/tasks.js" asp-append-version="true" defer></script>
 <script src="~/js/note-editor.js" asp-append-version="true" defer></script>

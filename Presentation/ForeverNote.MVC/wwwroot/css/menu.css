@@ -1,44 +1,39 @@
 /* A long name of the app */
-.main-sidebar .brand-link { overflow: hidden; text-overflow: ellipsis; }
+.sidebar-brand .brand-link { min-width: 0; }
+.sidebar-brand .brand-text { overflow: hidden; text-overflow: ellipsis; }
 
 .notebook-picture { width: 1.5rem; height: 1.5rem; object-fit: cover; border-radius: .25rem; }
 .notebook-picture-lg { width: 3rem; height: 3rem; }
-/* As wide as the icons */
-.nav-sidebar img.nav-icon { width: 1.4rem !important; height: 1.4rem; margin: 0 .3rem 0 .15rem !important; vertical-align: text-bottom; }
 
 /* The actions of a notebook or project, at the end of its line in the menu */
-.nav-sidebar .nav-item { position: relative; }
-/* Without this, notebooks in notebooks are wider than the menu, and it scrolls sideways */
-.nav-sidebar .nav-treeview { width: auto; }
-.nav-sidebar .nav-item, .nav-sidebar .nav-treeview .nav-link { max-width: 100%; }
+.sidebar-menu .nav-item { position: relative; }
 .menu-actions { position: absolute; top: 0; right: 0; }
 .menu-actions > .btn { height: 2.5rem; padding: 0 .25rem; color: #c2c7d0; opacity: .6; }
-.menu-actions > .btn:hover, .menu-actions > .btn:focus, .menu-actions.show > .btn { color: #fff; opacity: 1; }
-.nav-sidebar :is([data-menu-item^="notebook-"], [data-menu-item^="project-"]) > .nav-link { padding-right: 2rem; }
-.nav-sidebar :is([data-menu-item^="notebook-"], [data-menu-item^="project-"]).has-treeview > .nav-link { padding-right: 3.25rem; }
-.nav-sidebar :is([data-menu-item^="notebook-"], [data-menu-item^="project-"]) > .nav-link > p > .right { right: 2rem; }
+.menu-actions > .btn:hover, .menu-actions > .btn:focus, .menu-actions > .btn.show { color: #fff; opacity: 1; }
+.sidebar-menu :is([data-menu-item^="notebook-"], [data-menu-item^="project-"]) > .nav-link { padding-right: 2rem; }
+.sidebar-menu :is([data-menu-item^="notebook-"], [data-menu-item^="project-"]).has-treeview > .nav-link { padding-right: 3.25rem; }
+.sidebar-menu :is([data-menu-item^="notebook-"], [data-menu-item^="project-"]) > .nav-link > p > .nav-arrow { right: 2rem !important; }
 
-/* The theme gives every link in the menu the color of the menu, but these are on a light background, like the buttons for a notebook */
-.main-sidebar .sidebar .menu-actions a.dropdown-item:not(:active) { color: #212529; }
-.dark-mode .main-sidebar .sidebar .menu-actions a.dropdown-item:not(:active) { color: #fff; }
+/* The theme gives every link in the menu the color of the menu, but these are like the buttons for a notebook */
+.sidebar-wrapper .menu-actions a.dropdown-item:not(:active) { color: var(--bs-dropdown-link-color); }
 
-/* A long name of a project is cut off, but not the number after it. The tooltip has all of it. */
-.nav-sidebar [data-menu-item^="project-"] > .nav-link { display: flex; align-items: center; }
-.nav-sidebar [data-menu-item^="project-"] > .nav-link > .nav-icon { flex: none; }
-.nav-sidebar [data-menu-item^="project-"] > .nav-link > p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long name is cut off, but not the number after it. The tooltip has all of it. */
+.sidebar-menu .nav-link { align-items: center; }
+.sidebar-menu .has-treeview > .nav-link { padding-right: 2.25rem; }
+.sidebar-menu .nav-link > .nav-icon { flex: none; }
 .menu-count { flex: none; margin-left: .25rem; }
 
 /* There is no room for them while the menu only shows icons */
 @media (min-width: 992px) {
-    .sidebar-collapse .main-sidebar:not(.sidebar-focused):not(:hover) .menu-actions,
-    .sidebar-collapse .main-sidebar:not(.sidebar-focused):not(:hover) .menu-count { display: none; }
+    .sidebar-collapse .app-sidebar:not(:hover) .menu-actions,
+    .sidebar-collapse .app-sidebar:not(:hover) .menu-count { display: none; }
 }
 
 /* The title of a page can be one long word, like a web address */
-.content-header h2 { overflow-wrap: anywhere; }
+.app-content-header h2 { overflow-wrap: anywhere; }
 
 /* The title gets all the room that the buttons next to it don't need */
 @media (min-width: 768px) {
-    .content-header .row > [class*="col-md-"]:first-child { flex: 1 1 0; min-width: 0; max-width: none; }
-    .content-header .row > .text-right { flex: 0 1 auto; width: auto; max-width: 75%; }
+    .app-content-header .row > [class*="col-md-"]:first-child { flex: 1 1 0; min-width: 0; max-width: none; }
+    .app-content-header .row > .text-end { flex: 0 1 auto; width: auto; max-width: 75%; }
 }

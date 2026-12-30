@@ -7,10 +7,8 @@
         <div class="modal-content">
             <div class="modal-header align-items-center py-2">
                 <span class="viewer-position text-muted"></span>
-                <a class="viewer-original ml-auto mr-3" target="_blank"><i class="fas fa-external-link-alt mr-1"></i>Open in a new tab</a>
-                <button type="button" class="close ml-0" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <a class="viewer-original ms-auto me-3" target="_blank"><i class="fas fa-external-link-alt me-1"></i>Open in a new tab</a>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="viewer-stage position-relative bg-dark text-center">
                 <img class="viewer-image mw-100" style="max-height: 65vh" alt="" />
@@ -25,12 +23,12 @@
                 }
                 else
                 {
-                    <div class="form-group">
-                        <label for="viewer-title">Title</label>
+                    <div class="mb-3">
+                        <label for="viewer-title" class="form-label">Title</label>
                         <input type="text" id="viewer-title" class="viewer-title form-control" maxlength="500" autocomplete="off" />
                     </div>
-                    <div class="form-group mb-0">
-                        <label for="viewer-description">Description</label>
+                    <div class="mb-0">
+                        <label for="viewer-description" class="form-label">Description</label>
                         <textarea id="viewer-description" class="viewer-description form-control" rows="2" maxlength="10000" autocomplete="off"></textarea>
                     </div>
                     <div class="viewer-status small mt-2" role="status" style="min-height: 1.25rem"></div>

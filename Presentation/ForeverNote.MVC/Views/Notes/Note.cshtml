@@ -7,20 +7,20 @@
 
 @* TODO: Need to expand / select the notebook that was selected... *@
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-3">
                 <h2 id="note-page-title">@Model.Note.Title</h2>
             </div>
-            <div class="col-md-9 text-right">
+            <div class="col-md-9 text-end">
                 @await Html.PartialAsync("_HeaderButtons")
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @await Html.PartialAsync("_NoteEditor", Model)
     </div>

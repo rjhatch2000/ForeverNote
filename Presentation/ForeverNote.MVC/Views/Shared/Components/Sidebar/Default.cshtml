@@ -7,30 +7,29 @@
     await xmlSiteMap.LoadFromAsync("~/sitemap.config");
 }
 
-<aside class="main-sidebar sidebar-dark-primary elevation-4">
+@* Dark in the light mode too *@
+<aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
     <!-- Brand Logo -->
-    <a href="~/" class="brand-link" title="@Model.CompanyName">
-        <img src="@Model.CompanyLogo" alt="@Model.CompanyName Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-        <span class="brand-text font-weight-light">@Model.CompanyName</span>
-    </a>
+    <div class="sidebar-brand">
+        <a href="~/" class="brand-link" title="@Model.CompanyName">
+            <img src="@Model.CompanyLogo" alt="@Model.CompanyName Logo" class="brand-image rounded-circle shadow" style="opacity: .8">
+            <span class="brand-text fw-light">@Model.CompanyName</span>
+        </a>
+    </div>
+
+    @* Only finds menu items, such as notebooks *@
+    <div class="sidebar-search">
+        <input class="form-control" type="search" placeholder="Find in menu" aria-label="Find in menu" autocomplete="off" data-lte-toggle="sidebar-search">
+        <p class="small text-secondary mt-2 mb-0" data-lte-search-empty hidden>Nothing found</p>
+    </div>
 
     <!-- Sidebar -->
-    <div class="sidebar">
-        @* Only finds menu items, such as notebooks *@
-        <div class="form-inline mt-2">
-            <div class="input-group" data-widget="sidebar-search">
-                <input class="form-control form-control-sidebar" type="search" placeholder="Find in menu" aria-label="Find in menu">
-                <div class="input-group-append">
-                    <button class="btn btn-sidebar">
-                        <i class="fas fa-search fa-fw"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
+    <div class="sidebar-wrapper">
 
         @* For site.js, which saves what is expanded *@
-        <nav class="mt-2" data-token="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken">
-            <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+        <nav id="navigation" data-token="@Antiforgery.GetAndStoreTokens(ViewContext.HttpContext).RequestToken">
+            @* Without the data-lte-toggle="treeview" of AdminLTE: site.js expands the items *@
+            <ul class="nav sidebar-menu flex-column">
                 @foreach (var item in xmlSiteMap.RootNode.ChildNodes.Where(x => x.Visible))
                 {
                     @await Html.PartialAsync("_MenuItem", item)

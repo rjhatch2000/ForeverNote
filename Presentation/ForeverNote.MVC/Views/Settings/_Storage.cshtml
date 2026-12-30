@@ -23,18 +23,18 @@
             <div class="alert alert-danger text-break" role="alert">@error</div>
         }
         <form method="post" asp-action="SaveStorage">
-            <div class="custom-control custom-radio">
-                <input type="radio" class="custom-control-input" id="storage-folder" name="inDatabase" value="false" checked="@(!Model.InDatabase)" />
-                <label class="custom-control-label" for="storage-folder">In a folder</label>
+            <div class="form-check">
+                <input type="radio" class="form-check-input" id="storage-folder" name="inDatabase" value="false" checked="@(!Model.InDatabase)" />
+                <label class="form-check-label" for="storage-folder">In a folder</label>
                 <small class="d-block text-muted">Backups stay small. Each file is copied once to the second backup folder.</small>
             </div>
-            <div class="custom-control custom-radio mt-2">
-                <input type="radio" class="custom-control-input" id="storage-database" name="inDatabase" value="true" checked="@Model.InDatabase" />
-                <label class="custom-control-label" for="storage-database">In the database</label>
+            <div class="form-check mt-2">
+                <input type="radio" class="form-check-input" id="storage-database" name="inDatabase" value="true" checked="@Model.InDatabase" />
+                <label class="form-check-label" for="storage-database">In the database</label>
                 <small class="d-block text-muted">One backup file has everything, but each of the 30 backups has all of your files.</small>
             </div>
-            <div class="form-group mt-3">
-                <label for="storage-path">Folder</label>
+            <div class="mb-3 mt-3">
+                <label for="storage-path" class="form-label">Folder</label>
                 <input type="text" id="storage-path" name="folder" class="form-control" value="@folder" placeholder="@ContentStore.DefaultFolder" autocomplete="off" spellcheck="false" />
                 <small class="d-block text-muted">Leave it empty for the folder in the app. @if (Model.FreeBytes is { } free) { <text>There is @GetSize(free) free on its drive.</text> }</small>
             </div>
@@ -47,7 +47,7 @@
         {
             <form class="mt-2" method="post" asp-action="MoveStorage" onsubmit="var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Moving...'">
                 <button type="submit" class="btn btn-primary">Move @Count(Model.ToMoveCount) to @(Model.InDatabase ? "the database" : "the folder")</button>
-                <small class="text-muted ml-2">You can use them where they are, too.</small>
+                <small class="text-muted ms-2">You can use them where they are, too.</small>
             </form>
         }
         @if (Model.IsFolderAway)

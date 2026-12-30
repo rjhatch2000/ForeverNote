@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
@@ -22,16 +22,16 @@
                     @project.Name
                     @if (project.Status != ProjectStatus.Active)
                     {
-                        <small class="badge badge-secondary">@TaskText.Get(project.Status)</small>
+                        <small class="badge text-bg-secondary">@TaskText.Get(project.Status)</small>
                     }
                     else if (inactive != null)
                     {
-                        <small class="badge badge-secondary text-wrap">@TaskText.Get(inactive.Status), like @inactive.Name</small>
+                        <small class="badge text-bg-secondary text-wrap">@TaskText.Get(inactive.Status), like @inactive.Name</small>
                     }
                 </h2>
                 <h6 id="project-path" class="text-break"><a href="/projects">Projects</a>@foreach (var item in around) {<text> / <a href="/projects/@item.Id">@item.Name</a></text>}</h6>
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 <a href="@BoardViewModel.GetUrl([project.Id], [])" class="btn btn-default align-middle" title="Its tasks in columns">Board</a>
                 <a href="/tasks/grid?project=@project.Id&state=All" class="btn btn-default align-middle" title="Change many tasks at once">Grid</a>
                 <a href="/print/project/@project.Id" class="btn btn-default align-middle">Print</a>
@@ -50,12 +50,12 @@
         }
         @if (Model.NotebookName != null)
         {
-            <p class="mt-2 mb-0 text-break"><a href="/notebooks/notebook/@project.NotebookId"><i class="fas fa-book mr-1"></i>@Model.NotebookName</a></p>
+            <p class="mt-2 mb-0 text-break"><a href="/notebooks/notebook/@project.NotebookId"><i class="fas fa-book me-1"></i>@Model.NotebookName</a></p>
         }
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         <div id="project-progress" class="mb-3">
             @await Html.PartialAsync("_ProjectProgress", Model.Summary)

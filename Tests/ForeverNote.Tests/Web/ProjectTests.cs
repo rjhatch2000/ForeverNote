@@ -15,7 +15,7 @@ public class ProjectTests(OwnApp app) : IClassFixture<OwnApp>
     private Task<T?> GetTask<T>(string id, string column) => app.Database.Get<T>($"select {column} from project_tasks where id = $1", id);
 
     // Without the menu
-    private async Task<string> GetContent(string url) => (await app.Client.GetPage(url)).Split("class=\"content-header\"").Last();
+    private async Task<string> GetContent(string url) => (await app.Client.GetPage(url)).Split("class=\"app-content-header\"").Last();
 
     private async Task<int> GetMenuCount(string name) => int.Parse(Regex.Match(await app.Client.GetPage("/tags"), $@"{name} \((\d+)\)").Groups[1].Value);
 

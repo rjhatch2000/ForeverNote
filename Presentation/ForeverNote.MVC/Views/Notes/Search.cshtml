@@ -4,7 +4,7 @@
     ViewData["Title"] = "Search";
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6">
@@ -14,17 +14,17 @@
                     <h6 class="text-muted">@Model.Found found for @Model.Search</h6>
                 }
             </div>
-            <div class="col-md-6 text-right">
+            <div class="col-md-6 text-end">
                 @await Html.PartialAsync("_HeaderButtons")
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     @if (Model.Terms.Count == 0)
     {
-        <p class="text-muted ml-2">Type one or more words in the search box at the top. Put "words in quotes" to find them together.</p>
+        <p class="text-muted ms-2">Type one or more words in the search box at the top. Put "words in quotes" to find them together.</p>
     }
     @if (Model.Notebooks.Count > 0)
     {
@@ -33,7 +33,7 @@
                 @foreach (var notebook in Model.Notebooks)
                 {
                     <a href="/notebooks/notebook/@notebook.Id" class="list-group-item list-group-item-action text-break">
-                        <strong><i class="fas fa-book fa-fw text-muted mr-1"></i>@Model.Highlight(Model.NotebookPaths[notebook.Id])</strong>
+                        <strong><i class="fas fa-book fa-fw text-muted me-1"></i>@Model.Highlight(Model.NotebookPaths[notebook.Id])</strong>
                         @if (!string.IsNullOrWhiteSpace(notebook.Description))
                         {
                             <div class="text-muted" style="white-space: pre-line">@Model.Highlight(notebook.Description)</div>
@@ -50,10 +50,10 @@
                 @foreach (var project in Model.Projects)
                 {
                     <a href="/projects/@project.Id" class="list-group-item list-group-item-action text-break">
-                        <strong><i class="fas fa-tasks fa-fw text-muted mr-1"></i>@Model.Highlight(project.Name)</strong>
+                        <strong><i class="fas fa-tasks fa-fw text-muted me-1"></i>@Model.Highlight(project.Name)</strong>
                         @if (project.Parent != null)
                         {
-                            <small class="text-muted ml-1">in @project.Parent.PathName</small>
+                            <small class="text-muted ms-1">in @project.Parent.PathName</small>
                         }
                         <div class="text-muted" style="white-space: pre-line">@Model.Highlight(project.Description)</div>
                     </a>
@@ -61,7 +61,7 @@
                 @foreach (var task in Model.Tasks)
                 {
                     <a href="/projects/tasks/@task.Id" class="list-group-item list-group-item-action text-break">
-                        <i class="far @(task.CompletedOnUtc == null ? "fa-square" : "fa-check-square") fa-fw text-muted mr-1" title="@(task.CompletedOnUtc == null ? "Task" : "Done")"></i>@Model.Highlight(task.Title)
+                        <i class="far @(task.CompletedOnUtc == null ? "fa-square" : "fa-check-square") fa-fw text-muted me-1" title="@(task.CompletedOnUtc == null ? "Task" : "Done")"></i>@Model.Highlight(task.Title)
                         <div class="text-muted" style="white-space: pre-line">@Model.Highlight(task.Description)</div>
                     </a>
                 }

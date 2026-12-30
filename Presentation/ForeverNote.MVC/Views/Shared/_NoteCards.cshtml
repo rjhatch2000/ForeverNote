@@ -24,7 +24,7 @@
                 <span class="note-title flex-fill text-break">@note.Title</span>
                 @if (Model.CanPin)
                 {
-                    <button type="button" class="btn btn-tool note-pin ml-2 mr-n2" data-note-id="@note.Id" aria-pressed="@(note.ShowOnHomePage ? "true" : "false")" aria-label="Pin" title="@(note.ShowOnHomePage ? "Unpin" : "Pin")">
+                    <button type="button" class="btn btn-tool note-pin ms-2 me-n2" data-note-id="@note.Id" aria-pressed="@(note.ShowOnHomePage ? "true" : "false")" aria-label="Pin" title="@(note.ShowOnHomePage ? "Unpin" : "Pin")">
                         <i class="@(note.ShowOnHomePage ? "fas" : "far") fa-star"></i>
                     </button>
                 }
@@ -35,7 +35,7 @@
                 {
                     @* A card opens its note wherever it is clicked, except here *@
                     <div class="note-notebook small text-break mt-2">
-                        <a href="/notebooks/notebook/@note.NotebookId" onclick="event.stopPropagation()"><i class="fas fa-book mr-1"></i>@notebookPath</a>
+                        <a href="/notebooks/notebook/@note.NotebookId" onclick="event.stopPropagation()"><i class="fas fa-book me-1"></i>@notebookPath</a>
                     </div>
                 }
                 <div class="note-tags">@await Html.PartialAsync("_NoteTags", note)</div>

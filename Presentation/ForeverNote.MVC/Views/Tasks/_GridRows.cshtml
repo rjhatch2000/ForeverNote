@@ -20,7 +20,7 @@
             <td class="grid-open"><a href="/projects/tasks/@task.Id" title="Open this task" aria-label="Open this task"><i class="fas fa-external-link-alt"></i></a></td>
             <td data-field="Project">
                 @* task-grid.js adds the other projects when they are needed: all of them in every row makes the page slow *@
-                <select class="custom-select custom-select-sm grid-project" autocomplete="off" aria-label="Project">
+                <select class="form-select form-select-sm grid-project" autocomplete="off" aria-label="Project">
                     @if (projects.TryGetValue(task.ProjectId ?? "", out var project))
                     {
                         <option value="@project.Id">@project.PathName</option>
@@ -33,7 +33,7 @@
             </td>
             <td data-field="Tags"><input type="text" class="form-control form-control-sm grid-tags" value="@string.Join(", ", task.Tags)" autocomplete="off" aria-label="Tags, separated by commas" /></td>
             <td data-field="Priority">
-                <select class="custom-select custom-select-sm grid-priority" autocomplete="off" aria-label="Priority">
+                <select class="form-select form-select-sm grid-priority" autocomplete="off" aria-label="Priority">
                     @foreach (var choice in Enum.GetValues<TaskPriority>())
                     {
                         <option value="@choice" selected="@(choice == task.Priority)">@(choice == 0 ? "" : TaskText.Get(choice))</option>
@@ -41,7 +41,7 @@
                 </select>
             </td>
             <td data-field="Effort">
-                <select class="custom-select custom-select-sm grid-effort" autocomplete="off" aria-label="Effort">
+                <select class="form-select form-select-sm grid-effort" autocomplete="off" aria-label="Effort">
                     @foreach (var choice in Enum.GetValues<TaskEffort>())
                     {
                         <option value="@choice" selected="@(choice == task.Effort)">@(choice == 0 ? "" : TaskText.Get(choice))</option>

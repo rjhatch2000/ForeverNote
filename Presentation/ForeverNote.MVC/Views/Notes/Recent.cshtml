@@ -5,23 +5,23 @@
     ForeverNoteHtml.SetActiveMenuItemSystemName("Recent");
 }
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-3">
                 <h2>Recent Notes</h2>
             </div>
-            <div class="col-md-9 text-right">
+            <div class="col-md-9 text-end">
                 @await Html.PartialAsync("_HeaderButtons")
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     @if (Model.Total == 0)
     {
-        <p class="text-muted ml-2">There are no notes yet.</p>
+        <p class="text-muted ms-2">There are no notes yet.</p>
     }
     <div class="row">
         @await Html.PartialAsync("_NoteCards", Model)

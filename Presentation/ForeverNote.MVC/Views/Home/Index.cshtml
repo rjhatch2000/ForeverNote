@@ -6,33 +6,33 @@
     ViewData["Title"] = "Home";
 }
 
-<link rel="stylesheet" href="~/lib/summernote/summernote-bs4.min.css" />
+<link rel="stylesheet" href="~/lib/summernote/summernote-bs5.min.css" />
 <link rel="stylesheet" href="~/css/note.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/due-dates.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tasks.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 
-<section class="content-header">
+<section class="app-content-header">
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-3">
                 <h2>Home</h2>
             </div>
-            <div class="col-md-9 text-right">
+            <div class="col-md-9 text-end">
                 @await Html.PartialAsync("_HeaderButtons")
             </div>
         </div>
     </div>
 </section>
 
-<section class="content">
+<section class="app-content">
     <div class="container-fluid">
         @foreach (var task in Model.FailingTasks)
         {
             <div class="alert alert-danger failing-task">
-                <i class="fas fa-exclamation-triangle mr-2"></i>The task "@task.ScheduleTaskName" is failing. It last succeeded:
+                <i class="fas fa-exclamation-triangle me-2"></i>The task "@task.ScheduleTaskName" is failing. It last succeeded:
                 @await Html.PartialAsync("_Time", task.LastSuccessUtc ?? default)
-                <a class="ml-2" asp-controller="ScheduleTasks" asp-action="Index">See what is wrong</a>
+                <a class="ms-2" asp-controller="ScheduleTasks" asp-action="Index">See what is wrong</a>
             </div>
         }
 
@@ -40,7 +40,7 @@
         {
             <div id="waiting-accounts" class="alert alert-info">
                 @(Model.WaitingAccountCount == 1 ? "Someone" : $"{Model.WaitingAccountCount} people") registered and can't sign in until you approve it.
-                <a class="ml-2" asp-controller="Accounts" asp-action="Index">See who</a>
+                <a class="ms-2" asp-controller="Accounts" asp-action="Index">See who</a>
             </div>
         }
 
@@ -57,8 +57,8 @@
         {
             <div id="review-hint" class="card">
                 <div class="card-body py-2 d-flex align-items-center">
-                    <span class="mr-auto"><i class="fas fa-clipboard-check mr-2 text-muted"></i>It is time for your weekly review.</span>
-                    <a href="/tasks/review" class="btn btn-primary btn-sm text-nowrap ml-2">Start</a>
+                    <span class="me-auto"><i class="fas fa-clipboard-check me-2 text-muted"></i>It is time for your weekly review.</span>
+                    <a href="/tasks/review" class="btn btn-primary btn-sm text-nowrap ms-2">Start</a>
                 </div>
             </div>
         }
@@ -67,8 +67,8 @@
         {
             <div id="reward-hint" class="card">
                 <div class="card-body py-2 d-flex align-items-center">
-                    <span class="mr-auto"><i class="fas fa-gift mr-2 text-success"></i>You earned @(Model.RewardCount == 1 ? "a reward" : $"{Model.RewardCount:N0} rewards").</span>
-                    <a href="/tasks/rewards" class="btn btn-success btn-sm text-nowrap ml-2">Choose</a>
+                    <span class="me-auto"><i class="fas fa-gift me-2 text-success"></i>You earned @(Model.RewardCount == 1 ? "a reward" : $"{Model.RewardCount:N0} rewards").</span>
+                    <a href="/tasks/rewards" class="btn btn-success btn-sm text-nowrap ms-2">Choose</a>
                 </div>
             </div>
         }
@@ -101,8 +101,8 @@
                         <input type="text" name="Title" class="form-control mb-2" placeholder="Title of a new note" aria-label="Title" autocomplete="off" required />
                         <textarea name="Body" class="form-control mb-2" rows="3" placeholder="Write something..." aria-label="Note"></textarea>
                         <button type="submit" class="btn btn-success">Save Note</button>
-                        <button type="submit" form="voice-note" class="btn btn-default" title="Makes a note and starts to record"><i class="fas fa-microphone mr-1"></i>Voice Note</button>
-                        <small class="text-muted ml-2">Goes to @(await NotebookWrapper.GetInboxName())</small>
+                        <button type="submit" form="voice-note" class="btn btn-default" title="Makes a note and starts to record"><i class="fas fa-microphone me-1"></i>Voice Note</button>
+                        <small class="text-muted ms-2">Goes to @(await NotebookWrapper.GetInboxName())</small>
                     </div>
                 </form>
                 <form id="voice-note" asp-controller="Notes" asp-action="CreateVoiceNote" method="post">
@@ -120,7 +120,7 @@
 
         @if (Model.PinnedNotes.Count > 0)
         {
-            <h4><i class="fas fa-star mr-2 text-muted"></i>Pinned</h4>
+            <h4><i class="fas fa-star me-2 text-muted"></i>Pinned</h4>
             <div id="home-pinned" class="row">
                 @await Html.PartialAsync(
                     "_NoteCards",
@@ -140,7 +140,7 @@
 
         @if (Model.RecentNotes.Count > 0)
         {
-            <h4 class="mt-3"><i class="fas fa-stopwatch mr-2 text-muted"></i>Recent</h4>
+            <h4 class="mt-3"><i class="fas fa-stopwatch me-2 text-muted"></i>Recent</h4>
             <div id="home-recent" class="row">
                 @await Html.PartialAsync(
                     "_NoteCards",
@@ -167,7 +167,7 @@
     <script src="~/js/tasks.js" asp-append-version="true"></script>
     @if (Model.Scratchpad != null)
     {
-        <script src="~/lib/summernote/summernote-bs4.min.js"></script>
+        <script src="~/lib/summernote/summernote-bs5.min.js"></script>
         <script src="~/js/note-editor.js" asp-append-version="true"></script>
     }
 }

@@ -168,7 +168,7 @@
         if (undoId) {
             var button = document.createElement('button');
             button.type = 'button';
-            button.className = 'btn btn-default btn-sm ml-3';
+            button.className = 'btn btn-default btn-sm ms-3';
             button.textContent = 'Undo';
             button.addEventListener('click', function () { change('undo', { undoId: undoId }, 'Moved back.'); });
             box.append(button);
