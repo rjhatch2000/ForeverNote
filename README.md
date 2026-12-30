@@ -25,6 +25,13 @@ a new password, and switch them off without deleting anything.
 - Only the administrator can change the settings of the app, the storage, the email account, the scheduled tasks and the accounts.
 - The backups have everything of everyone. An export only has what belongs to the user who makes it.
 - The files and the database aren't encrypted, so whoever has access to the computer that the app runs on can read all notes.
+- Others can make an account themselves when you allow it on the Accounts page: everyone, or everyone after you approve them. New
+  apps don't allow it. When email is set up, they first get a link to show that the address is theirs.
+- Settings, Invitations makes a link for one person, that works once and for 7 days. The app emails it when it can, and you can send it
+  yourself. Who is invited doesn't need approval. Only the administrator can invite, until you allow it on the Accounts page for some
+  accounts or for everyone. The others can invite 10 people a day.
+- The links have the address on the Accounts page. As it is started above, the app only listens on this computer. For others it needs
+  an address that they can open, with HTTPS.
 - Everything from before there were accounts belongs to the account that was there, which became the administrator.
 
 ## Forgot your password?

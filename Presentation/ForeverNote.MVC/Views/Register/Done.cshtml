@@ -1,0 +1,12 @@
+@model string
+@{
+    ViewData["Title"] = "Register";
+    Layout = "_LoginLayout";
+}
+
+<div class="card">
+    <div class="card-body login-card-body">
+        <p id="register-message" role="status">@Model</p>
+        <p class="mb-0"><a asp-controller="Login" asp-action="Index">Back to sign in</a></p>
+    </div>
+</div>

@@ -121,7 +121,7 @@ namespace ForeverNote.Services.Users
             if (user.Deleted)
                 return UserLoginResults.Deleted;
 
-            if (!user.Active)
+            if (!user.Active && user.ApprovalAskedOnUtc == null)
                 return UserLoginResults.NotActive;
 
             if (user.CannotLoginUntilDateUtc > DateTime.UtcNow)
@@ -139,6 +139,10 @@ namespace ForeverNote.Services.Users
                 await _userService.UpdateUserLastLoginDate(user);
                 return UserLoginResults.WrongPassword;
             }
+
+            //only for who knows the password, because it tells that there is an account
+            if (!user.Active)
+                return UserLoginResults.WaitingForApproval;
 
             //convert passwords stored in an older format, now that we know the password
             if (!user.IsSystemAccount &&

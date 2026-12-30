@@ -26,5 +26,7 @@ namespace ForeverNote.MVC.Models
         /// <summary>No notes at all, also not in the trash: the app is new</summary>
         public bool IsNew { get; set; }
         public IList<ScheduleTask> FailingTasks { get; set; } = null!;
+        /// <summary>That the administrator has to approve</summary>
+        public int WaitingAccountCount { get; set; }
     }
 }

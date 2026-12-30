@@ -1,0 +1,19 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Choose a password";
+    Layout = "_LoginLayout";
+}
+
+<div class="card">
+    <div class="card-body login-card-body">
+        <h1 class="h4">Welcome to @NoteAppSettings.AppName</h1>
+        <p class="text-break">Choose a password for your account, @Model.Email.</p>
+        <form method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            @* For password managers *@
+            <input type="email" value="@Model.Email" autocomplete="username" readonly hidden>
+            <partial name="_Passwords" />
+            <button type="submit" class="btn btn-primary btn-block">Make My Account</button>
+        </form>
+    </div>
+</div>

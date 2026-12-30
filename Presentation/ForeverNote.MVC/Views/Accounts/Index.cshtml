@@ -27,6 +27,32 @@
                     <div class="alert alert-danger text-break" role="alert">@error</div>
                 }
 
+                @if (Model.Waiting.Count > 0)
+                {
+                    <div id="waiting-accounts" class="card card-outline card-warning">
+                        <div class="card-header"><h3 class="card-title">Waiting for your approval</h3></div>
+                        <ul class="list-group list-group-flush">
+                            @foreach (var user in Model.Waiting)
+                            {
+                                <li class="list-group-item d-flex align-items-center flex-wrap">
+                                    <div class="flex-grow-1 text-break mr-3">
+                                        <strong>@user.Email</strong>
+                                        <div class="text-muted small">Registered: <partial name="_Time" model="user.ApprovalAskedOnUtc!.Value" /></div>
+                                    </div>
+                                    <form method="post" asp-action="Approve" class="mr-2">
+                                        <input type="hidden" name="id" value="@user.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success" aria-label="Approve @user.Email">Approve</button>
+                                    </form>
+                                    <form method="post" asp-action="Decline">
+                                        <input type="hidden" name="id" value="@user.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Decline @user.Email">Decline</button>
+                                    </form>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
                 <div class="card">
                     <ul id="accounts" class="list-group list-group-flush">
                         @foreach (var user in Model.Users)
@@ -36,11 +62,19 @@
                                     <div class="flex-grow-1 text-break mr-3">
                                         <strong>@user.Email</strong>
                                         <div class="text-muted small">
-                                            @(user.IsAdmin ? "Administrator" : user.Active ? "Can sign in" : "Switched off")<br />
+                                            @(user.IsAdmin ? "Administrator" : user.Active ? "Can sign in" : "Switched off")@(!user.IsAdmin && user.CanInvite ? ", can invite others" : "")<br />
                                             Last signed in:
                                             <partial name="_Time" model="user.LastLoginDateUtc ?? default(DateTime)" />
                                         </div>
                                     </div>
+                                    @if (!user.IsAdmin && !Model.Registration.EveryoneCanInvite)
+                                    {
+                                        <form method="post" asp-action="SetCanInvite" class="mr-2">
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <input type="hidden" name="canInvite" value="@(user.CanInvite ? "false" : "true")" />
+                                            <button type="submit" class="btn btn-sm btn-default text-nowrap" aria-label="@(user.CanInvite ? "Stop" : "Allow") inviting by @user.Email">@(user.CanInvite ? "Stop Inviting" : "Allow Inviting")</button>
+                                        </form>
+                                    }
                                     @if (!user.IsAdmin)
                                     {
                                         <form method="post" asp-action="SetActive">
@@ -66,6 +100,15 @@
                             </li>
                         }
                     </ul>
+                </div>
+
+                @await Html.PartialAsync("_Registration", Model.Registration)
+
+                <div class="card">
+                    <div class="card-body">
+                        <a asp-controller="Invitations" asp-action="Index">Invitations</a>
+                        <small class="d-block text-muted">Send someone a link, so they choose their own password.</small>
+                    </div>
                 </div>
 
                 <form id="account-form" class="card" method="post" asp-action="Create" novalidate>

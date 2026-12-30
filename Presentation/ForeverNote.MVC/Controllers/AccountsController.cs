@@ -16,63 +16,95 @@ namespace ForeverNote.MVC.Controllers
     [Route("settings/accounts")]
     public class AccountsController : Controller
     {
-        // One at a time, so two requests don't both add the same email
-        private static readonly SemaphoreSlim _lock = new(1, 1);
-
         private readonly IRepository<User> _userRepository;
         private readonly IUserService _userService;
         private readonly IUserManagerService _userManagerService;
-        private readonly UserSettings _userSettings;
+        private readonly AccountRegistration _registration;
 
-        public AccountsController(IRepository<User> userRepository, IUserService userService, IUserManagerService userManagerService, UserSettings userSettings)
+        public AccountsController(IRepository<User> userRepository, IUserService userService, IUserManagerService userManagerService, AccountRegistration registration)
         {
             _userRepository = userRepository;
             _userService = userService;
             _userManagerService = userManagerService;
-            _userSettings = userSettings;
+            _registration = registration;
         }
 
         private IList<User> GetUsers()
         {
-            return _userRepository.Table.Where(x => !x.Deleted && !x.IsSystemAccount).OrderByDescending(x => x.IsAdmin).ThenBy(x => x.Email).ToList();
+            return _userRepository.Table.Where(x => !x.Deleted && !x.IsSystemAccount && (x.Active || x.ApprovalAskedOnUtc == null)).OrderByDescending(x => x.IsAdmin).ThenBy(x => x.Email).ToList();
         }
 
         [HttpGet("")]
-        public IActionResult Index() => View(new AccountsViewModel { Users = GetUsers() });
+        public IActionResult Index() => Show(new AccountsViewModel());
+
+        private ViewResult Show(AccountsViewModel model, RegistrationSettings? registration = null)
+        {
+            model.Users = GetUsers();
+            model.Waiting = _registration.GetWaiting();
+            model.Registration = registration ?? _registration.Settings;
+            return View(nameof(Index), model);
+        }
 
         [HttpPost("")]
         public async Task<IActionResult> Create(AccountsViewModel model)
         {
-            if (ModelState.IsValid && GetPasswordError(model.Password) is { } error)
+            if (ModelState.IsValid && _registration.GetPasswordError(model.Password ?? "") is { } error)
                 ModelState.AddModelError(nameof(model.Password), error);
+            if (ModelState.IsValid && await _registration.Add(model.Email!, model.Password!) is { } problem)
+                ModelState.AddModelError(nameof(model.Email), problem);
+            if (!ModelState.IsValid)
+                return Show(model);
 
-            await _lock.WaitAsync();
-            try
-            {
-                var email = (model.Email ?? "").Trim().ToLowerInvariant();
-                if (ModelState.IsValid && await _userService.GetUserByEmail(email) != null)
-                    ModelState.AddModelError(nameof(model.Email), "There is already an account with this email.");
-                if (!ModelState.IsValid)
-                {
-                    model.Users = GetUsers();
-                    return View(nameof(Index), model);
-                }
-
-                var user = new User { Active = true, Email = email, Username = email };
-                UserPasswordHasher.SetPassword(user, model.Password);
-                await _userService.InsertUser(user);
-                TempData["AccountMessage"] = $"{email} can sign in now.";
-            }
-            finally
-            {
-                _ = _lock.Release();
-            }
+            TempData["AccountMessage"] = $"{model.Email!.Trim()} can sign in now.";
             return RedirectToAction(nameof(Index));
         }
 
-        private string? GetPasswordError(string? password)
+        /// <summary>
+        /// Changes who can register and invite
+        /// </summary>
+        [HttpPost("registration")]
+        public async Task<IActionResult> SaveRegistration(RegistrationSettings settings)
         {
-            return (password ?? "").Length < _userSettings.PasswordMinLength ? $"Use at least {_userSettings.PasswordMinLength} characters." : null;
+            // It says what is wrong itself
+            ModelState.Clear();
+            if (await _registration.Save(settings) is { } error)
+            {
+                ViewData["RegistrationError"] = error;
+                return Show(new AccountsViewModel(), settings);
+            }
+            TempData["AccountMessage"] = "Saved.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost("approve")]
+        public async Task<IActionResult> Approve(string id)
+        {
+            if (await _registration.Approve(id) is not { } user)
+                return NotFound();
+            TempData["AccountMessage"] = $"{user.Email} can sign in now.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost("decline")]
+        public async Task<IActionResult> Decline(string id)
+        {
+            if (await _registration.Decline(id) is not { } user)
+                return NotFound();
+            TempData["AccountMessage"] = $"{user.Email} was declined.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Lets one user invite others
+        /// </summary>
+        [HttpPost("inviting")]
+        public async Task<IActionResult> SetCanInvite(string id, bool canInvite)
+        {
+            if (await GetOther(id) is not { } user)
+                return NotFound();
+            await _userRepository.UpdateField(user.Id, x => x.CanInvite, canInvite);
+            TempData["AccountMessage"] = canInvite ? $"{user.Email} can invite others now." : $"{user.Email} can't invite others anymore. Links that weren't used don't work anymore either.";
+            return RedirectToAction(nameof(Index));
         }
 
         /// <summary>
@@ -99,7 +131,7 @@ namespace ForeverNote.MVC.Controllers
             if (await GetOther(id) is not { } user)
                 return NotFound();
 
-            if (GetPasswordError(password) is { } error)
+            if (_registration.GetPasswordError(password ?? "") is { } error)
             {
                 TempData["AccountError"] = $"The password of {user.Email} wasn't changed. {error}";
                 return RedirectToAction(nameof(Index));
@@ -118,7 +150,7 @@ namespace ForeverNote.MVC.Controllers
         // The administrator has pages for the own account, and couldn't come back after switching it off
         private async Task<User?> GetOther(string id)
         {
-            return await _userService.GetUserById(id) is { IsAdmin: false, Deleted: false, IsSystemAccount: false } user ? user : null;
+            return await _userService.GetUserById(id) is { IsAdmin: false, Deleted: false, IsSystemAccount: false } user && (user.Active || user.ApprovalAskedOnUtc == null) ? user : null;
         }
     }
 }

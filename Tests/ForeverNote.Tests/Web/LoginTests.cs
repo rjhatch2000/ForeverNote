@@ -15,7 +15,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Pages_need_a_login()
     {
         using var visitor = app.CreateClient();
-        foreach (var url in new[] { "/", "/notes", "/notebooks", "/pinned", "/recent", "/search?q=a", "/tags", "/tasks", "/projects", "/projects/new", "/projects/tasks/x", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/board", "/print/note/x", "/print/project/x", "/print/tasks", "/print/daily", "/hat", "/hat/coin", "/hat/bingo", "/print/bingo", "/trash", "/settings", "/settings/api-keys", "/settings/accounts", "/scheduletasks", "/Notes/Export", "/Account/ChangePassword" })
+        foreach (var url in new[] { "/", "/notes", "/notebooks", "/pinned", "/recent", "/search?q=a", "/tags", "/tasks", "/projects", "/projects/new", "/projects/tasks/x", "/projects/import", "/tasks/daily", "/tasks/waiting", "/tasks/grid", "/tasks/time", "/tasks/review", "/tasks/rewards", "/tasks/board", "/print/note/x", "/print/project/x", "/print/tasks", "/print/daily", "/hat", "/hat/coin", "/hat/bingo", "/print/bingo", "/trash", "/settings", "/settings/api-keys", "/settings/accounts", "/settings/invitations", "/scheduletasks", "/Notes/Export", "/Account/ChangePassword" })
         {
             using var response = await visitor.Get(url);
             Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{url} gave {response.StatusCode}");
@@ -28,7 +28,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Changes_need_the_token_of_a_form()
     {
         using var client = await app.SignIn();
-        foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/tasks/grid/change", "/tasks/grid/rows", "/tasks/grid/undo", "/tasks/review/finish", "/tasks/rewards/save", "/tasks/rewards/stop", "/tasks/board/move", "/tasks/board/add", "/tasks/board/undo", "/projects/import", "/projects/tasks/movedaily", "/projects/tasks/stopwaiting", "/hat/done", "/hat/draw", "/hat/bingo/new", "/hat/bingo/done", "/hat/bingo/take", "/settings", "/settings/api-keys", "/settings/accounts", "/settings/accounts/active", "/settings/accounts/password" })
+        foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/tasks/grid/change", "/tasks/grid/rows", "/tasks/grid/undo", "/tasks/review/finish", "/tasks/rewards/save", "/tasks/rewards/stop", "/tasks/board/move", "/tasks/board/add", "/tasks/board/undo", "/projects/import", "/projects/tasks/movedaily", "/projects/tasks/stopwaiting", "/hat/done", "/hat/draw", "/hat/bingo/new", "/hat/bingo/done", "/hat/bingo/take", "/settings", "/settings/api-keys", "/settings/accounts", "/settings/accounts/active", "/settings/accounts/password", "/settings/accounts/registration", "/settings/accounts/approve", "/settings/accounts/decline", "/settings/accounts/inviting", "/settings/invitations", "/settings/invitations/cancel", "/register", "/invitation/x" })
         {
             using var response = await client.Http.PostAsync(url, new FormUrlEncodedContent([]), TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{url} gave {response.StatusCode}");

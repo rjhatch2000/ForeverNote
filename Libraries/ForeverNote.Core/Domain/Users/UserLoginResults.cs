@@ -36,6 +36,10 @@ namespace ForeverNote.Core.Domain.Users
         /// <summary>
         /// Requires 2fa
         /// </summary>
-        RequiresTwoFactor = 8
+        RequiresTwoFactor = 8,
+        /// <summary>
+        /// The password is right, but the administrator didn't approve the account yet
+        /// </summary>
+        WaitingForApproval = 9
     }
 }

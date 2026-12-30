@@ -36,6 +36,14 @@
             </div>
         }
 
+        @if (Model.WaitingAccountCount > 0)
+        {
+            <div id="waiting-accounts" class="alert alert-info">
+                @(Model.WaitingAccountCount == 1 ? "Someone" : $"{Model.WaitingAccountCount} people") registered and can't sign in until you approve it.
+                <a class="ml-2" asp-controller="Accounts" asp-action="Index">See who</a>
+            </div>
+        }
+
         @if (Model.IsNew)
         {
             <div id="import-hint" class="card">

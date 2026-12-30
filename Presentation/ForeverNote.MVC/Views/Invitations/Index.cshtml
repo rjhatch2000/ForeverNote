@@ -1,0 +1,103 @@
+@using ForeverNote.Services.Users
+@model InvitationsViewModel
+
+@{
+    ViewData["Title"] = "Invitations";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <h2>Invitations</h2>
+        <a asp-controller="Settings" asp-action="Index">Settings</a>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-lg-6">
+                <p>Invite someone to try the app. They get an account with notes of their own: you can't see theirs, and they can't see yours.</p>
+
+                @if (TempData["InvitationLink"] is string link)
+                {
+                    <div class="alert alert-success" role="status">
+                        <label for="invitation-link" class="text-break">@TempData["InvitationMessage"]</label>
+                        <div class="input-group">
+                            <input type="text" id="invitation-link" class="form-control text-monospace" value="@link" readonly autocomplete="off" />
+                            <div class="input-group-append">
+                                <button type="button" id="copy-invitation" class="btn btn-light">Copy</button>
+                            </div>
+                        </div>
+                        <div class="mt-2">It works once, for @AccountRegistration.INVITATION_DAYS days. It can't be shown again.</div>
+                    </div>
+                }
+
+                <form id="invitation-form" class="card" method="post" asp-action="Create" novalidate>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="invitation-email">Email</label>
+                            <input type="email" id="invitation-email" name="email" class="form-control" value="@Model.Email" autocomplete="off" />
+                            @Html.ValidationMessage("email", new { @class = "text-danger" })
+                        </div>
+                        <button type="submit" class="btn btn-success">Invite</button>
+                    </div>
+                </form>
+
+                @if (Model.Invitations.Count > 0)
+                {
+                    <div class="card">
+                        <ul id="invitations" class="list-group list-group-flush">
+                            @foreach (var invitation in Model.Invitations)
+                            {
+                                <li class="list-group-item d-flex align-items-center">
+                                    <div class="flex-grow-1 text-break mr-3">
+                                        <strong>@invitation.Email</strong>
+                                        <div class="text-muted small">
+                                            @if (invitation.UsedOnUtc != null)
+                                            {
+                                                <text>Made an account:</text>
+                                            }
+                                            else
+                                            {
+                                                <text>The link works until:</text>
+                                            }
+                                            <partial name="_Time" model="invitation.UsedOnUtc ?? invitation.ExpiresOnUtc" />
+                                            @if (Model.Senders.TryGetValue(invitation.InvitedByUserId, out var sender))
+                                            {
+                                                <br /><text>Invited by @sender</text>
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (invitation.UsedOnUtc == null)
+                                    {
+                                        <form method="post" asp-action="Cancel">
+                                            <input type="hidden" name="id" value="@invitation.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Cancel the invitation of @invitation.Email">Cancel</button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $('#copy-invitation').on('click', async function () {
+            var input = document.getElementById('invitation-link');
+            input.select();
+            try {
+                await navigator.clipboard.writeText(input.value);
+                this.textContent = 'Copied';
+            } catch (error) {
+                // Not allowed, but it is selected now
+                this.textContent = 'Press Ctrl+C';
+            }
+        });
+    </script>
+}

@@ -61,6 +61,8 @@ namespace ForeverNote.MVC.Controllers
             // The same text for every reason, so it doesn't tell which accounts exist.
             model.LoginSuccess = false;
             model.ErrorMessage = "Bad email / password; please try again. Too many wrong passwords block the login for a few minutes.";
+            if (loginResults == UserLoginResults.WaitingForApproval)
+                model.ErrorMessage = "The administrator hasn't approved your account yet.";
 
             return View("Index", model);
         }

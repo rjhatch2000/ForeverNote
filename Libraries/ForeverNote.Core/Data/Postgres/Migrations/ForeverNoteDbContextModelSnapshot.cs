@@ -1997,6 +1997,58 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.ToTable("external_authentication_records", (string)null);
                 });
 
+            modelBuilder.Entity("ForeverNote.Core.Domain.Users.Invitation", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodeHash")
+                        .HasColumnType("text")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on_utc");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<DateTime>("ExpiresOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_on_utc");
+
+                    b.Property<string>("GenericAttributes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("generic_attributes");
+
+                    b.Property<string>("InvitedByUserId")
+                        .HasColumnType("text")
+                        .HasColumnName("invited_by_user_id");
+
+                    b.Property<DateTime>("UpdatedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_on_utc");
+
+                    b.Property<DateTime?>("UsedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_on_utc");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("InvitedByUserId", "CreatedOnUtc");
+
+                    b.ToTable("invitations", (string)null);
+                });
+
             modelBuilder.Entity("ForeverNote.Core.Domain.Users.PasswordReset", b =>
                 {
                     b.Property<string>("Id")
@@ -2047,6 +2099,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean")
                         .HasColumnName("active");
+
+                    b.Property<DateTime?>("ApprovalAskedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approval_asked_on_utc");
+
+                    b.Property<bool>("CanInvite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_invite");
 
                     b.Property<DateTime?>("CannotLoginUntilDateUtc")
                         .HasColumnType("timestamp with time zone")

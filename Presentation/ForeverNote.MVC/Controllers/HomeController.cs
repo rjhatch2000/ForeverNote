@@ -28,6 +28,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly ReviewSetting _reviewSetting;
         private readonly RewardSetting _rewardSetting;
         private readonly CurrentAccount _currentAccount;
+        private readonly AccountRegistration _registration;
 
         public HomeController(
             INoteService noteService,
@@ -41,7 +42,8 @@ namespace ForeverNote.MVC.Controllers
             HatService hatService,
             ReviewSetting reviewSetting,
             RewardSetting rewardSetting,
-            CurrentAccount currentAccount
+            CurrentAccount currentAccount,
+            AccountRegistration registration
         )
         {
             _noteService = noteService;
@@ -56,6 +58,7 @@ namespace ForeverNote.MVC.Controllers
             _reviewSetting = reviewSetting;
             _rewardSetting = rewardSetting;
             _currentAccount = currentAccount;
+            _registration = registration;
         }
 
         public async Task<IActionResult> Index()
@@ -92,6 +95,7 @@ namespace ForeverNote.MVC.Controllers
                 RecentNotes = recentNotes.ExceptBy(shownPinnedNotes.Select(x => x.Id).Append(scratchpad?.Id), x => x.Id).Take(MAX_NOTES).ToList(),
                 IsNew = recentNotes.Count == 0 && await _trashService.GetNoteCount() == 0,
                 FailingTasks = await _currentAccount.IsAdmin() ? (await _scheduleTaskService.GetAllTasks()).Where(_scheduleTaskRunner.IsFailing).ToList() : [],
+                WaitingAccountCount = await _currentAccount.IsAdmin() ? _registration.GetWaiting().Count : 0,
             });
         }
 

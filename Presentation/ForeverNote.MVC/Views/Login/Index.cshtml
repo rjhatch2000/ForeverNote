@@ -1,4 +1,6 @@
-﻿@model LoginViewModel
+﻿@using ForeverNote.Core.Domain.Users
+@model LoginViewModel
+@inject ForeverNote.Services.Users.AccountRegistration Registration
 @{
     ViewData["Title"] = "Login";
     Layout = "_LoginLayout";
@@ -69,10 +71,10 @@
         </div> *@
         <!-- /.social-auth-links -->
 
-        @* TODO: Register (?) *@
-        @* <p class="mb-0">
-            <a href="register.html" class="text-center">Register a new membership</a>
-        </p> *@
+        @if (Registration.Settings.Mode != RegistrationMode.Closed)
+        {
+            <p class="mt-1 mb-0"><a asp-controller="Register" asp-action="Index">Register</a></p>
+        }
     </div>
     <!-- /.login-card-body -->
 </div>

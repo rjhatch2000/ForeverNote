@@ -24,5 +24,12 @@ namespace ForeverNote.MVC.Models
 
         [BindNever]
         public IList<User> Users { get; set; } = [];
+
+        /// <summary>Who registered, and has to be approved</summary>
+        [BindNever]
+        public IList<User> Waiting { get; set; } = [];
+
+        [BindNever]
+        public RegistrationSettings Registration { get; set; } = new();
     }
 }

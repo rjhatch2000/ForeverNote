@@ -99,6 +99,8 @@ namespace ForeverNote.Core.Data.Postgres
             _ = modelBuilder.Entity<User>().HasIndex(x => x.UserGuid);
             _ = modelBuilder.Entity<UserHistoryPassword>().HasIndex(x => new { x.UserId, x.CreatedOnUtc });
             _ = modelBuilder.Entity<PasswordReset>().HasIndex(x => x.ExpiresOnUtc);
+            _ = modelBuilder.Entity<Invitation>().HasIndex(x => x.CodeHash).IsUnique();
+            _ = modelBuilder.Entity<Invitation>().HasIndex(x => new { x.InvitedByUserId, x.CreatedOnUtc });
             _ = modelBuilder.Entity<ApiKey>().HasIndex(x => x.KeyHash).IsUnique();
             _ = modelBuilder.Entity<Setting>().HasIndex(x => x.Name);
             _ = modelBuilder.Entity<TranslationResource>().HasIndex(x => new { x.LanguageId, x.Name });

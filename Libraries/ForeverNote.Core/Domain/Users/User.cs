@@ -79,6 +79,16 @@ namespace ForeverNote.Core.Domain.Users
         public bool IsAdmin { get; set; }
 
         /// <summary>
+        /// Whether this user can invite others, also when not everyone can. See <see cref="RegistrationSettings"/>.
+        /// </summary>
+        public bool CanInvite { get; set; }
+
+        /// <summary>
+        /// Gets or sets when the user registered and started to wait for the administrator, or null when that isn't needed (anymore)
+        /// </summary>
+        public DateTime? ApprovalAskedOnUtc { get; set; }
+
+        /// <summary>
         /// Gets or sets a value indicating whether the user has been deleted
         /// </summary>
         public bool Deleted { get; set; }
