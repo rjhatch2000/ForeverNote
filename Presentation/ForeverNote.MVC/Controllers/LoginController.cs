@@ -6,6 +6,7 @@ using ForeverNote.Services.Authentication;
 using ForeverNote.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace ForeverNote.MVC.Controllers
 {
@@ -17,6 +18,7 @@ namespace ForeverNote.MVC.Controllers
         private readonly IUserService _userService;
         private readonly IRepository<User> _userRepository;
         private readonly PasswordResetCode _passwordResetCode;
+        private readonly PasswordResetLinks _passwordResetLinks;
         private readonly UserSettings _userSettings;
 
         public LoginController(
@@ -25,6 +27,7 @@ namespace ForeverNote.MVC.Controllers
             IUserService userService,
             IRepository<User> userRepository,
             PasswordResetCode passwordResetCode,
+            PasswordResetLinks passwordResetLinks,
             UserSettings userSettings
         )
         {
@@ -33,6 +36,7 @@ namespace ForeverNote.MVC.Controllers
             _userService = userService;
             _userRepository = userRepository;
             _passwordResetCode = passwordResetCode;
+            _passwordResetLinks = passwordResetLinks;
             _userSettings = userSettings;
         }
 
@@ -70,6 +74,61 @@ namespace ForeverNote.MVC.Controllers
         public IActionResult ForgotPassword()
         {
             return View();
+        }
+
+        /// <summary>
+        /// Emails a link. The answer is the same for every address, so it doesn't tell who has an account.
+        /// </summary>
+        [HttpPost]
+        public IActionResult SendResetLink(string? email)
+        {
+            if (!_passwordResetLinks.IsAvailable)
+                return RedirectToAction(nameof(ForgotPassword));
+            if (!new EmailAddressAttribute().IsValid(email?.Trim()) || string.IsNullOrWhiteSpace(email))
+            {
+                ModelState.AddModelError("email", "Enter an email address.");
+                return View(nameof(ForgotPassword));
+            }
+
+            _passwordResetLinks.SendInBackground(email);
+            return View("LinkMessage", "If there is an account with this email, it gets a link in a moment. If nothing arrives, look in the spam folder, or ask the administrator.");
+        }
+
+        /// <summary>
+        /// The link in the email. Only opening it changes nothing: programs that check emails do that too.
+        /// </summary>
+        [HttpGet("reset-password/{code}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> NewPassword(string code)
+        {
+            if (await _passwordResetLinks.Find(code) is not { } user)
+                return ShowBadLink();
+            ViewData["Email"] = user.Email;
+            return View(new NewPasswordViewModel());
+        }
+
+        [HttpPost("reset-password/{code}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> NewPassword(string code, NewPasswordViewModel model)
+        {
+            if (await _passwordResetLinks.Find(code) is not { } user)
+                return ShowBadLink();
+            if (ModelState.IsValid && await _passwordResetLinks.Use(code, model.NewPassword!) is { } error)
+                ModelState.AddModelError("", error);
+            if (!ModelState.IsValid)
+            {
+                ViewData["Email"] = user.Email;
+                return View(model);
+            }
+
+            TempData["PasswordReset"] = true;
+            return RedirectToAction(nameof(Index));
+        }
+
+        private ViewResult ShowBadLink()
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View("LinkMessage", "This link doesn't work anymore.");
         }
 
         /// <summary>

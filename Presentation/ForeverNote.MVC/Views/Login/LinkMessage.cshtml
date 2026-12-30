@@ -1,0 +1,13 @@
+@model string
+@{
+    ViewData["Title"] = "New Password";
+    Layout = "_LoginLayout";
+}
+
+<div class="card">
+    <div class="card-body login-card-body">
+        <p id="reset-message" role="status">@Model</p>
+        <p><a asp-action="ForgotPassword">Ask for a new link</a></p>
+        <p class="mb-0"><a asp-action="Index">Back to sign in</a></p>
+    </div>
+</div>

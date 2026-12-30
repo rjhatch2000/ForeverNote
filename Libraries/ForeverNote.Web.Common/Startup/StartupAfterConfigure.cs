@@ -130,6 +130,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<IUserService, UserService>();
             _ = services.AddScoped<CurrentAccount>();
             _ = services.AddScoped<AccountRegistration>();
+            _ = services.AddScoped<PasswordResetLinks>();
 
         }
 

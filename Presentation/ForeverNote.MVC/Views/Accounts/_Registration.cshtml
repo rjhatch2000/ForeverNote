@@ -49,7 +49,7 @@
         <div class="form-group">
             <label for="registration-address">Address of the app</label>
             <input type="url" id="registration-address" name="Address" class="form-control" value="@(Model.Address ?? $"{Context.Request.Scheme}://{Context.Request.Host}")" spellcheck="false" autocomplete="off" />
-            <small class="d-block text-muted">For the links in emails and invitations. The others have to be able to open it: an address with localhost only works on this computer.</small>
+            <small class="d-block text-muted">For the links in emails and invitations, also for a forgotten password. The others have to be able to open it: an address with localhost only works on this computer.</small>
         </div>
         <button type="submit" class="btn btn-success">Save</button>
     </div>

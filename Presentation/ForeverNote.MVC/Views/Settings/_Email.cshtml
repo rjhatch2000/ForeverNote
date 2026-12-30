@@ -1,5 +1,6 @@
 @using ForeverNote.Core.Domain.Common
 @model EmailSettings
+@inject ForeverNote.Services.Users.AccountRegistration Registration
 
 @{
     var error = (string?)(ViewData["EmailError"] ?? TempData["EmailError"]);
@@ -68,6 +69,10 @@
             <form class="mt-2" method="post" asp-action="TestEmail" onsubmit="var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Sending...'">
                 <button type="submit" class="btn btn-default">Send a Test Email</button>
             </form>
+        }
+        @if (Model.Host != null && Registration.Settings.Address == null)
+        {
+            <small class="d-block text-muted mt-2">To also email links to people who forgot their password, save the address of the app on the <a href="/settings/accounts#registration-form">Accounts</a> page.</small>
         }
         <small class="d-block text-muted mt-2">Leave the mail server empty to turn email off.</small>
     </div>

@@ -7,9 +7,10 @@ using System.Text;
 namespace ForeverNote.MVC.Factories
 {
     /// <summary>
-    /// A code to choose a new password without the old one. The app can't send mail, so it writes the code to a file.
+    /// A code to choose a new password without the old one. For when the app can't email a link, it writes the code to a file.
     /// Only someone who can open the files of the app can read it, and that person can get at the notes anyway.
-    /// The password_resets table has a hash of the code, and shows when codes were made and used.
+    /// The password_resets table has a hash of the code, and shows when codes were made and used. Rows that have a user before
+    /// they are used belong to an emailed link, see <see cref="ForeverNote.Services.Users.PasswordResetLinks"/>.
     /// </summary>
     public class PasswordResetCode
     {
@@ -55,7 +56,7 @@ namespace ForeverNote.MVC.Factories
 
                 // One code works at a time
                 var now = DateTime.UtcNow;
-                await _passwordResetRepository.UpdateManyAsync(x => x.UsedOnUtc == null && x.ExpiresOnUtc > now,
+                await _passwordResetRepository.UpdateManyAsync(x => x.UserId == null && x.UsedOnUtc == null && x.ExpiresOnUtc > now,
                     UpdateBuilder<PasswordReset>.Create().Set(x => x.ExpiresOnUtc, now));
                 var oldest = now.AddDays(-KEEP_DAYS);
                 await _passwordResetRepository.DeleteManyAsync(x => x.ExpiresOnUtc < oldest);
@@ -124,7 +125,7 @@ namespace ForeverNote.MVC.Factories
             code = string.Concat((code ?? "").Where(char.IsAsciiLetterOrDigit)).ToUpperInvariant();
             var hash = GetHash(code);
             var now = DateTime.UtcNow;
-            return _passwordResetRepository.Table.FirstOrDefault(x => x.CodeHash == hash && x.UsedOnUtc == null && x.ExpiresOnUtc > now);
+            return _passwordResetRepository.Table.FirstOrDefault(x => x.CodeHash == hash && x.UserId == null && x.UsedOnUtc == null && x.ExpiresOnUtc > now);
         }
 
         // Not slow like the hash of a password: the code is random, and doesn't work for long

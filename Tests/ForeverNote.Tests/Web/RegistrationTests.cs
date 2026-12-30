@@ -293,6 +293,96 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
     }
 
     [Fact]
+    public async Task Forgotten_password()
+    {
+        var email = NewEmail();
+        using var signedIn = await app.AddUser(email);
+        var id = (await GetId(email))!;
+        using var visitor = app.CreateClient();
+        // Not without email
+        Assert.DoesNotContain("reset-email", await visitor.GetPage("/Login/ForgotPassword"));
+        using var server = new MailServer();
+        _ = await app.Client.Post("/settings/email", server.GetSettings());
+        Assert.Contains("reset-email", await visitor.GetPage("/Login/ForgotPassword"));
+
+        async Task<string> Ask(string address) => (await Post(visitor, "/Login/SendResetLink", new() { ["email"] = address }, "/Login/ForgotPassword")).Text;
+        async Task<string> GetResetLink()
+        {
+            var count = server.Messages.Count;
+            _ = await Ask(email);
+            await WaitFor(() => Task.FromResult(server.Messages.Count > count));
+            var message = server.Messages.Last();
+            Assert.Equal(email, message.To.Mailboxes.Single().Address);
+            return Regex.Match(message.TextBody!, Regex.Escape(ADDRESS) + @"(/reset-password/\w+)").Groups[1].Value;
+        }
+        Task Forget() => app.Database.Execute("update password_resets set created_on_utc = created_on_utc - interval '6 minutes' where user_id = $1", id);
+        static Dictionary<string, string> Passwords(string password, string? repeated = null) => new() { ["NewPassword"] = password, ["ConfirmPassword"] = repeated ?? password };
+
+        Assert.Contains("Enter an email", await Ask("nobody"));
+        // The same answer with and without an account, and one email
+        var answer = await Ask(NewEmail());
+        Assert.Contains("If there is an account", answer);
+        var first = await GetResetLink();
+        Assert.Equal(answer, await Ask(email.ToUpperInvariant()));
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        _ = Assert.Single(server.Messages);
+        Assert.Equal(0L, await app.Database.Get<long>("select count(*) from password_resets x where x::text like '%' || $1 || '%'", first.Split('/').Last()));
+
+        // It can't be used for another account with the form for the code of the file
+        Assert.Contains("isn't right", (await Post(visitor, "/Login/ResetPassword", new(Passwords("a-stolen-password")) { ["Code"] = first.Split('/').Last(), ["Email"] = App.EMAIL })).Text);
+
+        Assert.Contains(email, await visitor.GetPage(first));
+        Assert.Contains("Use at least 8", (await Post(visitor, first, Passwords("short"))).Text);
+        Assert.Contains("not the same", (await Post(visitor, first, Passwords("a-new-password", "other"))).Text);
+        Assert.True(await app.CreateClient().SignIn(email, PASSWORD));
+
+        // Also when wrong passwords blocked the login. Two links work until one is used.
+        await Forget();
+        var second = await GetResetLink();
+        for (var i = 0; i < 5; i++)
+            Assert.False(await app.CreateClient().SignIn(email, "wrong"));
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(visitor, second, Passwords("a-new-password"))).Status);
+        Assert.Contains("Your password was changed", await visitor.GetPage("/login"));
+        Assert.False(await app.CreateClient().SignIn(email, PASSWORD));
+        Assert.True(await app.CreateClient().SignIn(email, "a-new-password"));
+        using (var response = await signedIn.Get("/notes"))
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        foreach (var link in new[] { first, second, "/reset-password/abc" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, await GetStatus(link));
+            Assert.Equal(HttpStatusCode.NotFound, (await Post(visitor, link, Passwords("a-third-password"))).Status);
+        }
+
+        // Too old, and after the administrator chose a password
+        await Forget();
+        var old = await GetResetLink();
+        await app.Database.Execute("update password_resets set expires_on_utc = now() where user_id = $1", id);
+        Assert.Equal(HttpStatusCode.NotFound, await GetStatus(old));
+        await Forget();
+        var replaced = await GetResetLink();
+        _ = await app.Client.Post("/settings/accounts/password", new() { ["id"] = id, ["password"] = "from-the-administrator" });
+        Assert.Equal(HttpStatusCode.NotFound, await GetStatus(replaced));
+
+        // An email that can't be sent doesn't count, and nobody who is switched off gets one
+        await Forget();
+        server.RefusesAddress = true;
+        var tries = server.Tries;
+        var rows = await app.Database.Get<long>("select count(*) from password_resets where user_id = $1", id);
+        _ = await Ask(email);
+        await WaitFor(() => Task.FromResult(server.Tries > tries));
+        await WaitFor(async () => await app.Database.Get<long>("select count(*) from password_resets where user_id = $1", id) == rows);
+        server.RefusesAddress = false;
+        var last = await GetResetLink();
+        _ = await app.Client.Post("/settings/accounts/active", new() { ["id"] = id, ["isActive"] = "false" });
+        Assert.Equal(HttpStatusCode.NotFound, await GetStatus(last));
+        await Forget();
+        var sent = server.Messages.Count;
+        Assert.Equal(answer, await Ask(email));
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        Assert.Equal(sent, server.Messages.Count);
+    }
+
+    [Fact]
     public async Task Settings()
     {
         foreach (var address in new[] { "", "notes.example.com", "javascript:alert(1)", "https://a@example.com", "https://example.com?x=1" })

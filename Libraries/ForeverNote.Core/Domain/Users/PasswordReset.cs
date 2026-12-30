@@ -8,7 +8,7 @@ namespace ForeverNote.Core.Domain.Users
     public class PasswordReset : BaseEntity
     {
         /// <summary>
-        /// Gets or sets the SHA-256 hash of the code. The code itself is only in a file.
+        /// Gets or sets the SHA-256 hash of the code. The code itself is only in a file or an email.
         /// </summary>
         public string CodeHash { get; set; }
 
@@ -23,7 +23,7 @@ namespace ForeverNote.Core.Domain.Users
         public DateTime? UsedOnUtc { get; set; }
 
         /// <summary>
-        /// Gets or sets the user that got the new password, or null
+        /// Gets or sets the user that got the new password. An emailed link has it from the start, because it is only for that user.
         /// </summary>
         public string UserId { get; set; }
     }

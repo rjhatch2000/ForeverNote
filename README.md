@@ -36,10 +36,15 @@ a new password, and switch them off without deleting anything.
 
 ## Forgot your password?
 
-Click "I forgot my password" on the login page. The app writes a code to `Presentation/ForeverNote.MVC/App_Data/PasswordReset.txt`,
+Click "I forgot my password" on the login page, and enter your email. You get a link to choose a new password, that works once,
+for an hour. This needs email on the Settings page, and the address of the app on the Accounts page. A new password signs you out
+everywhere, but API keys keep working.
+
+Without email, or when it doesn't work, click Make a Code on the same page. The app writes a code to `Presentation/ForeverNote.MVC/App_Data/PasswordReset.txt`,
 together with the emails of the accounts. With that code you can choose a new password. It works once, for 15 minutes.
 
-The `password_resets` table shows when codes were made and used, for a year. It has a hash of each code, not the code itself.
+The administrator can also give the others a new password on the Accounts page. The `password_resets` table shows when codes and links
+were made and used, for a year. It has a hash of each one, not the code itself.
 
 ## Backups
 
