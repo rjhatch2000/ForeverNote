@@ -1,3 +1,4 @@
+@using ForeverNote.Core.Domain
 @model TrashViewModel
 
 @{
@@ -26,6 +27,7 @@
 
 <section class="app-content">
     <div class="container-fluid">
+        <p id="trash-days" class="text-muted">Whatever is in the trash for @Trash.DAYS days is deleted forever. Restore what you want to keep.</p>
         @if (isEmpty)
         {
             <p class="text-muted">The trash is empty.</p>
@@ -37,7 +39,7 @@
                 <div class="list-group list-group-flush">
                     @foreach (var project in Model.Projects)
                     {
-                        @await Html.PartialAsync("_DeletedItem", (project.Id, Kind: "Project", project.Name))
+                        @await Html.PartialAsync("_DeletedItem", (project.Id, Kind: "Project", project.Name, project.GetDaysLeftText()))
                     }
                 </div>
             </div>
@@ -49,7 +51,7 @@
                 <div class="list-group list-group-flush">
                     @foreach (var task in Model.Tasks)
                     {
-                        @await Html.PartialAsync("_DeletedItem", (task.Id, Kind: "Task", task.Title))
+                        @await Html.PartialAsync("_DeletedItem", (task.Id, Kind: "Task", task.Title, task.GetDaysLeftText()))
                     }
                 </div>
             </div>

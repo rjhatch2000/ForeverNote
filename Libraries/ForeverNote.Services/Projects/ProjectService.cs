@@ -570,6 +570,16 @@ namespace ForeverNote.Services.Projects
             await _taskRepository.DeleteManyAsync(x => ids.Contains(x.Id));
         }
 
+        /// <summary>
+        /// Only what went to the trash before that moment. A project goes with everything in it that wasn't deleted by itself.
+        /// </summary>
+        public async Task DeleteTrashFromBefore(DateTime utc)
+        {
+            var projectIds = (await GetAllProjects()).Where(x => x.GetPath().LastOrDefault(y => y.IsDeleted)?.DeletedOnUtc < utc).Select(x => x.Id).ToList();
+            await DeleteTasks(x => x.IsDeleted ? x.DeletedOnUtc < utc : projectIds.Contains(x.ProjectId));
+            await _projectRepository.DeleteManyAsync(x => projectIds.Contains(x.Id));
+        }
+
         public async Task EmptyTrash()
         {
             foreach (var project in await GetDeletedProjects())

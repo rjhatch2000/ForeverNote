@@ -165,6 +165,18 @@ namespace ForeverNote.Core.Data.Postgres
             }
         }
 
+        /// <summary>
+        /// Remembers since when something is in the trash, however it got there
+        /// </summary>
+        private void SetDeletedOn()
+        {
+            foreach (var entry in ChangeTracker.Entries<ITrashable>().Where(x => x.State is EntityState.Added or EntityState.Modified))
+            {
+                var deletedOn = entry.Property(x => x.DeletedOnUtc);
+                deletedOn.CurrentValue = entry.Entity.IsDeleted ? deletedOn.CurrentValue ?? DateTime.UtcNow : null;
+            }
+        }
+
         // The rows that weren't there to update: gone, or of someone else
         private IReadOnlyCollection<string> GetMissedIds(DbUpdateConcurrencyException exception)
         {
@@ -174,6 +186,7 @@ namespace ForeverNote.Core.Data.Postgres
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             SetOwners();
+            SetDeletedOn();
             try
             {
                 return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -189,6 +202,7 @@ namespace ForeverNote.Core.Data.Postgres
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
             SetOwners();
+            SetDeletedOn();
             try
             {
                 return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);

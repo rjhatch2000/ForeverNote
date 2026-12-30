@@ -986,6 +986,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_on_utc");
 
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_on_utc");
+
                     b.Property<string>("DeliveryDateId")
                         .HasColumnType("text")
                         .HasColumnName("delivery_date_id");
@@ -1526,6 +1530,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_on_utc");
 
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_on_utc");
+
                     b.Property<string>("Description")
                         .HasColumnType("text")
                         .HasColumnName("description");
@@ -1608,6 +1616,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<int>("DailyOrder")
                         .HasColumnType("integer")
                         .HasColumnName("daily_order");
+
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_on_utc");
 
                     b.Property<string>("Description")
                         .HasColumnType("text")

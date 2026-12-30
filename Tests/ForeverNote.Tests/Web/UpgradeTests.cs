@@ -98,6 +98,10 @@ public class UpgradeTests(AppWithOldDatabase app) : IClassFixture<AppWithOldData
         Assert.Equal(-999, await app.GetNotebook<int>(AppWithOldDatabase.INBOX, "display_order"));
         Assert.Equal(999, await app.GetNotebook<int>(AppWithOldDatabase.WORK, "display_order"));
 
+        // The days in the trash start with the upgrade
+        Assert.True(await app.GetNote<bool>(AppWithOldDatabase.TRASHED, "deleted_on_utc > now() - interval '1 hour'"));
+        Assert.True(await app.GetNote<bool>(AppWithOldDatabase.PLAIN, "deleted_on_utc is null"));
+
         // It all belongs to the account that is there, which is the administrator
         foreach (var table in new[] { "notebooks", "notes", "pictures" })
             Assert.Equal(1L, await app.Database.Get<long>($"select count(distinct user_id) from {table} where user_id = (select id from users where is_admin)"));

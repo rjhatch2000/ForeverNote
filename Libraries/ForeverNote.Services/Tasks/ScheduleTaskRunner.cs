@@ -96,8 +96,18 @@ namespace ForeverNote.Services.Tasks
 
             try
             {
-                using var scope = _serviceProvider.CreateScope();
-                await Run(task.Id, registration.TaskType, scope.ServiceProvider);
+                // It works for the app, also when a user starts it from a page. With the request of that user it would only
+                // see what belongs to them.
+                Task run;
+                using (ExecutionContext.SuppressFlow())
+                {
+                    run = Task.Run(async () =>
+                    {
+                        using var scope = _serviceProvider.CreateScope();
+                        await Run(task.Id, registration.TaskType, scope.ServiceProvider);
+                    });
+                }
+                await run;
             }
             finally
             {

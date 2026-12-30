@@ -10,7 +10,7 @@ namespace ForeverNote.Core.Domain.Notes
     /// <summary>
     /// Represents a note
     /// </summary>
-    public partial class Note : BaseEntity, IUserOwned, ILocalizedEntity
+    public partial class Note : BaseEntity, IUserOwned, ITrashable, ILocalizedEntity
     {
         public string UserId { get; set; }
 
@@ -26,6 +26,9 @@ namespace ForeverNote.Core.Domain.Notes
         }
 
         public bool IsDeleted { get; set; }
+
+        /// <inheritdoc cref="ITrashable.DeletedOnUtc"/>
+        public DateTime? DeletedOnUtc { get; set; }
 
         /// <summary>
         /// Gets or sets the Notebook Id

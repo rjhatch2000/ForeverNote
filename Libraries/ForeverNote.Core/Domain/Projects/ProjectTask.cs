@@ -35,7 +35,7 @@ namespace ForeverNote.Core.Domain.Projects
     /// <summary>
     /// Something to do. Not to be confused with an item of a checklist, which is only text in a note, or a ScheduleTask.
     /// </summary>
-    public class ProjectTask : BaseEntity, IUserOwned
+    public class ProjectTask : BaseEntity, IUserOwned, ITrashable
     {
         public string UserId { get; set; }
 
@@ -101,5 +101,8 @@ namespace ForeverNote.Core.Domain.Projects
 
         /// <summary>In the trash by itself. When only its project is, this is false.</summary>
         public bool IsDeleted { get; set; }
+
+        /// <inheritdoc cref="ITrashable.DeletedOnUtc"/>
+        public DateTime? DeletedOnUtc { get; set; }
     }
 }

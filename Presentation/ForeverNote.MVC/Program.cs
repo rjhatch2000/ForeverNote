@@ -1,6 +1,7 @@
 using ForeverNote.API.Factories.Notebooks;
 using ForeverNote.API.Infrastructure.ApiKeys;
 using ForeverNote.API.Infrastructure.Owners;
+using ForeverNote.Core.Domain;
 using ForeverNote.MVC.Areas.Install;
 using ForeverNote.MVC.Factories;
 using ForeverNote.Services.Tasks;
@@ -76,6 +77,8 @@ builder.Services.AddScoped<ExportedSettings>();
 builder.Services.AddScheduleTask<BackupDatabaseScheduleTask>("Back up the database", timeInterval: 24 * 60);
 //does nothing without a second folder, or when it has all backups
 builder.Services.AddScheduleTask<CopyBackupsScheduleTask>("Copy backups to the second folder", timeInterval: 60);
+//once a day, like the backup
+builder.Services.AddScheduleTask<EmptyTrashScheduleTask>($"Delete what was in the trash for {Trash.DAYS} days", timeInterval: 24 * 60);
 builder.Services.AddAlerts();
 // end MVC Project services
 

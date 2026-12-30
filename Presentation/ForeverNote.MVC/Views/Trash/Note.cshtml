@@ -1,3 +1,4 @@
+@using ForeverNote.Core.Domain
 @using ForeverNote.Core.Domain.Notes
 @using ForeverNote.Services.Notes
 @model Note
@@ -14,6 +15,7 @@
     <div class="container-fluid">
         <h2>@Model.Title</h2>
         <a href="/trash">Back to the trash</a>
+        <div class="days-left small text-muted">@Model.GetDaysLeftText()</div>
     </div>
 </section>
 

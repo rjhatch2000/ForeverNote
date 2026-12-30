@@ -1,5 +1,7 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Notes;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,6 +18,7 @@ namespace ForeverNote.Services.Notes
         #region Fields
 
         private readonly IRepository<Note> _noteRepository;
+        private readonly INoteService _noteService;
 
         #endregion
 
@@ -25,10 +28,12 @@ namespace ForeverNote.Services.Notes
         /// Ctor
         /// </summary>
         public TrashService(
-            IRepository<Note> noteRepository
+            IRepository<Note> noteRepository,
+            INoteService noteService
         )
         {
             _noteRepository = noteRepository;
+            _noteService = noteService;
         }
 
         #endregion
@@ -55,6 +60,21 @@ namespace ForeverNote.Services.Notes
                 .Where(n => n.IsDeleted);
 
             return query.Count();
+        }
+
+        #endregion
+
+        #region DeleteNotesFromBefore
+
+        public virtual async Task DeleteNotesFromBefore(DateTime utc)
+        {
+            var ids = await _noteRepository.Table.Where(x => x.IsDeleted && x.DeletedOnUtc < utc).Select(x => x.Id).ToListAsync();
+            foreach (var id in ids)
+            {
+                // It may have been restored in the meantime
+                if (await _noteRepository.Table.FirstOrDefaultAsync(x => x.Id == id && x.IsDeleted && x.DeletedOnUtc < utc) is { } note)
+                    await _noteService.DeleteNote(note);
+            }
         }
 
         #endregion

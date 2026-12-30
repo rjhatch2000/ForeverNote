@@ -16,7 +16,7 @@ namespace ForeverNote.Core.Domain.Projects
     /// <summary>
     /// Things to do that belong together. Ideas and reference go in a notebook, which a project can point to.
     /// </summary>
-    public class Project : BaseEntity, IUserOwned
+    public class Project : BaseEntity, IUserOwned, ITrashable
     {
         public string UserId { get; set; }
 
@@ -57,6 +57,9 @@ namespace ForeverNote.Core.Domain.Projects
 
         /// <summary>In the trash, with its tasks and the projects inside it. Those aren't marked themselves.</summary>
         public bool IsDeleted { get; set; }
+
+        /// <inheritdoc cref="ITrashable.DeletedOnUtc"/>
+        public DateTime? DeletedOnUtc { get; set; }
 
         #region With the projects that it is part of
 

@@ -103,6 +103,16 @@ and is really deleted when no backup from before that is left. That way restorin
 To bring everything to another computer, restore the database from the second backup folder as above, and start the app. If that
 folder has another path there, change it on the Scheduled Tasks page. The app copies the files that are missing from it.
 
+## Trash
+
+Notes, projects and tasks that are in the trash for 45 days are deleted forever, with their files. A task on the Scheduled Tasks page
+does that once a day, for all accounts. What was in the trash before the app had this rule gets 45 days from the update. What is
+deleted is still in the backups from before that.
+
+When you put back an old backup, its trash may be over 45 days old, and is emptied soon after the app starts. To keep it, set
+`DisableHostedService` to `true` in `App_Data/appsettings.json` before you start the app, and restore from the trash what you need.
+Set it back after that: it also stops the backups and the alerts.
+
 ## Export and import
 
 The Export All button on the Notes page downloads a ZIP file with a folder per notebook, a web page per note, and the
