@@ -29,8 +29,6 @@ namespace ForeverNote.Services.Media
 
         private readonly IRepository<Picture> _pictureRepository;
         private readonly ILogger _logger;
-        ////private readonly IMediator _mediator;
-        ////private readonly IWorkContext _workContext;
         private readonly ICacheBase _cacheBase;
         private readonly IMediaFileStore _mediaFileStore;
         private readonly MediaSettings _mediaSettings;
@@ -45,8 +43,6 @@ namespace ForeverNote.Services.Media
         /// </summary>
         /// <param name="pictureRepository">Picture repository</param>
         /// <param name="logger">Logger</param>
-        /// <param name="mediator">Mediator</param>
-        /// <param name="workContext">Current context</param>
         /// <param name="cacheBase">Cache manager</param>
         /// <param name="mediaFileStore">Media file storage</param>
         /// <param name="mediaSettings">Media settings</param>
@@ -55,8 +51,6 @@ namespace ForeverNote.Services.Media
             CommonSettings commonSettings,
             IRepository<Picture> pictureRepository,
             ILogger logger,
-            ////IMediator mediator,
-            ////IWorkContext workContext,
             ICacheBase cacheBase,
             IMediaFileStore mediaFileStore,
             MediaSettings mediaSettings,
@@ -65,8 +59,6 @@ namespace ForeverNote.Services.Media
             _commonSettings = commonSettings;
             _pictureRepository = pictureRepository;
             _logger = logger;
-            ////_mediator = mediator;
-            ////_workContext = workContext;
             _cacheBase = cacheBase;
             _mediaFileStore = mediaFileStore;
             _mediaSettings = mediaSettings;
@@ -479,9 +471,6 @@ namespace ForeverNote.Services.Media
 
             //delete from database
             _ = await _pictureRepository.DeleteAsync(picture);
-
-            //////event notification
-            ////await _mediator.EntityDeleted(picture);
         }
 
         /// <summary>
@@ -580,9 +569,6 @@ namespace ForeverNote.Services.Media
             if (!_storageSettings.PictureStoreInDb)
                 await SavePictureInFile(picture.Id, pictureBinary, mimeType);
 
-            //////event notification
-            ////await _mediator.EntityInserted(picture);
-
             return picture;
         }
 
@@ -651,9 +637,6 @@ namespace ForeverNote.Services.Media
             if (!_storageSettings.PictureStoreInDb && pictureBinary != null)
                 await SavePictureInFile(picture.Id, pictureBinary, mimeType);
 
-            //////event notification
-            ////await _mediator.EntityUpdated(picture);
-
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
 
@@ -671,9 +654,6 @@ namespace ForeverNote.Services.Media
                 throw new ArgumentNullException(nameof(picture));
 
             _ = await _pictureRepository.UpdateAsync(picture);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
@@ -694,9 +674,6 @@ namespace ForeverNote.Services.Media
                 throw new ArgumentNullException(nameof(picture));
 
             await _pictureRepository.UpdateField(picture.Id, expression, value);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));
@@ -741,9 +718,6 @@ namespace ForeverNote.Services.Media
             //update SeoFilename picture
             picture.SeoFilename = seoFilename;
             await UpdatePictureField(picture, p => p.SeoFilename, seoFilename);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(picture);
 
             //clare cache
             await _cacheBase.RemoveByPrefix(string.Format(CacheKey.PICTURE_BY_ID, picture.Id));

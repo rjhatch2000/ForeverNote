@@ -54,21 +54,6 @@ namespace ForeverNote.Core.Domain.Notebooks
         /// </summary>
         public bool IsInbox { get; set; }
 
-        /////// <summary>
-        /////// Gets or sets a value indicating whether to show featured notes on home page
-        /////// </summary>
-        ////public bool FeaturedNotesOnHomePage { get; set; }
-
-        /////// <summary>
-        /////// Gets or sets a value indicating whether to show the notebook on search box
-        /////// </summary>
-        ////public bool ShowOnSearchBox { get; set; }
-
-        /////// <summary>
-        /////// Gets or sets the display order on search box notebook
-        /////// </summary>
-        ////public int SearchBoxDisplayOrder { get; set; }
-
         /// <summary>The order of a notebook that didn't get another one</summary>
         public const int DEFAULT_DISPLAY_ORDER = 999;
 
@@ -80,18 +65,6 @@ namespace ForeverNote.Core.Domain.Notebooks
         /// </summary>
         public int DisplayOrder { get; set; } = DEFAULT_DISPLAY_ORDER;
 
-        //////TODO: What is this Flag?
-        /////// <summary>
-        /////// Gets or sets the flag
-        /////// </summary>
-        ////public string Flag { get; set; }
-
-        //////TODO: What is this "style"?
-        /////// <summary>
-        /////// Gets or sets the flag style
-        /////// </summary>
-        ////public string FlagStyle { get; set; }
-
         /// <summary>
         /// Gets or sets the Icon
         /// </summary>
@@ -101,11 +74,6 @@ namespace ForeverNote.Core.Domain.Notebooks
         /// Gets or sets the Default sort
         /// </summary>
         public int DefaultSort { get; set; } = -1;
-
-        /////// <summary>
-        /////// Gets or sets the hide on catalog page (subnotebook)
-        /////// </summary>
-        ////public bool HideOnCatalog { get; set; }
 
         /// <summary>
         /// Gets or sets the collection of locales

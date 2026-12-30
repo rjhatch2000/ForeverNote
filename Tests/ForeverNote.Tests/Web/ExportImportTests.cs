@@ -39,7 +39,7 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         _ = await app.TrashNote(trashed);
 
         using var response = await app.Client.Get("/Notes/Export");
-        var export = await response.Content.ReadAsByteArrayAsync();
+        var export = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         using (var zip = new ZipArchive(new MemoryStream(export)))
         {
             Assert.All(zip.Entries, x => Assert.DoesNotMatch("[<>:\"|?*\\\\]", x.FullName));
@@ -154,7 +154,7 @@ public class ExportImportTests(OwnApp app) : IClassFixture<OwnApp>
         await app.Database.Execute("delete from notes where id = $1", note);
         await app.Client.Post("/tasks/rewards/save", new() { ["every"] = "7" });
         using (var response = await app.Client.PostFile("/Notes/Import", "file", export, "export.zip", new() { ["withSettings"] = "true" }))
-            Assert.Contains("The settings of the file are used now", await response.Content.ReadAsStringAsync());
+            Assert.Contains("The settings of the file are used now", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(before, await GetAll());
         Assert.Equal(rewards, await app.Client.GetPage("/tasks/rewards/status"));
         Assert.Contains("value=\"33\"", await app.Client.GetPage("/settings"));

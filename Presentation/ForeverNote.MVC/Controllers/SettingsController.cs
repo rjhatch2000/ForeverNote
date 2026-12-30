@@ -60,7 +60,7 @@ namespace ForeverNote.MVC.Controllers
             {
                 AppName = model.AppName.Trim(),
                 ShowNotesOfNotebooksInside = model.ShowNotesOfNotebooksInside,
-                MaxImageMegabytes = model.MaxImageMegabytes.Value,
+                MaxImageMegabytes = model.MaxImageMegabytes!.Value,
                 ImageHeight = model.ImageHeight,
             });
 

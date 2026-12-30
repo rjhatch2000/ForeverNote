@@ -69,7 +69,7 @@ public class ApiTaskTests(App app)
         _ = await app.AddProject(finished, new() { ["status"] = "Finished" });
 
         using var response = await Client.Api(app.Address, HttpMethod.Get, "/api/Task/GetChoices", await app.AddKey(NewName("Tasks")));
-        var text = await response.Content.ReadAsStringAsync();
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("secret", text);
         Assert.DoesNotContain(finished, text);

@@ -37,9 +37,6 @@ namespace ForeverNote.Services.Users
             };
 
             _ = await _userHistoryPasswordNoteRepository.InsertAsync(chp);
-
-            //////event notification
-            ////await _mediator.EntityInserted(chp);
         }
 
         /// <summary>

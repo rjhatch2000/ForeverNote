@@ -65,7 +65,7 @@
         }
         @if (Model.Resting.Count > 0)
         {
-            <p id="resting-rewards" class="text-muted">@Model.Resting.Count @(Model.Resting.Count == 1 ? "rests" : "rest"). "@Model.Resting[0].Title" is back @await Html.PartialAsync("_Time", Model.Resting[0].ReadyOnUtc.Value).</p>
+            <p id="resting-rewards" class="text-muted">@Model.Resting.Count @(Model.Resting.Count == 1 ? "rests" : "rest"). "@Model.Resting[0].Title" is back @await Html.PartialAsync("_Time", Model.Resting[0].ReadyOnUtc!.Value).</p>
         }
         @await Html.PartialAsync("~/Views/Projects/_AddTasks.cshtml", new AddTasksViewModel(null, Model.Projects, IsReward: true))
         <small class="d-block text-muted pb-3">A reward is a task that is marked as one, or that is in a project of rewards. To take it more than once, open it and choose when it comes back.</small>

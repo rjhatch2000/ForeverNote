@@ -1,5 +1,4 @@
 using ForeverNote.Core.Extensions;
-////using MediatR;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Primitives;
 using System;
@@ -91,9 +90,6 @@ namespace ForeverNote.Core.Caching
         {
             _cache.Remove(key);
 
-            ////if (publisher)
-            ////    _mediator.Publish(new EntityCacheEvent(key, CacheEvent.RemoveKey));
-
             return Task.CompletedTask;
         }
 
@@ -104,9 +100,6 @@ namespace ForeverNote.Core.Caching
             {
                 _cache.Remove(cacheEntries.Key);
             }
-
-            ////if (publisher)
-            ////    _mediator.Publish(new EntityCacheEvent(prefix, CacheEvent.RemovePrefix));
 
             return Task.CompletedTask;
         }

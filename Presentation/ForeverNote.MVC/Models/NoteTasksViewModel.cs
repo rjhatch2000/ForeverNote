@@ -8,8 +8,8 @@ namespace ForeverNote.MVC.Models
     /// </summary>
     public class NoteTasksViewModel
     {
-        public Note Note { get; set; }
-        public string NotebookName { get; set; }
-        public IList<NoteTask> Tasks { get; set; }
+        public Note Note { get; set; } = null!;
+        public string? NotebookName { get; set; }
+        public IList<NoteTask> Tasks { get; set; } = null!;
     }
 }

@@ -34,7 +34,7 @@ namespace ForeverNote.MVC.Controllers
             // Also of a note in the trash
             var file = await _noteFileService.GetFile(noteId, fileId);
             var content = file == null ? null : await _noteFileService.Open(file);
-            if (content == null)
+            if (file == null || content == null)
                 return NotFound();
 
             var mimeType = open ? NoteFileType.GetMimeType(file.Name) : NoteFileType.DOWNLOAD;

@@ -23,7 +23,7 @@ namespace ForeverNote.MVC.Factories
         /// <param name="value">See <see cref="NoteListKind"/></param>
         /// <param name="activeNoteId">The note that is open next to the cards</param>
         /// <param name="loadedIds">Null for the first ones</param>
-        public async Task<NoteCardsViewModel> Get(NoteListKind kind, string value = null, string activeNoteId = null, IEnumerable<string> loadedIds = null)
+        public async Task<NoteCardsViewModel> Get(NoteListKind kind, string? value = null, string? activeNoteId = null, IEnumerable<string>? loadedIds = null)
         {
             var page = await _noteService.GetPage(
                 new NoteList(kind, value, await _noteSortSetting.Get(), _noteAppSettings.ShowNotesOfNotebooksInside),

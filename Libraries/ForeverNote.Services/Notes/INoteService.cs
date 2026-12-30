@@ -25,12 +25,6 @@ namespace ForeverNote.Services.Notes
         /// <returns>Notes</returns>
         Task<IList<string>> GetAllNotesDisplayedOnHomePage();
 
-        /////// <summary>
-        /////// Gets recommended notes for user roles
-        /////// </summary>
-        /////// <returns>Notes</returns>
-        ////Task<IList<Note>> GetSuggestedNotes(string[] userTagIds);
-
         /// <summary>
         /// Gets note
         /// </summary>
@@ -147,13 +141,6 @@ namespace ForeverNote.Services.Notes
         /// <param name="note">Note</param>
         Task UpdateNoteAsync(Note note, bool updateUpdatedOnField = true);
 
-        /////// <summary>
-        /////// Updates most view on the note
-        /////// </summary>
-        /////// <param name="noteId">NoteId</param>
-        /////// <param name="qty">Count</param>
-        ////Task UpdateMostView(string noteId, int qty);
-
         /// <summary>
         /// Get (visible) note count in certain notebook
         /// </summary>
@@ -204,22 +191,6 @@ namespace ForeverNote.Services.Notes
         Task UpdateIntervalPropertiesAsync(string noteId, int interval, IntervalUnit intervalUnit, bool includeBothDates);
 
         #endregion
-
-        ////#region Note Tags
-
-        /////// <summary>
-        /////// Inserts a note tags
-        /////// </summary>
-        /////// <param name="noteTag">Note Tag</param>
-        ////Task InsertNoteTag(NoteTag noteTag);
-
-        /////// <summary>
-        /////// Delete a note tags
-        /////// </summary>
-        /////// <param name="noteTag">Note Tag</param>
-        ////Task DeleteNoteTag(NoteTag noteTag);
-
-        ////#endregion
 
         #region Note pictures
 

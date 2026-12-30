@@ -16,8 +16,6 @@ namespace ForeverNote.Services.Migrations.Migrations
 
         public bool UpgradeProcess(IDatabaseContext database, IServiceProvider serviceProvider)
         {
-            var pdq = "xyz";
-
             return true;
         }
     }

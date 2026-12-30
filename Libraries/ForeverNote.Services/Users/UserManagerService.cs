@@ -165,67 +165,6 @@ namespace ForeverNote.Services.Users
             return UserLoginResults.Successful;
         }
 
-        /////// <summary>
-        /////// Register user
-        /////// </summary>
-        /////// <param name="request">Request</param>
-        /////// <returns>Result</returns>
-        ////public virtual async Task RegisterUser(RegistrationRequest request)
-        ////{
-        ////    if (request == null)
-        ////        throw new ArgumentNullException(nameof(request));
-
-        ////    if (request.User == null)
-        ////        throw new ArgumentException("Can't load current user");
-
-        ////    //event notification
-        ////    await _mediator.UserRegistrationEvent(request);
-
-        ////    request.User.Username = request.Username;
-        ////    request.User.Email = request.Email;
-        ////    request.User.PasswordFormatId = request.PasswordFormat;
-        ////    request.User.StoreId = request.StoreId;
-
-        ////    switch (request.PasswordFormat)
-        ////    {
-        ////        case PasswordFormat.Clear:
-        ////            request.User.Password = request.Password;
-        ////            break;
-        ////        case PasswordFormat.Encrypted:
-        ////            request.User.PasswordSalt = CommonHelper.GenerateRandomDigitCode(24);
-        ////            request.User.Password = _encryptionService.EncryptText(request.Password, request.User.PasswordSalt);
-        ////            break;
-        ////        case PasswordFormat.Hashed:
-        ////            var saltKey = _encryptionService.CreateSaltKey(5);
-        ////            request.User.PasswordSalt = saltKey;
-        ////            request.User.Password = _encryptionService.CreatePasswordHash(request.Password, saltKey, _userSettings.HashedPasswordFormat);
-        ////            break;
-        ////        default:
-        ////            break;
-        ////    }
-        ////    await _userHistoryPasswordService.InsertUserPassword(request.User);
-
-        ////    request.User.Active = request.IsApproved;
-        ////    await _userService.UpdateActive(request.User);
-        ////    //add to 'Registered' role
-        ////    var registeredRole = await _groupService.GetUserGroupBySystemName(SystemUserGroupNames.Registered);
-        ////    if (registeredRole == null)
-        ////        throw new ForeverNoteException("'Registered' role could not be loaded");
-        ////    request.User.Groups.Add(registeredRole.Id);
-        ////    await _userService.InsertUserGroupInUser(registeredRole, request.User.Id);
-        ////    //remove from 'Guests' role
-        ////    var guestGroup = await _groupService.GetUserGroupBySystemName(SystemUserGroupNames.Guests);
-        ////    var guestExists = request.User.Groups.FirstOrDefault(cr => cr == guestGroup?.Id);
-        ////    if (guestExists != null)
-        ////    {
-        ////        request.User.Groups.Remove(guestGroup.Id);
-        ////        await _userService.DeleteUserGroupInUser(guestGroup, request.User.Id);
-        ////    }
-        ////    request.User.PasswordChangeDateUtc = DateTime.UtcNow;
-        ////    await _userService.UpdateUser(request.User);
-
-        ////}
-
         /// <summary>
         /// Change password
         /// </summary>

@@ -12,7 +12,7 @@ namespace ForeverNote.MVC.Factories
     public class NoteEditTracker
     {
         private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
-        private readonly ConcurrentDictionary<string, (string EditorId, int SaveNumber, string Version)> _saves = new();
+        private readonly ConcurrentDictionary<string, (string? EditorId, int SaveNumber, string Version)> _saves = new();
 
         public async Task<IDisposable> Lock(string noteId)
         {
@@ -43,7 +43,7 @@ namespace ForeverNote.MVC.Factories
         /// Whether the note was changed elsewhere since the page loaded or saved it. A page that is being closed
         /// can save before it got the answer to its previous save, so then it doesn't know the version yet.
         /// </summary>
-        public bool IsChangedElsewhere(Note note, string version, string editorId)
+        public bool IsChangedElsewhere(Note note, string? version, string? editorId)
         {
             var current = GetVersion(note);
             return current != version &&
@@ -53,17 +53,17 @@ namespace ForeverNote.MVC.Factories
         /// <summary>
         /// Whether a later save of the same page was already done
         /// </summary>
-        public bool IsOutdated(Note note, string editorId, int saveNumber)
+        public bool IsOutdated(Note note, string? editorId, int saveNumber)
         {
             return IsLastSavedBy(note.Id, editorId, out var save) && save.SaveNumber > saveNumber;
         }
 
-        public void Saved(Note note, string editorId, int saveNumber)
+        public void Saved(Note note, string? editorId, int saveNumber)
         {
             _saves[note.Id] = (editorId, saveNumber, GetVersion(note));
         }
 
-        private bool IsLastSavedBy(string noteId, string editorId, out (string EditorId, int SaveNumber, string Version) save)
+        private bool IsLastSavedBy(string noteId, string? editorId, out (string? EditorId, int SaveNumber, string Version) save)
         {
             return _saves.TryGetValue(noteId, out save) && !string.IsNullOrEmpty(editorId) && save.EditorId == editorId;
         }

@@ -2,8 +2,8 @@
 
 @{
     // Only when the items of several notes are together
-    var note = (NoteTasksViewModel)ViewData["Note"];
-    var showNote = (bool)ViewData["ShowNote"];
+    var note = (NoteTasksViewModel)ViewData["Note"]!;
+    var showNote = (bool)ViewData["ShowNote"]!;
     var due = Model.DueOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
 }
 

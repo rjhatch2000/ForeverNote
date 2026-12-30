@@ -28,47 +28,47 @@ namespace ForeverNote.Web.Common.TagHelpers
         /// An expression to be evaluated against the current model
         /// </summary>
         [HtmlAttributeName(FOR_ATTRIBUTE_NAME)]
-        public ModelExpression For { get; set; }
+        public ModelExpression For { get; set; } = null!;
 
         /// <summary>
         /// Indicates whether the field is disabled
         /// </summary>
         [HtmlAttributeName(DISABLED_ATTRIBUTE_NAME)]
-        public string IsDisabled { set; get; }
+        public string? IsDisabled { set; get; }
 
         /// <summary>
         /// Indicates whether the field is required
         /// </summary>
         [HtmlAttributeName(REQUIRED_ATTRIBUTE_NAME)]
-        public string IsRequired { set; get; }
+        public string? IsRequired { set; get; }
 
         /// <summary>
         /// Indicates whether the "form-control" class shold be added to the input
         /// </summary>
         [HtmlAttributeName(RENDER_FORM_CONTROL_CLASS_ATTRIBUTE_NAME)]
-        public string RenderFormControlClass { set; get; }
+        public string? RenderFormControlClass { set; get; }
 
         /// <summary>
         /// Editor template for the field
         /// </summary>
         [HtmlAttributeName(TEMPLATE_ATTRIBUTE_NAME)]
-        public string Template { set; get; }
+        public string? Template { set; get; }
 
         [HtmlAttributeName(POST_SELECT_ITEM)]
-        public IList<SelectListItem> SelectItems { set; get; }
+        public IList<SelectListItem>? SelectItems { set; get; }
 
         /// <summary>
         /// Postfix
         /// </summary>
         [HtmlAttributeName(POSTFIX_ATTRIBUTE_NAME)]
-        public string Postfix { set; get; }
+        public string? Postfix { set; get; }
 
         /// <summary>
         /// ViewContext
         /// </summary>
         [HtmlAttributeNotBound]
         [ViewContext]
-        public ViewContext ViewContext { get; set; }
+        public ViewContext ViewContext { get; set; } = null!;
 
         /// <summary>
         /// Ctor
@@ -121,7 +121,7 @@ namespace ForeverNote.Web.Common.TagHelpers
 
             //add form-control class
             _ = bool.TryParse(RenderFormControlClass, out var renderFormControlClass);
-            object htmlAttributes = null;
+            object? htmlAttributes = null;
             if (string.IsNullOrEmpty(RenderFormControlClass) && For.Metadata.ModelType.Name.Equals("String") || renderFormControlClass)
                 htmlAttributes = new { @class = "form-control k-input" };
 
@@ -168,7 +168,7 @@ namespace ForeverNote.Web.Common.TagHelpers
             output.Content.SetHtmlContent(htmlOutput.RenderHtmlContent());
         }
 
-        private object GetPrivateFieldValue(object target, string fieldName)
+        private object? GetPrivateFieldValue(object target, string fieldName)
         {
             if (target == null)
             {
@@ -180,8 +180,8 @@ namespace ForeverNote.Web.Common.TagHelpers
                 throw new ArgumentException("fieldName", "The field name cannot be null or empty.");
             }
 
-            var t = target.GetType();
-            FieldInfo fi = null;
+            Type? t = target.GetType();
+            FieldInfo? fi = null;
 
             while (t != null)
             {

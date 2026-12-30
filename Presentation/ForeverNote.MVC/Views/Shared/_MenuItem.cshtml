@@ -32,16 +32,7 @@
 }
 else*@
 @{
-
-    IList<SiteMapNode> childNodes = null;
-    try
-    {
-        childNodes = Model.ChildNodes?.Where(x => x.Visible).ToList();
-    }
-    catch(Exception exc)
-    {
-        var x = exc;
-    }
+    var childNodes = Model.ChildNodes.Where(x => x.Visible).ToList();
     var hasChildNodes = childNodes.Any();
     var liCssClass = "nav-item ";
 

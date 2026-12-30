@@ -3,8 +3,8 @@
 @{
     // In one list, the first ones first. tasks.js divides them into late, today and later.
     var dated = Model.Notes
-        .SelectMany(note => note.Tasks.Where(x => x.DueOn != null).Select(task => (task.DueOn, Note: note, Item: task, Row: (TaskRowViewModel)null)))
-        .Concat(Model.Tasks.Where(x => x.Task.DueOn != null).Select(row => (row.Task.DueOn, (NoteTasksViewModel)null, (ForeverNote.Services.Notes.NoteTask)null, row)))
+        .SelectMany(note => note.Tasks.Where(x => x.DueOn != null).Select(task => (task.DueOn, Note: (NoteTasksViewModel?)note, Item: (ForeverNote.Services.Notes.NoteTask?)task, Row: (TaskRowViewModel?)null)))
+        .Concat(Model.Tasks.Where(x => x.Task.DueOn != null).Select(row => (row.Task.DueOn, (NoteTasksViewModel?)null, (ForeverNote.Services.Notes.NoteTask?)null, (TaskRowViewModel?)row)))
         .OrderBy(x => x.DueOn)
         .ToList();
 }

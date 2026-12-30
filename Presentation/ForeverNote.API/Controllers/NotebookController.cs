@@ -13,11 +13,7 @@ namespace ForeverNote.API.Controllers
 {
 
     [Authorize]
-    ////[ODataRouteComponent]
     [Route("api/[controller]/[action]")]
-    ////[ApiExplorerSettings(IgnoreApi = false, GroupName = "v1")]
-    ////[AuthorizeApiAdmin]
-
     public class NotebookController : ControllerBase
     {
         private readonly INotebookFactory _notebookFactory;
@@ -42,7 +38,6 @@ namespace ForeverNote.API.Controllers
             //TODO: make sure this is Authorized
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
 
-            ////var notebook = await _mediator.Send(new GetGenericQuery<NotebookDto, Core.Domain.Notebooks.Notebook>(key));
             var notebook = await _notebookService.GetNotebookById(key);
 
             //TODO: Make sure this returns what we expect it to...
@@ -89,7 +84,6 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
 
-            //model = await _mediator.Send(new AddNotebookCommand() { Model = model });
             if (string.IsNullOrWhiteSpace(model?.Name))
                 return BadRequest("A notebook needs a name.");
 
@@ -109,42 +103,19 @@ namespace ForeverNote.API.Controllers
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
 
             var notebook = await _notebookService.GetNotebookById(model?.Id);
-            if (notebook == null)
+            if (notebook == null || model == null)
                 return NotFound();
 
             // The model doesn't have all of these, and a program may leave out the picture and the order
-            var entity = model!.ToEntity();
+            var entity = model.ToEntity();
             entity.IsInbox = notebook.IsInbox;
             entity.PictureId = notebook.PictureId;
             entity.DisplayOrder = model.DisplayOrder ?? notebook.DisplayOrder;
             entity.CreatedOnUtc = notebook.CreatedOnUtc;
             await _notebookService.UpdateNotebook(entity);
 
-            ////var notebook = await _mediator.Send(new GetGenericQuery<NotebookDto, Core.Domain.Notebooks.Notebook>(model.Id));
-            ////if (!notebook.Any()) return NotFound();
-
-            ////model = await _mediator.Send(new UpdateNotebookCommand() { Model = model });
             return Ok(model);
         }
-
-        ////[SwaggerOperation(summary: "Update entity in Notebook (delta)", OperationId = "UpdateNotebookPatch")]
-        ////[HttpPatch]
-        ////[ProducesResponseType((int)HttpStatusCode.Forbidden)]
-        ////[ProducesResponseType((int)HttpStatusCode.OK)]
-        ////[ProducesResponseType((int)HttpStatusCode.BadRequest)]
-        ////[ProducesResponseType((int)HttpStatusCode.NotFound)]
-        ////public async Task<IActionResult> Patch([FromODataUri] string key, [FromBody] JsonPatchDocument<NotebookDto> model)
-        ////{
-        ////    ////if (!await _permissionService.Authorize(PermissionSystemName.Notebooks)) return Forbid();
-
-        ////    var notebook = await _mediator.Send(new GetGenericQuery<NotebookDto, Core.Domain.Notebooks.Notebook>(key));
-        ////    if (!notebook.Any()) return NotFound();
-
-        ////    var nb = notebook.FirstOrDefault();
-        ////    model.ApplyTo(nb);
-        ////    await _mediator.Send(new UpdateNotebookCommand() { Model = nb });
-        ////    return Ok();
-        ////}
 
         [SwaggerOperation(summary: "Delete entity from Notebook", OperationId = "DeleteNotebook")]
         [HttpDelete]
@@ -158,10 +129,7 @@ namespace ForeverNote.API.Controllers
             var notebook = await _notebookService.GetNotebookById(key);
             if (notebook == null)
                 return NotFound();
-            ////var notebook = await _mediator.Send(new GetGenericQuery<NotebookDto, Core.Domain.Notebooks.Notebook>(key));
-            ////if (!notebook.Any()) return NotFound();
 
-            ////await _mediator.Send(new DeleteNotebookCommand() { Model = notebook.FirstOrDefault() });
             await _notebookService.DeleteNotebook(notebook);
             return Ok();
         }

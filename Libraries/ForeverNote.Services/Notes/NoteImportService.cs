@@ -1,12 +1,3 @@
-using ForeverNote.Core.Caching;
-using ForeverNote.Core.Data;
-using ForeverNote.Core.Data.Postgres;
-using ForeverNote.Core.Domain.Notebooks;
-using ForeverNote.Core.Domain.Notes;
-using ForeverNote.Core.Domain.Projects;
-using ForeverNote.Services.Alerts;
-using ForeverNote.Services.Tasks;
-using ForeverNote.Services.Notebooks;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,6 +7,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using ForeverNote.Core.Caching;
+using ForeverNote.Core.Data;
+using ForeverNote.Core.Data.Postgres;
+using ForeverNote.Core.Domain.Notebooks;
+using ForeverNote.Core.Domain.Notes;
+using ForeverNote.Core.Domain.Projects;
+using ForeverNote.Services.Notebooks;
+using ForeverNote.Services.Tasks;
 
 namespace ForeverNote.Services.Notes
 {
@@ -147,7 +146,7 @@ namespace ForeverNote.Services.Notes
         {
             var files = new Dictionary<string, ZipArchiveEntry>();
             foreach (var entry in zip.Entries)
-                files.TryAdd(entry.FullName.Replace('\\', '/'), entry);
+                _ = files.TryAdd(entry.FullName.Replace('\\', '/'), entry);
             if (files.ContainsKey(NoteExportData.FILE_NAME))
                 return files;
 
@@ -240,10 +239,10 @@ namespace ForeverNote.Services.Notes
             var ids = new Dictionary<string, string>();
             var notebooks = new Dictionary<string, NoteExportData.NotebookData>();
             foreach (var notebook in data.Notebooks.Where(x => !string.IsNullOrEmpty(x.Id)))
-                notebooks.TryAdd(notebook.Id, notebook);
+                _ = notebooks.TryAdd(notebook.Id, notebook);
 
             foreach (var id in notebooks.Keys)
-                await ImportNotebook(id, new HashSet<string>());
+                _ = await ImportNotebook(id, new HashSet<string>());
             return ids;
 
             // The notebook that it is in goes first
@@ -320,7 +319,7 @@ namespace ForeverNote.Services.Notes
                         result.NotesInTrash++;
                     else
                         result.NotesSkipped++;
-                    ids.TryAdd(item.Id, item.Id);
+                    _ = ids.TryAdd(item.Id, item.Id);
                     continue;
                 }
 
@@ -340,7 +339,7 @@ namespace ForeverNote.Services.Notes
                 if (images.Count == 0 && recordings.Count == 0 && noteFiles.Count == 0 && texts.TryGetValue((note.Title ?? "", note.Body ?? ""), out var sameId))
                 {
                     result.NotesSkipped++;
-                    ids.TryAdd(item.Id ?? "", sameId);
+                    _ = ids.TryAdd(item.Id ?? "", sameId);
                     continue;
                 }
 
@@ -380,7 +379,7 @@ namespace ForeverNote.Services.Notes
                 }
                 await _noteService.InsertNoteAsync(note);
                 await ImportAlerts(note, item.Alerts, result);
-                ids.TryAdd(item.Id ?? "", note.Id);
+                _ = ids.TryAdd(item.Id ?? "", note.Id);
                 // The export could have it twice
                 isInTrash[note.Id] = false;
                 result.NotesAdded++;

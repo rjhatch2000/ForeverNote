@@ -11,25 +11,25 @@ namespace ForeverNote.MVC.Models
         private const int SNIPPET_LENGTH = 240;
         private const int SNIPPET_LEAD = 60;
 
-        public string Search { get; set; }
-        public IList<string> Terms { get; set; }
+        public string? Search { get; set; }
+        public IList<string> Terms { get; set; } = null!;
         /// <summary>The ones with all of the terms in their name or description</summary>
         public IList<Notebook> Notebooks { get; set; } = [];
         /// <summary>The ones with all of the terms in their name or description</summary>
         public IList<Project> Projects { get; set; } = [];
         /// <summary>The ones with all of the terms in their title or description, also when they are done</summary>
         public IList<ProjectTask> Tasks { get; set; } = [];
-        public IList<Note> Notes { get; set; }
+        public IList<Note> Notes { get; set; } = null!;
         /// <summary>The number of notes in all of the results</summary>
         public int Total { get; set; }
         /// <summary>Null when these are the last ones</summary>
-        public MoreNotesViewModel More { get; set; }
+        public MoreNotesViewModel? More { get; set; }
         /// <summary>The ones with a search term in their title, by note id</summary>
-        public ILookup<string, string> Recordings { get; set; }
+        public ILookup<string, string> Recordings { get; set; } = null!;
         /// <summary>The names of the files with a search term in it, by note id</summary>
-        public ILookup<string, string> Files { get; set; }
+        public ILookup<string, string> Files { get; set; } = null!;
         /// <summary>By notebook id</summary>
-        public IDictionary<string, string> NotebookPaths { get; set; }
+        public IDictionary<string, string> NotebookPaths { get; set; } = null!;
 
         /// <summary>
         /// Like "2 notes, 1 notebook and 1 task"

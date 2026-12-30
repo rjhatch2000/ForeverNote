@@ -69,7 +69,7 @@
                                     <h3 class="text-success"><i class="fas fa-trophy mr-2"></i>Bingo!</h3>
                                     @if (Model.CanTakeReward)
                                     {
-                                        <p>Your reward: <strong id="bingo-reward-title" class="text-break">@Model.Reward.Title</strong></p>
+                                        <p>Your reward: <strong id="bingo-reward-title" class="text-break">@(Model.Reward!.Title)</strong></p>
                                         <form method="post" asp-action="Take">
                                             <input type="hidden" name="timeZone" />
                                             <button type="submit" class="btn btn-lg btn-success">Take It</button>
@@ -112,7 +112,7 @@
                                 {
                                     <p class="text-muted mb-0">The other tasks wait on something, or were deleted.</p>
                                 }
-                                <p class="text-muted text-break mt-3 mb-0"><i class="fas fa-gift mr-1"></i>Reward: @(Model.CanTakeReward ? Model.Reward.Title : "a surprise")</p>
+                                <p class="text-muted text-break mt-3 mb-0"><i class="fas fa-gift mr-1"></i>Reward: @(Model.CanTakeReward ? Model.Reward!.Title : "a surprise")</p>
                             }
                         </div>
                     </div>

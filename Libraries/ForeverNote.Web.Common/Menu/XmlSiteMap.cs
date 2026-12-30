@@ -85,7 +85,7 @@ namespace ForeverNote.Web.Common.Menu
             //title
             ////var nopResource = GetStringValueFromAttribute(xmlNode, "nopResource");
             ////siteMapNode.Title = await _localizationService.GetResourceAsync(nopResource);
-            siteMapNode.Title = GetStringValueFromAttribute(xmlNode, "Title");
+            siteMapNode.Title = GetStringValueFromAttribute(xmlNode, "Title") ?? "";
 
             //routes, url
             var controllerName = GetStringValueFromAttribute(xmlNode, "controller");
@@ -116,9 +116,9 @@ namespace ForeverNote.Web.Common.Menu
                 siteMapNode.OpenUrlInNewTab = booleanResult;
         }
 
-        private static string GetStringValueFromAttribute(XmlNode node, string attributeName)
+        private static string? GetStringValueFromAttribute(XmlNode node, string attributeName)
         {
-            string value = null;
+            string? value = null;
 
             if (node.Attributes != null && node.Attributes.Count > 0)
             {
@@ -164,9 +164,8 @@ namespace ForeverNote.Web.Common.Menu
 
                     doc.Load(xr);
                 }
-                if ((doc.DocumentElement != null) && doc.HasChildNodes)
+                if (doc.DocumentElement?.FirstChild is { } xmlRootNode)
                 {
-                    var xmlRootNode = doc.DocumentElement.FirstChild;
                     await IterateAsync(RootNode, xmlRootNode);
                 }
 

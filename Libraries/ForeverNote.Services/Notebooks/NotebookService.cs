@@ -91,25 +91,6 @@ namespace ForeverNote.Services.Notebooks
             if (parentId != null)
                 query = query.Where(m => m.ParentNotebookId == parentId);
 
-            ////if (!CommonHelper.IgnoreAcl || (!string.IsNullOrEmpty(storeId) && !CommonHelper.IgnoreStoreLimitations))
-            ////{
-            ////    if (!showHidden && !CommonHelper.IgnoreAcl)
-            ////    {
-            ////        //Limited to customer group (access control list)
-            ////        var allowedCustomerGroupsIds = _workContext.CurrentCustomer.GetCustomerGroupIds();
-            ////        query = from p in query
-            ////                where !p.LimitedToGroups || allowedCustomerGroupsIds.Any(x => p.CustomerGroups.Contains(x))
-            ////                select p;
-            ////    }
-            ////    if (!string.IsNullOrEmpty(storeId) && !CommonHelper.IgnoreStoreLimitations)
-            ////    {
-            ////        //Limited to stores rule
-            ////        query = from p in query
-            ////                where !p.LimitedToStores || p.Stores.Contains(storeId)
-            ////                select p;
-            ////    }
-            ////}
-
             query = query.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name);
 
             //pagination
@@ -126,31 +107,6 @@ namespace ForeverNote.Services.Notebooks
             var query = from c in _notebookRepository.Table
                         select c;
 
-            ////query = query.Where(c => c.Published && c.IncludeInMenu);
-
-            ////switch (CommonHelper.IgnoreAcl)
-            ////{
-            ////    case true when
-            ////        string.IsNullOrEmpty(_workContext.CurrentStore.Id) || CommonHelper.IgnoreStoreLimitations:
-            ////        return await Task.FromResult(query.ToList());
-            ////    case false:
-            ////        {
-            ////            //Limited to customer group (access control list)
-            ////            var allowedCustomerGroupsIds = _workContext.CurrentCustomer.GetCustomerGroupIds();
-            ////            query = from p in query
-            ////                    where !p.LimitedToGroups || allowedCustomerGroupsIds.Any(x => p.CustomerGroups.Contains(x))
-            ////                    select p;
-            ////            break;
-            ////        }
-            ////}
-
-            ////if (!string.IsNullOrEmpty(_workContext.CurrentStore.Id) && !CommonHelper.IgnoreStoreLimitations)
-            ////{
-            ////    //Limited to stores rule
-            ////    query = from p in query
-            ////            where !p.LimitedToStores || p.Stores.Contains(_workContext.CurrentStore.Id)
-            ////            select p;
-            ////}
             return await Task.FromResult(query.ToList());
         }
 
@@ -164,35 +120,10 @@ namespace ForeverNote.Services.Notebooks
         public virtual async Task<IList<Notebook>> GetAllNotebooksByParentNotebookId(string parentNotebookId = "",
             bool includeAllLevels = false)
         {
-            //////var storeId = _workContext.CurrentStore.Id;
-            //////var customer = _workContext.CurrentCustomer;
-
             var key = string.Format(CacheKey.NOTEBOOKS_BY_PARENT_NOTEBOOK_ID_KEY, parentNotebookId, /*showHidden, customer.Id, storeId, */ includeAllLevels); //TODO: Cleanup
             return await _cacheBase.GetAsync(key, async () =>
             {
                 var query = _notebookRepository.Table.Where(c => c.ParentNotebookId == parentNotebookId);
-                ////if (!showHidden)
-                ////    query = query.Where(c => c.Published);
-
-                ////if (!showHidden && (!CommonHelper.IgnoreAcl || !CommonHelper.IgnoreStoreLimitations))
-                ////{
-                ////    if (!CommonHelper.IgnoreAcl)
-                ////    {
-                ////        //Limited to customer groups rules
-                ////        var allowedCustomerGroupsIds = _workContext.CurrentCustomer.GetCustomerGroupIds();
-                ////        query = from p in query
-                ////                where !p.LimitedToGroups || allowedCustomerGroupsIds.Any(x => p.CustomerGroups.Contains(x))
-                ////                select p;
-                ////    }
-                ////    if (!CommonHelper.IgnoreStoreLimitations)
-                ////    {
-                ////        //Limited to stores rules
-                ////        query = from p in query
-                ////                where !p.LimitedToStores || p.Stores.Contains(storeId)
-                ////                select p;
-                ////    }
-
-                ////}
                 var notebooks = query.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Name).ToList();
                 if (!includeAllLevels) return notebooks;
                 var childNotebooks = new List<Notebook>();
@@ -205,65 +136,6 @@ namespace ForeverNote.Services.Notebooks
                 return notebooks;
             });
         }
-
-        /////// <summary>
-        /////// Gets all notebooks that should be displayed on the home page
-        /////// </summary>
-        /////// <param name="showHidden">A value that indicates if it should shows hidden records</param>
-        /////// <returns>Notebooks</returns>
-        ////public virtual async Task<IList<Notebook>> GetAllNotebooksDisplayedOnHomePage()
-        ////{
-        ////    var query = _notebookRepository.Table
-        ////        .Where(x => x.ShowOnHomePage)
-        ////        .OrderBy(x => x.DisplayOrder);
-        ////    var notebooks = await Task.FromResult(query.ToList());
-        ////    ////if (!showHidden)
-        ////    ////{
-        ////    ////    notebooks = notebooks
-        ////    ////        .Where(c => _aclService.Authorize(c, _workContext.CurrentCustomer) && _aclService.Authorize(c, _workContext.CurrentStore.Id))
-        ////    ////        .ToList();
-        ////    ////}
-
-        ////    return notebooks;
-        ////}
-
-        /////// <summary>
-        /////// Gets all featured products from notebooks that should be displayed on the home page
-        /////// </summary>
-        /////// <param name="showHidden">A value that indicates if it should shows hidden records</param>
-        /////// <returns>Notebooks</returns>
-        ////public virtual async Task<IList<Notebook>> GetAllNotebooksFeaturedProductsOnHomePage()
-        ////{
-        ////    var query = _notebookRepository.Table
-        ////            .Where(x => x.Published && x.FeaturedProductsOnHomePage)
-        ////            .OrderBy(x => x.DisplayOrder);
-
-        ////    var notebooks = await Task.FromResult(query.ToList());
-        ////    if (!showHidden)
-        ////    {
-        ////        notebooks = notebooks
-        ////            .Where(c => _aclService.Authorize(c, _workContext.CurrentCustomer) && _aclService.Authorize(c, _workContext.CurrentStore.Id))
-        ////            .ToList();
-        ////    }
-        ////    return notebooks;
-        ////}
-
-        /// <summary>
-        /// Gets all notebooks displayed in the search box
-        /// </summary>
-        /// <returns>Notebooks</returns>
-        ////public virtual async Task<IList<Notebook>> GetAllNotebooksSearchBox()
-        ////{
-        ////    var query = _notebookRepository.Table
-        ////        .Where(x => x.ShowOnSearchBox)
-        ////        .OrderBy(x => x.SearchBoxDisplayOrder);
-
-        ////    var notebooks = (await Task.FromResult(query.ToList()))
-        ////        ////.Where(c => _aclService.Authorize(c, _workContext.CurrentCustomer) && _aclService.Authorize(c, _workContext.CurrentStore.Id))
-        ////        .ToList();
-
-        ////    return notebooks;
-        ////}
 
         /// <summary>
         /// Get notebook breadcrumb 
@@ -278,9 +150,6 @@ namespace ForeverNote.Services.Notebooks
             var alreadyProcessedNotebookIds = new List<string>();
 
             while (notebook != null && //not null                
-                ////(showHidden || notebook.Published) && //published
-                ////(showHidden || _aclService.Authorize(notebook, _workContext.CurrentCustomer)) && //limited to customer groups
-                ////(showHidden || _aclService.Authorize(notebook, _workContext.CurrentStore.Id)) && //limited to store
                 !alreadyProcessedNotebookIds.Contains(notebook.Id))
             {
                 result.Add(notebook);
@@ -307,9 +176,6 @@ namespace ForeverNote.Services.Notebooks
             var alreadyProcessedNotebookIds = new List<string>();
 
             while (notebook != null && //not null                
-                ////(showHidden || notebook.Published) && //published
-                ////(showHidden || _aclService.Authorize(notebook, _workContext.CurrentCustomer)) && //limited to customer groups
-                ////(showHidden || _aclService.Authorize(notebook, _workContext.CurrentStore.Id)) && //limited to store
                 !alreadyProcessedNotebookIds.Contains(notebook.Id)) //avoid circular references
             {
                 result.Add(notebook);
@@ -339,7 +205,6 @@ namespace ForeverNote.Services.Notebooks
             var breadcrumb = await GetNotebookBreadCrumb(notebook);
             for (var i = 0; i <= breadcrumb.Count - 1; i++)
             {
-                ////var notebookName = breadcrumb[i].GetTranslation(x => x.Name, languageId); //TODO: Need the Translations at some point...
                 var notebookName = breadcrumb[i].Name;
                 result = string.IsNullOrEmpty(result)
                     ? notebookName
@@ -348,6 +213,7 @@ namespace ForeverNote.Services.Notebooks
 
             return result;
         }
+
         /// <summary>
         /// Get formatted notebook breadcrumb 
         /// Note: ACL and store acl are ignored
@@ -365,7 +231,6 @@ namespace ForeverNote.Services.Notebooks
             var breadcrumb = GetNotebookBreadCrumb(notebook, allNotebooks);
             for (var i = 0; i <= breadcrumb.Count - 1; i++)
             {
-                ////var notebookName = breadcrumb[i].GetTranslation(x => x.Name, languageId); //TODO: Get the translation
                 var notebookName = breadcrumb[i].Name;
                 result = string.IsNullOrEmpty(result)
                     ? notebookName
@@ -374,19 +239,6 @@ namespace ForeverNote.Services.Notebooks
 
             return result;
         }
-
-        /////// <summary>
-        /////// Gets all notebooks by discount id
-        /////// </summary>
-        /////// <returns>Notebooks</returns>
-        ////public virtual async Task<IList<Notebook>> GetAllNotebooksByDiscount(string discountId)
-        ////{
-        ////    var query = from c in _notebookRepository.Table
-        ////                where c.AppliedDiscounts.Any(x => x == discountId)
-        ////                select c;
-
-        ////    return await Task.FromResult(query.ToList());
-        ////}
 
         /// <summary>
         /// Gets a notebook
@@ -451,9 +303,6 @@ namespace ForeverNote.Services.Notebooks
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityInserted(notebook);
         }
 
         /// <summary>
@@ -484,9 +333,6 @@ namespace ForeverNote.Services.Notebooks
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(notebook);
         }
 
         public virtual async Task SetNavigationExpanded(string notebookId, bool isExpanded)
@@ -586,9 +432,6 @@ namespace ForeverNote.Services.Notebooks
             //clear cache
             await _cacheBase.RemoveByPrefix(CacheKey.NOTEBOOKS_PATTERN_KEY);
             await _cacheBase.RemoveByPrefix(CacheKey.NOTES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityDeleted(notebook);
         }
 
         #endregion

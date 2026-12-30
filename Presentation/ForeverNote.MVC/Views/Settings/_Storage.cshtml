@@ -6,8 +6,8 @@
         : bytes < 1_000_000_000 ? $"{bytes / 1_000_000d:0.0} MB"
         : $"{bytes / 1_000_000_000d:0.0} GB";
     string Count(int count) => count == 1 ? "1 file" : $"{count} files";
-    var error = (string)TempData["StorageError"];
-    var folder = (string)TempData["StorageFolder"] ?? Model.Folder;
+    var error = (string?)TempData["StorageError"];
+    var folder = (string?)TempData["StorageFolder"] ?? Model.Folder;
 }
 
 <div id="storage" class="card">

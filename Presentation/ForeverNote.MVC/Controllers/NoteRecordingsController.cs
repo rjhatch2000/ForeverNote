@@ -33,7 +33,7 @@ namespace ForeverNote.MVC.Controllers
             // Also of a note in the trash
             var recording = await _noteRecordingService.GetRecording(noteId, recordingId);
             var content = recording == null ? null : await _noteRecordingService.Open(recording);
-            if (content == null)
+            if (recording == null || content == null)
                 return NotFound();
 
             // The browser has to ask every time, so it doesn't play recordings after signing out

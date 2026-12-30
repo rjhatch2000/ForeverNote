@@ -1,12 +1,11 @@
-using ForeverNote.Core;
-using ForeverNote.Core.Data;
-using ForeverNote.Core.Domain.Users;
-using ForeverNote.Services.Common;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
+using ForeverNote.Core;
+using ForeverNote.Core.Data;
+using ForeverNote.Core.Domain.Users;
 
 namespace ForeverNote.Services.Users
 {
@@ -69,30 +68,6 @@ namespace ForeverNote.Services.Users
         )
         {
             throw new NotImplementedException();
-            ////var queryModel = new GetUserQuery {
-            ////    CreatedFromUtc = createdFromUtc,
-            ////    CreatedToUtc = createdToUtc,
-            ////    AffiliateId = affiliateId,
-            ////    VendorId = vendorId,
-            ////    StoreId = storeId,
-            ////    OwnerId = ownerId,
-            ////    SalesEmployeeId = salesEmployeeId,
-            ////    UserGroupIds = userGroupIds,
-            ////    UserTagIds = userTagIds,
-            ////    Email = email,
-            ////    Username = username,
-            ////    FirstName = firstName,
-            ////    LastName = lastName,
-            ////    Company = company,
-            ////    Phone = phone,
-            ////    ZipPostalCode = zipPostalCode,
-            ////    LoadOnlyWithShoppingCart = loadOnlyWithShoppingCart,
-            ////    PageIndex = pageIndex,
-            ////    PageSize = pageSize,
-            ////    OrderBySelector = orderBySelector
-            ////};
-            ////var query = await _mediator.Send(queryModel);
-            ////return await PagedList<User>.Create(query, pageIndex, pageSize);
         }       
 
         /// <summary>
@@ -115,15 +90,6 @@ namespace ForeverNote.Services.Users
             query = query.Where(c => lastActivityFromUtc <= c.LastActivityDateUtc);
             query = query.Where(c => !c.Deleted);
 
-            ////if (userGroupIds is { Length: > 0 })
-            ////    query = query.Where(c => c.Groups.Select(cr => cr).Intersect(userGroupIds).Any());
-
-            ////if (!string.IsNullOrEmpty(storeId))
-            ////    query = query.Where(c => c.StoreId == storeId);
-
-            ////if (!string.IsNullOrEmpty(salesEmployeeId))
-            ////    query = query.Where(c => c.SeId == salesEmployeeId);
-
             query = query.OrderByDescending(c => c.LastActivityDateUtc);
             return await PagedList<User>.Create(query, pageIndex, pageSize);
         }
@@ -141,14 +107,6 @@ namespace ForeverNote.Services.Users
                         select p;
 
             query = query.Where(c => c.Active);
-            ////query = query.Where(c => lastActivityFromUtc <= c.LastUpdateCartDateUtc);
-            ////query = query.Where(c => c.ShoppingCartItems.Any(y => y.ShoppingCartTypeId == ShoppingCartType.ShoppingCart));
-
-            ////if (!string.IsNullOrEmpty(storeId))
-            ////    query = query.Where(c => c.StoreId == storeId);
-
-            ////if (!string.IsNullOrEmpty(salesEmployeeId))
-            ////    query = query.Where(c => c.SeId == salesEmployeeId);
 
             return await Task.FromResult(query.Count());
         }
@@ -232,33 +190,6 @@ namespace ForeverNote.Services.Users
         }
 
         /// <summary>
-        /// Insert a guest user
-        /// </summary>
-        /// <returns>User</returns>
-        ////public virtual async Task<User> InsertGuestUser(Store store)
-        ////{
-        ////    var user = new User {
-        ////        UserGuid = Guid.NewGuid(),
-        ////        Active = true,
-        ////        StoreId = store.Id,
-        ////        CreatedOnUtc = DateTime.UtcNow,
-        ////        LastActivityDateUtc = DateTime.UtcNow
-        ////    };
-        ////    //add to 'Guests' group
-        ////    var guestGroup = await _mediator.Send(new GetGroupBySystemNameQuery { SystemName = SystemUserGroupNames.Guests });
-        ////    if (guestGroup == null)
-        ////        throw new ForeverNoteException("'Guests' group could not be loaded");
-        ////    user.Groups.Add(guestGroup.Id);
-
-        ////    await _userRepository.InsertAsync(user);
-
-        ////    //event notification
-        ////    await _mediator.EntityInserted(user);
-
-        ////    return user;
-        ////}
-
-        /// <summary>
         /// Insert a user
         /// </summary>
         /// <param name="user">User</param>
@@ -274,9 +205,6 @@ namespace ForeverNote.Services.Users
                 user.Username = user.Username.ToLowerInvariant();
 
             _ = await _userRepository.InsertAsync(user);
-
-            //////event notification
-            ////await _mediator.EntityInserted(user);
         }
 
         /// <summary>
@@ -334,9 +262,6 @@ namespace ForeverNote.Services.Users
                 .Set(x => x.Deleted, user.Deleted);
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(user);
         }
 
         /// <summary>
@@ -373,9 +298,6 @@ namespace ForeverNote.Services.Users
 
             if (hard)
                 _ = await _userRepository.DeleteAsync(user);
-
-            //////event notification
-            ////await _mediator.EntityDeleted(user);
         }
 
         /// <summary>
@@ -424,9 +346,6 @@ namespace ForeverNote.Services.Users
                 ;
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(user);
         }
 
         public virtual async Task UpdateActive(User user)
@@ -440,213 +359,8 @@ namespace ForeverNote.Services.Users
                 ;
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(user);
         }
 
-        ////public virtual async Task UpdateContributions(User user)
-        ////{
-        ////    if (user == null)
-        ////        throw new ArgumentNullException(nameof(user));
-
-        ////    await UpdateGenericAttribute(user.Id, x => x.HasContributions, true);
-
-        ////    //event notification
-        ////    await _mediator.EntityUpdated(user);
-        ////}
-
-        /// <summary>
-        /// Delete guest user records
-        /// </summary>
-        /// <param name="createdFromUtc">Created date from (UTC); null to load all records</param>
-        /// <param name="createdToUtc">Created date to (UTC); null to load all records</param>
-        /// <param name="onlyWithoutShoppingCart">A value indicating whether to delete users only without shopping cart</param>
-        /// <returns>Number of deleted users</returns>
-        ////public virtual async Task<int> DeleteGuestUsers(DateTime? createdFromUtc, DateTime? createdToUtc, bool onlyWithoutShoppingCart)
-        ////{
-        ////    var guestGroup = await _mediator.Send(new GetGroupBySystemNameQuery { SystemName = SystemUserGroupNames.Guests });
-        ////    if (guestGroup == null)
-        ////        throw new ForeverNoteException("Guests group could not be loaded");
-
-        ////    var query = from p in _userRepository.Table
-        ////                select p;
-
-        ////    query = query.Where(x => x.Groups.Contains(guestGroup.Id));
-
-        ////    if (createdFromUtc.HasValue)
-        ////        query = query.Where(x => x.LastActivityDateUtc > createdFromUtc.Value);
-        ////    if (createdToUtc.HasValue)
-        ////        query = query.Where(x => x.LastActivityDateUtc < createdToUtc.Value);
-        ////    if (onlyWithoutShoppingCart)
-        ////        query = query.Where(x => !x.ShoppingCartItems.Any());
-
-        ////    query = query.Where(x => !x.HasContributions);
-
-        ////    query = query.Where(x => !x.IsSystemAccount);
-
-        ////    var users = await _userRepository.DeleteAsync(query);
-
-        ////    return users.Count();
-
-        ////}
-
         #endregion
-
-        ////#region User group in user
-
-        ////public virtual async Task DeleteUserGroupInUser(UserGroup userGroup, string userId)
-        ////{
-        ////    if (userGroup == null)
-        ////        throw new ArgumentNullException(nameof(userGroup));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    await _userRepository.Pull(userId, x => x.Groups, userGroup.Id);
-        ////}
-
-        ////public virtual async Task InsertUserGroupInUser(UserGroup userGroup, string userId)
-        ////{
-        ////    if (userGroup == null)
-        ////        throw new ArgumentNullException(nameof(userGroup));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    await _userRepository.AddToSet(userId, x => x.Groups, userGroup.Id);
-
-        ////}
-
-        ////#endregion
-
-        ////#region User Address
-
-        ////public virtual async Task DeleteAddress(Address address, string userId)
-        ////{
-        ////    if (address == null)
-        ////        throw new ArgumentNullException(nameof(address));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    await _userRepository.PullFilter(userId, x => x.Addresses, x => x.Id, address.Id);
-
-        ////    //event notification
-        ////    await _mediator.EntityDeleted(address);
-
-        ////}
-
-        ////public virtual async Task InsertAddress(Address address, string userId)
-        ////{
-        ////    if (address == null)
-        ////        throw new ArgumentNullException(nameof(address));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    if (address.StateProvinceId == "0")
-        ////        address.StateProvinceId = "";
-
-        ////    await _userRepository.AddToSet(userId, x => x.Addresses, address);
-
-        ////    //event notification
-        ////    await _mediator.EntityInserted(address);
-        ////}
-
-        ////public virtual async Task UpdateAddress(Address address, string userId)
-        ////{
-        ////    if (address == null)
-        ////        throw new ArgumentNullException(nameof(address));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    await _userRepository.UpdateToSet(userId, x => x.Addresses, z => z.Id, address.Id, address);
-
-        ////    //event notification
-        ////    await _mediator.EntityUpdated(address);
-        ////}
-
-        ////public virtual async Task UpdateBillingAddress(Address address, string userId)
-        ////{
-        ////    if (address == null)
-        ////        throw new ArgumentNullException(nameof(address));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    await _userRepository.UpdateField(userId, x => x.BillingAddress, address);
-
-        ////}
-        ////public virtual async Task UpdateShippingAddress(Address address, string userId)
-        ////{
-        ////    if (address == null)
-        ////        throw new ArgumentNullException(nameof(address));
-
-        ////    if (string.IsNullOrEmpty(userId))
-        ////        throw new ArgumentNullException(nameof(userId));
-
-        ////    await _userRepository.UpdateField(userId, x => x.ShippingAddress, address);
-        ////}
-
-        ////#endregion
-
-        ////#region User Shopping Cart Item
-
-        ////public virtual async Task DeleteShoppingCartItem(string userId, ShoppingCartItem shoppingCartItem)
-        ////{
-        ////    if (shoppingCartItem == null)
-        ////        throw new ArgumentNullException(nameof(shoppingCartItem));
-
-        ////    await _userRepository.PullFilter(userId, x => x.ShoppingCartItems, x => x.Id, shoppingCartItem.Id);
-
-        ////    if (shoppingCartItem.ShoppingCartTypeId == ShoppingCartType.ShoppingCart)
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateCartDateUtc, DateTime.UtcNow);
-        ////    else
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateWishListDateUtc, DateTime.UtcNow);
-
-        ////}
-
-        ////public virtual async Task ClearShoppingCartItem(string userId, IList<ShoppingCartItem> cart)
-        ////{
-        ////    foreach (var item in cart)
-        ////    {
-        ////        await _userRepository.PullFilter(userId, x => x.ShoppingCartItems, x => x.Id, item.Id);
-        ////    }
-
-        ////    if (cart.Any(c => c.ShoppingCartTypeId is ShoppingCartType.ShoppingCart or ShoppingCartType.Auctions))
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateCartDateUtc, DateTime.UtcNow);
-        ////    if (cart.Any(c => c.ShoppingCartTypeId == ShoppingCartType.Wishlist))
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateWishListDateUtc, DateTime.UtcNow);
-        ////}
-
-        ////public virtual async Task InsertShoppingCartItem(string userId, ShoppingCartItem shoppingCartItem)
-        ////{
-        ////    if (shoppingCartItem == null)
-        ////        throw new ArgumentNullException(nameof(shoppingCartItem));
-
-        ////    await _userRepository.AddToSet(userId, x => x.ShoppingCartItems, shoppingCartItem);
-
-        ////    if (shoppingCartItem.ShoppingCartTypeId == ShoppingCartType.ShoppingCart)
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateCartDateUtc, DateTime.UtcNow);
-        ////    else
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateWishListDateUtc, DateTime.UtcNow);
-        ////}
-
-        ////public virtual async Task UpdateShoppingCartItem(string userId, ShoppingCartItem shoppingCartItem)
-        ////{
-        ////    if (shoppingCartItem == null)
-        ////        throw new ArgumentNullException(nameof(shoppingCartItem));
-
-        ////    await _userRepository.UpdateToSet(userId, x => x.ShoppingCartItems, z => z.Id, shoppingCartItem.Id, shoppingCartItem);
-
-        ////    if (shoppingCartItem.ShoppingCartTypeId == ShoppingCartType.ShoppingCart)
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateCartDateUtc, DateTime.UtcNow);
-        ////    else
-        ////        await UpdateGenericAttribute(userId, x => x.LastUpdateWishListDateUtc, DateTime.UtcNow);
-
-        ////}
-        ////#endregion
     }
 }

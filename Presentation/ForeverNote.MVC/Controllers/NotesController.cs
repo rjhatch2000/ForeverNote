@@ -120,7 +120,7 @@ namespace ForeverNote.MVC.Controllers
             static bool Contains(string text, string term) => text?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
         }
 
-        private async Task<NoteSearchViewModel> GetSearchResults(string q, IEnumerable<string> loadedIds = null)
+        private async Task<NoteSearchViewModel> GetSearchResults(string? q, IEnumerable<string>? loadedIds = null)
         {
             var terms = NoteSearchTerms.Parse(q);
             var page = await _noteService.GetPage(new NoteList(NoteListKind.Search, q), loadedIds);
@@ -293,6 +293,8 @@ namespace ForeverNote.MVC.Controllers
 
                 isMoved = await Save(note, model);
                 note = await GetNoteToChange(note.Id);
+                if (note == null)
+                    return NotFound();
                 _noteEditTracker.Saved(note, model.EditorId, model.SaveNumber);
             }
 
@@ -383,7 +385,7 @@ namespace ForeverNote.MVC.Controllers
         }
 
         // Not from the cache: other requests use that same object, and may have an old copy of it
-        private async Task<Note> GetNoteToChange(string noteId)
+        private async Task<Note?> GetNoteToChange(string noteId)
         {
             var note = await _noteService.GetNoteById(noteId, fromDB: true);
             return note?.IsDeleted == false ? note : null;

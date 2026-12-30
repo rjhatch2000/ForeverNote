@@ -23,7 +23,7 @@ namespace ForeverNote.MVC.Factories
         }
 
         /// <param name="filter">Which unchecked items, or null for all</param>
-        public async Task<IList<NoteTasksViewModel>> Get(Func<NoteTask, bool> filter = null)
+        public async Task<IList<NoteTasksViewModel>> Get(Func<NoteTask, bool>? filter = null)
         {
             var notes = await _noteService.GetNotesWithChecklist(await _noteSortSetting.Get());
             var notebookNames = (await _notebookWrapper.GetNotebooks()).ToDictionary(x => x.Id, x => x.Name);

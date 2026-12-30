@@ -51,11 +51,11 @@ namespace ForeverNote.MVC.Factories
                 }
             );
 
-            return notebooks;
+            return notebooks!;
         }
 
         public async Task<IList<SelectListItem>> GetNotebookSelectList(
-            string ignoreNotebookId = null
+            string? ignoreNotebookId = null
         )
         {
             async Task<IList<SelectListItem>> createList()
@@ -88,7 +88,7 @@ namespace ForeverNote.MVC.Factories
             // Only the full list is cached; other lists on the same page need all of the notebooks
             return ignoreNotebookId != null
                 ? await createList()
-                : await _memoryCache.GetOrCreateAsync(CacheKeys.SELECT_LIST, _ => createList());
+                : (await _memoryCache.GetOrCreateAsync(CacheKeys.SELECT_LIST, _ => createList()))!;
         }
 
         /// <summary>
@@ -139,7 +139,7 @@ namespace ForeverNote.MVC.Factories
                 }
             );
 
-            return notebooks;
+            return notebooks!;
         }
 
         ////public async IAsyncEnumerable<Task> UpdateNotesAsync(string notebookIdToDelete, string notebookIdToMoveTo)
@@ -205,13 +205,13 @@ namespace ForeverNote.MVC.Factories
         /// </summary>
         public async Task<IDictionary<string, string>> GetPathNames()
         {
-            return await _memoryCache.GetOrCreateAsync(CacheKeys.PATH_NAMES, async _ =>
+            return (await _memoryCache.GetOrCreateAsync(CacheKeys.PATH_NAMES, async _ =>
             {
                 var notebooks = await GetNotebooks();
                 return notebooks.ToDictionary(
                     x => x.Id,
                     x => string.Join(" / ", _notebookService.GetNotebookBreadCrumb(x, notebooks).Select(y => y.Name)));
-            });
+            }))!;
         }
 
         public async Task<int> GetPinnedNotebookCount()

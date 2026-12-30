@@ -36,8 +36,6 @@ namespace ForeverNote.Core.Domain.Notes
         /// </summary>
         public string Title { get; set; }
 
-        ////public string SeName { get; set; } //TODO: Delete all SeName items
-        
         /// <summary>
         /// Gets or sets the short description
         /// </summary>
@@ -238,14 +236,5 @@ namespace ForeverNote.Core.Domain.Notes
             get { return _noteTags ?? (_noteTags = new List<string>()); }
             protected set { _noteTags = value; }
         }
-
-        /*
-         * TODO: This field existed at one point;
-         * adding in [BsonIgnoreExtraElements] attribute to THIS class (not the base class) allowed it
-         * to not error on the page.
-         * HOWEVER... I would like a way to remove it from the database, probably through a migration effort
-         * https://stackoverflow.com/questions/6851933/how-to-remove-a-field-completely-from-a-mongodb-document
-         */
-        ////public bool TestBool { get; set; }
     }
 }

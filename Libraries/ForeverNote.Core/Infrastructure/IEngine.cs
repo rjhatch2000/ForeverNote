@@ -14,15 +14,6 @@ namespace ForeverNote.Core.Infrastructure
     /// </summary>
     public interface IEngine
     {
-        /////// <summary>
-        /////// ConfigureContainer is where you can register things directly
-        /////// with Autofac. This runs after ConfigureServices so the things
-        /////// here will override registrations made in ConfigureServices.
-        /////// </summary>
-        /////// <param name="builder"></param>
-        /////// <param name="configuration"></param>
-        ////void ConfigureContainer(ContainerBuilder builder, IConfiguration configuration);
-
         //TODO: This is also in nop
         /// <summary>
         /// Configure HTTP request pipeline
@@ -38,14 +29,6 @@ namespace ForeverNote.Core.Infrastructure
         /// <param name="configuration">Configuration root of the application</param>
         /// <returns>Service provider</returns>
         void ConfigureServices(IServiceCollection services, IConfiguration configuration);
-
-        /////// <summary>
-        /////// Initialize engine
-        /////// </summary>
-        /////// <param name="services">Collection of service descriptors</param>
-        /////// <param name="configuration">Configuration root of the application</param>
-        ////void Initialize(IServiceCollection services, IConfiguration configuration);
-
 
         //The following are from nopcommerce
 

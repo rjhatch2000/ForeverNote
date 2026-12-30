@@ -40,7 +40,6 @@ namespace ForeverNote.Services.Localization
         /// <param name="cacheBase">Cache manager</param>
         /// <param name="workContext">Work context</param>
         /// <param name="trRepository">Translate resource repository</param>
-        /// <param name="mediator">Mediator</param>
         public TranslationService(
             ICacheBase cacheBase,
             IWorkContext workContext,
@@ -106,9 +105,6 @@ namespace ForeverNote.Services.Localization
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.TRANSLATERESOURCES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityInserted(translateResource);
         }
 
         /// <summary>
@@ -125,9 +121,6 @@ namespace ForeverNote.Services.Localization
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.TRANSLATERESOURCES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(translateResource);
         }
 
         /// <summary>
@@ -143,9 +136,6 @@ namespace ForeverNote.Services.Localization
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.TRANSLATERESOURCES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityDeleted(translateResource);
         }
 
         /// <summary>

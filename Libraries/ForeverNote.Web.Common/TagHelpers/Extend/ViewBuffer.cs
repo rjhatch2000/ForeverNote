@@ -1,4 +1,7 @@
-﻿using Microsoft.AspNetCore.Html;
+﻿// A copy of a file of ASP.NET Core, from before it had nullable reference types
+#nullable disable
+
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.ViewFeatures.Buffers;
 using System.Runtime.CompilerServices;
 using System.Text.Encodings.Web;

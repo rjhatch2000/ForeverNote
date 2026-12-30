@@ -82,7 +82,7 @@ namespace ForeverNote.MVC.Controllers
         }
 
         [HttpPost("Empty")]
-        public async Task<IActionResult> Empty()
+        public new async Task<IActionResult> Empty()
         {
             foreach (var note in await _trashService.GetNotes())
                 await _noteService.DeleteNote(note);
@@ -124,7 +124,7 @@ namespace ForeverNote.MVC.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<Note> GetDeletedNote(string noteId)
+        private async Task<Note?> GetDeletedNote(string noteId)
         {
             var note = await _noteService.GetNoteById(noteId, isDeleted: true);
             return note?.IsDeleted == true ? note : null;

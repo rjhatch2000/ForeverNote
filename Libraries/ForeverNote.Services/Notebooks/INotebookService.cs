@@ -35,23 +35,6 @@ namespace ForeverNote.Services.Notebooks
             bool includeAllLevels = false
         );
 
-        /////// <summary>
-        /////// Gets all notebooks displayed on the home page
-        /////// </summary>
-        /////// <returns>Notebooks</returns>
-        ////Task<IList<Notebook>> GetAllNotebooksDisplayedOnHomePage();
-
-        /////// <summary>
-        /////// Gets all notebooks displayed that should be visible on the home page, in featured products section
-        /////// </summary>
-        ////Task<IList<Notebook>> GetAllNotebooksFeaturedProductsOnHomePage();
-
-        /////// <summary>
-        /////// Gets all notebooks that should be displayed in search box
-        /////// </summary>
-        /////// <returns>Notebooks</returns>
-        ////Task<IList<Notebook>> GetAllNotebooksSearchBox();
-
         /// <summary>
         /// Get notebook breadcrumb 
         /// </summary>
@@ -86,12 +69,6 @@ namespace ForeverNote.Services.Notebooks
         /// <returns>Formatted breadcrumb</returns>
         string GetFormattedBreadCrumb(Notebook notebook,
             IList<Notebook> allNotebooks, string separator = ">>", string languageId = "");
-
-        /////// <summary>
-        /////// Gets all notebooks filtered by discount id
-        /////// </summary>
-        /////// <returns>Notebooks</returns>
-        ////Task<IList<Notebook>> GetAllNotebooksByDiscount(string discountId);
 
         /// <summary>
         /// Gets a notebook

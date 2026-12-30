@@ -18,13 +18,13 @@ namespace ForeverNote.Web.Common.TagHelpers
         /// Indicates whether the input is disabled
         /// </summary>
         [HtmlAttributeName(DISABLED_ATTRIBUTE_NAME)]
-        public string IsDisabled { set; get; }
+        public string? IsDisabled { set; get; }
 
         /// <summary>
         /// Indicates whether the field is required
         /// </summary>
         [HtmlAttributeName(REQUIRED_ATTRIBUTE_NAME)]
-        public string IsRequired { set; get; }
+        public string? IsRequired { set; get; }
 
         /// <summary>
         /// Ctor

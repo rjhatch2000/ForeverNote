@@ -6,12 +6,12 @@ namespace ForeverNote.MVC.Models
 {
     public class NotebookViewModel
     {
-        public Notebook Notebook { get; set; }
-        public IList<Notebook> ParentNotebooks { get; set; }
+        public Notebook Notebook { get; set; } = null!;
+        public IList<Notebook> ParentNotebooks { get; set; } = null!;
         /// <summary>The ones that point to this notebook</summary>
-        public IList<Project> Projects { get; set; }
-        public NoteCardsViewModel Cards { get; set; }
-        public EditNotebookViewModel Edit { get; set; }
-        public DeleteNotebookViewModel Delete { get; set; }
+        public IList<Project> Projects { get; set; } = null!;
+        public NoteCardsViewModel Cards { get; set; } = null!;
+        public EditNotebookViewModel Edit { get; set; } = null!;
+        public DeleteNotebookViewModel Delete { get; set; } = null!;
     }
 }

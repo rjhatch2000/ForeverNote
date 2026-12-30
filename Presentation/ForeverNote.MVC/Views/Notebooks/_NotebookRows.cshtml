@@ -2,7 +2,7 @@
 @model IList<NotebookListModel>
 
 @{
-    var level = (int)ViewData["Level"];
+    var level = (int)ViewData["Level"]!;
 }
 
 @foreach (var notebook in Model)

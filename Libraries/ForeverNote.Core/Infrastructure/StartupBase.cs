@@ -1,4 +1,6 @@
-﻿using ForeverNote.Core.Configuration;
+﻿using System;
+using System.Linq;
+using ForeverNote.Core.Configuration;
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Core.Infrastructure.Configuration;
@@ -9,12 +11,8 @@ using ForeverNote.Core.Infrastructure.Validators;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Linq;
 
 namespace ForeverNote.Core.Infrastructure
 {
@@ -90,7 +88,6 @@ namespace ForeverNote.Core.Infrastructure
         private static void AddHttpContextAccessor(this IServiceCollection services)
         {
             _ = services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
-            _ = services.AddSingleton<IActionContextAccessor, ActionContextAccessor>();
         }
 
         /// <summary>
@@ -100,30 +97,9 @@ namespace ForeverNote.Core.Infrastructure
         /// <param name="configuration"></param>
         private static void RegisterExtensions(IMvcCoreBuilder mvcCoreBuilder, IConfiguration configuration)
         {
-            //////Load plugins
-            ////PluginManager.Load(mvcCoreBuilder, configuration);
-
             //Load CTX scripts
             RoslynCompiler.Load(mvcCoreBuilder.PartManager, configuration);
         }
-
-        /////// <summary>
-        /////// Adds services for mediatR
-        /////// </summary>
-        /////// <param name="services">Collection of service descriptors</param>
-        /////// <param name="typeSearcher"></param>
-        ////private static void AddMediator(this IServiceCollection services, ITypeSearcher typeSearcher)
-        ////{
-        ////    var assemblies = typeSearcher.GetAssemblies().ToArray();
-
-        ////    //TODO: RJ!!! Need to manually add the mediator? ionno, but this isn't being picked up automatically from the startup...
-
-        ////    services.AddMediatR(options =>
-        ////    {
-        ////        options.RegisterServicesFromAssemblies(assemblies);
-        ////    });
-
-        ////}
 
         /// <summary>
         /// Register application 
@@ -139,8 +115,6 @@ namespace ForeverNote.Core.Infrastructure
             var performanceConfig = services.StartupConfig<PerformanceConfig>(configuration.GetSection("Performance"));
             var securityConfig = services.StartupConfig<SecurityConfig>(configuration.GetSection("Security"));
             _ = services.StartupConfig<ExtensionsConfig>(configuration.GetSection("Extensions"));
-            ////services.StartupConfig<UrlRewriteConfig>(configuration.GetSection("UrlRewrite"));
-            ////services.StartupConfig<RedisConfig>(configuration.GetSection("Redis"));
             _ = services.StartupConfig<DatabaseConfig>(configuration.GetSection("Database"));
             _ = services.StartupConfig<AmazonConfig>(configuration.GetSection("Amazon"));
             _ = services.StartupConfig<AzureConfig>(configuration.GetSection("Azure"));
@@ -160,9 +134,6 @@ namespace ForeverNote.Core.Infrastructure
             CommonHelper.CacheTimeMinutes = performanceConfig.DefaultCacheTimeMinutes;
             CommonHelper.CookieAuthExpires =
                 securityConfig.CookieAuthExpires > 0 ? securityConfig.CookieAuthExpires : 24 * 365;
-
-            ////CommonHelper.IgnoreAcl = performanceConfig.IgnoreAcl;
-            ////CommonHelper.IgnoreStoreLimitations = performanceConfig.IgnoreStoreLimitations;
 
             _ = services.AddTransient<FluentValidationFilter>();
             var mvcCoreBuilder = services.AddMvcCore(options =>
@@ -198,7 +169,7 @@ namespace ForeverNote.Core.Infrastructure
 
             //Register startup
             var instancesBefore = startupConfigurations
-                ////.Where(PluginExtensions.OnlyInstalledPlugins)
+                //.Where(PluginExtensions.OnlyInstalledPlugins) //TODO: add plugin support and enable?
                 .Select(startup => (IStartupApplication)Activator.CreateInstance(startup))
                 .Where(startup => startup!.BeforeConfigure)
                 .OrderBy(startup => startup.Priority);
@@ -213,15 +184,9 @@ namespace ForeverNote.Core.Infrastructure
             //Register type validator consumer
             RegisterValidatorConsumer(services, typeSearcher);
 
-            //////add mediator
-            ////AddMediator(services, typeSearcher);
-
-            //////Add MassTransit
-            ////AddMassTransitRabbitMq(services, configuration, typeSearcher);
-
             //Register startup
             var instancesAfter = startupConfigurations
-                ////.Where(PluginExtensions.OnlyInstalledPlugins)
+                //.Where(PluginExtensions.OnlyInstalledPlugins) //TODO: add plugin support and enable?
                 .Select(startup => (IStartupApplication)Activator.CreateInstance(startup))
                 .Where(startup => !startup!.BeforeConfigure)
                 .OrderBy(startup => startup.Priority);
@@ -248,7 +213,7 @@ namespace ForeverNote.Core.Infrastructure
 
             //create and sort instances of startup configurations
             var instances = startupConfigurations
-                ////.Where(PluginExtensions.OnlyInstalledPlugins)
+                //.Where(PluginExtensions.OnlyInstalledPlugins) //TODO: add plugin support and enable?
                 .Select(startup => (IStartupApplication)Activator.CreateInstance(startup))
                 .OrderBy(startup => startup!.Priority);
 

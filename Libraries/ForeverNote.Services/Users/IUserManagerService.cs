@@ -1,9 +1,5 @@
-﻿using ForeverNote.Core.Domain.Users;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using ForeverNote.Core.Domain.Users;
 
 namespace ForeverNote.Services.Users
 {
@@ -19,12 +15,6 @@ namespace ForeverNote.Services.Users
         /// <param name="password">Password</param>
         /// <returns>Result</returns>
         Task<UserLoginResults> LoginUser(string usernameOrEmail, string password);
-
-        ///// <summary>
-        ///// Register user
-        ///// </summary>
-        ///// <param name="request">Request</param>
-        //Task RegisterUser(RegistrationRequest request);
 
         /// <summary>
         /// Password match

@@ -7,11 +7,6 @@ namespace ForeverNote.Core.Domain.Media
     /// </summary>
     public partial class Download : BaseEntity
     {
-        /////// <summary>
-        /////// Gets or sets a customer identifier
-        /////// </summary>
-        ////public string CustomerId { get; set; }
-
         /// <summary>
         /// Gets or sets a GUID
         /// </summary>
@@ -51,11 +46,6 @@ namespace ForeverNote.Core.Domain.Media
         /// Gets or sets the extension
         /// </summary>
         public string Extension { get; set; }
-
-        /////// <summary>
-        /////// Gets or sets an download type
-        /////// </summary>
-        ////public DownloadType DownloadType { get; set; }
 
         /// <summary>
         /// Gets or sets an object reference identifier

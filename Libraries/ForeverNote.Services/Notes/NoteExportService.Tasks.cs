@@ -95,12 +95,13 @@ namespace ForeverNote.Services.Notes
             var projectIds = projects.Select(x => x.Id).ToHashSet();
             var tasksByProject = tasks.ToLookup(x => projectIds.Contains(x.ProjectId ?? "") ? x.ProjectId : "");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            index.Append("<h2>Projects</h2>\n<ul>\n");
+            _ = index.Append("<h2>Projects</h2>\n<ul>\n");
             foreach (var project in projects)
                 await AddProject(project, project.PathName, tasksByProject[project.Id].ToList());
             if (tasksByProject[""].Any())
                 await AddProject(null, "Tasks without a project", tasksByProject[""].ToList());
-            index.Append("</ul>\n");
+
+            _ = index.Append("</ul>\n");
 
             async Task AddProject(Project project, string name, List<ProjectTask> projectTasks)
             {
@@ -108,27 +109,27 @@ namespace ForeverNote.Services.Notes
                 var html = new StringBuilder();
                 if (project != null)
                 {
-                    html.Append("<p class=\"info\">");
+                    _ = html.Append("<p class=\"info\">");
                     if (project.Status != ProjectStatus.Active)
-                        html.Append($"{(project.Status == ProjectStatus.OnHold ? "On hold" : "Finished")}<br>\n");
+                        _ = html.Append($"{(project.Status == ProjectStatus.OnHold ? "On hold" : "Finished")}<br>\n");
                     if (project.Priority != TaskPriority.None)
-                        html.Append($"Priority: {project.Priority}<br>\n");
+                        _ = html.Append($"Priority: {project.Priority}<br>\n");
                     if (project.Tags.Count > 0)
-                        html.Append($"Tags: {Encode(string.Join(", ", project.Tags))}<br>\n");
+                        _ = html.Append($"Tags: {Encode(string.Join(", ", project.Tags))}<br>\n");
                     if (notebooks.TryGetValue(project.NotebookId ?? "", out var notebook))
-                        html.Append($"Notebook: {Encode(notebook.Name)}<br>\n");
-                    html.Append($"Created: {Format(project.CreatedOnUtc)}</p>\n<p class=\"lines\">{Encode(project.Description)}</p>\n");
+                        _ = html.Append($"Notebook: {Encode(notebook.Name)}<br>\n");
+                    _ = html.Append($"Created: {Format(project.CreatedOnUtc)}</p>\n<p class=\"lines\">{Encode(project.Description)}</p>\n");
                 }
                 foreach (var isDone in new[] { false, true })
                 {
                     var part = projectTasks.Where(x => x.CompletedOnUtc != null == isDone).ToList();
                     if (part.Count > 0)
-                        html.Append($"<h2>{(isDone ? "Done" : "To do")}</h2>\n<ul class=\"checklist\">\n{string.Concat(part.Select(GetHtml))}</ul>\n");
+                        _ = html.Append($"<h2>{(isDone ? "Done" : "To do")}</h2>\n<ul class=\"checklist\">\n{string.Concat(part.Select(GetHtml))}</ul>\n");
                 }
 
                 var fileName = GetFileName(name, ".html", names);
                 await AddPage(zip, folder + fileName, name, html.ToString(), project?.UpdatedOnUtc ?? DateTime.UtcNow, cancellationToken);
-                index.Append($"<li><a href=\"{GetUrl(folder + fileName)}\">{Encode(name)}</a> <span class=\"info\">{Count(projectTasks.Count, "task")}</span></li>\n");
+                _ = index.Append($"<li><a href=\"{GetUrl(folder + fileName)}\">{Encode(name)}</a> <span class=\"info\">{Count(projectTasks.Count, "task")}</span></li>\n");
             }
 
             string GetHtml(ProjectTask task)
@@ -147,11 +148,11 @@ namespace ForeverNote.Services.Notes
                 var html = new StringBuilder($"<li{(task.CompletedOnUtc == null ? "" : " class=\"checked\"")}>{Encode(task.Title)}");
                 var text = string.Join(", ", details.Where(x => x != null));
                 if (text != "")
-                    html.Append($"<br><span class=\"info\">{Encode(text)}</span>");
+                    _ = html.Append($"<br><span class=\"info\">{Encode(text)}</span>");
                 if (!string.IsNullOrWhiteSpace(task.Description))
-                    html.Append($"<br><span class=\"lines\">{Encode(task.Description)}</span>");
+                    _ = html.Append($"<br><span class=\"lines\">{Encode(task.Description)}</span>");
                 foreach (var noteId in task.NoteIds.Where(notePaths.ContainsKey))
-                    html.Append($"<br><a href=\"../{GetUrl(notePaths[noteId])}\">{Encode(titles[noteId])}</a>");
+                    _ = html.Append($"<br><a href=\"../{GetUrl(notePaths[noteId])}\">{Encode(titles[noteId])}</a>");
                 return html.Append("</li>\n").ToString();
             }
         }

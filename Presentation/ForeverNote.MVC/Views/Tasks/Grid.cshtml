@@ -7,7 +7,7 @@
     var filter = Model.Filter;
     var projects = Model.Rows.Projects;
 
-    string GetSortUrl(TaskGridSort sort) => Url.Action("Grid", new
+    string? GetSortUrl(TaskGridSort sort) => Url.Action("Grid", new
     {
         filter.Text, filter.Project, filter.State, filter.Priority, filter.Effort, filter.Kind, Sort = sort, IsDescending = filter.Sort == sort && !filter.IsDescending
     });

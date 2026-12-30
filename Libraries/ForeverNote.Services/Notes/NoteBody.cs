@@ -73,11 +73,11 @@ namespace ForeverNote.Services.Notes
                     link.SetAttribute("rel", "noopener noreferrer");
                 }
                 if (e.Node is IElement element && element.HasAttribute(DUE) && (element.LocalName != "li" || GetDueOn(element) == null))
-                    element.RemoveAttribute(DUE);
+                    _ = element.RemoveAttribute(DUE);
                 if (e.Node is IElement item && item.HasAttribute(REPEAT) && (GetDueOn(item) == null || !IsRepeat(item.GetAttribute(REPEAT))))
-                    item.RemoveAttribute(REPEAT);
+                    _ = item.RemoveAttribute(REPEAT);
                 if (e.Node is IElement line && line.HasAttribute(TASK) && (line.LocalName != "li" || GetTaskId(line) == null))
-                    line.RemoveAttribute(TASK);
+                    _ = line.RemoveAttribute(TASK);
             };
             return sanitizer;
 
@@ -158,7 +158,7 @@ namespace ForeverNote.Services.Notes
             else
                 item.ClassList.Remove("checked");
             if (item.ClassName == "")
-                item.RemoveAttribute("class");
+                _ = item.RemoveAttribute("class");
         }
 
         /// <summary>
@@ -197,11 +197,11 @@ namespace ForeverNote.Services.Notes
             return ChangeTask(note, index, text, item =>
             {
                 if (dueOn == null)
-                    item.RemoveAttribute(DUE);
+                    _ = item.RemoveAttribute(DUE);
                 else
                     item.SetAttribute(DUE, dueOn.Value.ToString(DUE_FORMAT, CultureInfo.InvariantCulture));
                 if (dueOn == null || !IsRepeat(repeat))
-                    item.RemoveAttribute(REPEAT);
+                    _ = item.RemoveAttribute(REPEAT);
                 else
                     item.SetAttribute(REPEAT, repeat);
             });
@@ -288,20 +288,20 @@ namespace ForeverNote.Services.Notes
                 foreach (var child in node.ChildNodes)
                 {
                     if (child is IText t)
-                        text.Append(t.Data);
+                        _ = text.Append(t.Data);
                     if (child is not IElement element)
                         continue;
 
                     var isBlock = _blocks.Contains(element.LocalName);
                     if (element.LocalName == "br" || isBlock && text.Length > 0 && text[^1] != '\n')
-                        text.Append('\n');
+                        _ = text.Append('\n');
                     if (IsCheckItem(element))
-                        text.Append(element.ClassList.Contains("checked") ? "\u2611 " : "\u2610 ");
+                        _ = text.Append(element.ClassList.Contains("checked") ? "\u2611 " : "\u2610 ");
                     Append(element);
                     if (isBlock && text.Length > 0 && text[^1] != '\n')
-                        text.Append('\n');
+                        _ = text.Append('\n');
                     else if (element.LocalName is "td" or "th")
-                        text.Append(' ');
+                        _ = text.Append(' ');
                 }
             }
         }

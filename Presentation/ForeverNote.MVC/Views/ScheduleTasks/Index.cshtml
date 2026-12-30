@@ -14,7 +14,7 @@
 
 <section class="content">
     <div class="container-fluid">
-        @if ((bool)ViewData["IsSchedulerOff"])
+        @if ((bool)ViewData["IsSchedulerOff"]!)
         {
             <div class="alert alert-warning">The scheduler is turned off: DisableHostedService in App_Data/appsettings.json. Tasks only run with Run Now.</div>
         }
@@ -100,8 +100,8 @@
         }
 
         @{
-            var secondFolder = (string)ViewData["SecondFolder"];
-            var folderError = (string)TempData["SecondFolderError"];
+            var secondFolder = (string?)ViewData["SecondFolder"];
+            var folderError = (string?)TempData["SecondFolderError"];
         }
         <form id="second-folder" class="card" method="post" asp-action="SetSecondFolder">
             <div class="card-body">
@@ -117,7 +117,7 @@
                 {
                     <div class="text-danger text-break mt-1" role="alert">Not saved. @folderError</div>
                 }
-                else if ((bool)ViewData["IsOnSameDrive"])
+                else if ((bool)ViewData["IsOnSameDrive"]!)
                 {
                     <div class="alert alert-warning mt-2 mb-0">This folder is on the same drive as the app. That only helps if it is synced to the cloud.</div>
                 }

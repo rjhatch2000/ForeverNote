@@ -222,7 +222,7 @@ public class NotebooksTests(App app)
         _ = await Send(CreateImage(600, 300));
         var first = await app.GetNotebook<string>(id, "picture_id");
         using var picture = await app.Client.Get($"/notebooks/picture/{id}/{first}");
-        using var bitmap = SkiaSharp.SKBitmap.Decode(await picture.Content.ReadAsByteArrayAsync());
+        using var bitmap = SkiaSharp.SKBitmap.Decode(await picture.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Equal((128, 128), (bitmap.Width, bitmap.Height));
         // The middle of the image, not squeezed
         Assert.True(bitmap.GetPixel(20, 64).Red > 200);

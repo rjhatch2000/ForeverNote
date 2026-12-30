@@ -26,7 +26,7 @@ namespace ForeverNote.MVC.Components
         /// </summary>
         private static string GetVersion()
         {
-            var parts = typeof(FooterViewComponent).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion.Split('+');
+            var parts = typeof(FooterViewComponent).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+');
             return parts.Length > 1 && parts[1].Length >= 7 ? $"{parts[0]} ({parts[1][..7]})" : parts[0];
         }
     }

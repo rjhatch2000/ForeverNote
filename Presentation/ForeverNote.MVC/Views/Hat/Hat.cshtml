@@ -106,7 +106,7 @@
                     <div class="card-footer text-muted text-center small">
                         <span id="hat-count">@Model.TaskCount @(Model.TaskCount == 1 ? "task" : "tasks") in this hat</span>@if (Model.Resting.Count > 0)
                         {
-                            <span id="hat-resting">, and @Model.Resting.Count that @(Model.Resting.Count == 1 ? "rests" : "rest"). "@Model.Resting[0].Title" is back @await Html.PartialAsync("_Time", Model.Resting[0].ReadyOnUtc.Value).</span>
+                            <span id="hat-resting">, and @Model.Resting.Count that @(Model.Resting.Count == 1 ? "rests" : "rest"). "@Model.Resting[0].Title" is back @await Html.PartialAsync("_Time", Model.Resting[0].ReadyOnUtc!.Value).</span>
                         }
                     </div>
                 </div>

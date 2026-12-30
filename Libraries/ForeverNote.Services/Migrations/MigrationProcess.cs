@@ -35,7 +35,7 @@ namespace ForeverNote.Services.Migrations
                 if (result.Success)
                     SaveMigration(result);
                 else
-                    _logger.Error($"Something went wrong during migration process {migration.Name}");
+                    _ = _logger.Error($"Something went wrong during migration process {migration.Name}");
                 return result;
             }
             catch (Exception ex)

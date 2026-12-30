@@ -119,7 +119,7 @@ namespace ForeverNote.MVC.Factories
         }
 
         // Null when the code is wrong, used or too old
-        private PasswordReset Find(string code)
+        private PasswordReset? Find(string? code)
         {
             code = string.Concat((code ?? "").Where(char.IsAsciiLetterOrDigit)).ToUpperInvariant();
             var hash = GetHash(code);

@@ -229,7 +229,7 @@ public class StorageTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifetime
         content[content.AsSpan().IndexOf("the bad one"u8)]++;
         using var response = await app.Client.PostFile("/notes/import", "file", content, "export.zip");
 
-        Assert.Contains("Nothing was imported", await response.Content.ReadAsStringAsync());
+        Assert.Contains("Nothing was imported", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(before, Directory.Exists(Default) ? Directory.GetFiles(Default) : []);
         Assert.Null(await app.GetNote<string>("000000000000000000000001", "id"));
     }

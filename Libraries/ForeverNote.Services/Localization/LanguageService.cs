@@ -28,7 +28,6 @@ namespace ForeverNote.Services.Localization
         /// </summary>
         /// <param name="cacheBase">Cache manager</param>
         /// <param name="languageRepository">Language repository</param>
-        /// <param name="mediator">Mediator</param>
         public LanguageService(ICacheBase cacheBase,
             IRepository<Language> languageRepository)
         {
@@ -108,9 +107,6 @@ namespace ForeverNote.Services.Localization
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.LANGUAGES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityInserted(language);
         }
 
         /// <summary>
@@ -127,9 +123,6 @@ namespace ForeverNote.Services.Localization
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.LANGUAGES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityUpdated(language);
         }
 
         /// <summary>
@@ -145,9 +138,6 @@ namespace ForeverNote.Services.Localization
 
             //cache
             await _cacheBase.RemoveByPrefix(CacheKey.LANGUAGES_PATTERN_KEY);
-
-            //////event notification
-            ////await _mediator.EntityDeleted(language);
         }
 
         #endregion

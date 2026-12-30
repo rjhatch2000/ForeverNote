@@ -30,7 +30,7 @@ public class LoginTests(OwnApp app) : IClassFixture<OwnApp>
         using var client = await app.SignIn();
         foreach (var url in new[] { "/Notes/Save", "/Notes/Delete", "/Notebooks/DeleteNotebook", "/trash/Empty", "/projects/save", "/projects/delete", "/projects/tasks/add", "/projects/tasks/setdone", "/tasks/grid/change", "/tasks/grid/rows", "/tasks/grid/undo", "/tasks/review/finish", "/tasks/rewards/save", "/tasks/rewards/stop", "/tasks/board/move", "/tasks/board/add", "/tasks/board/undo", "/projects/import", "/projects/tasks/movedaily", "/projects/tasks/stopwaiting", "/hat/done", "/hat/draw", "/hat/bingo/new", "/hat/bingo/done", "/hat/bingo/take", "/settings", "/settings/api-keys" })
         {
-            using var response = await client.Http.PostAsync(url, new FormUrlEncodedContent([]));
+            using var response = await client.Http.PostAsync(url, new FormUrlEncodedContent([]), TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{url} gave {response.StatusCode}");
         }
     }

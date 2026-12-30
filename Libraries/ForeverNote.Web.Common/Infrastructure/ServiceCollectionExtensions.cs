@@ -17,7 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.WebEncoders;
 using Newtonsoft.Json.Serialization;
-using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 
@@ -45,10 +44,6 @@ namespace ForeverNote.Web.Common.Infrastructure
         public static void ConfigureApplicationSettings(this IServiceCollection services,
             WebApplicationBuilder builder)
         {
-            //let the operating system decide what TLS protocol version to use
-            //see https://docs.microsoft.com/dotnet/framework/network-programming/tls
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
-
             //////create default file provider
             ////CommonHelper.DefaultFileProvider = new ForeverNoteFileProvider(builder.Environment);
 
@@ -370,10 +365,10 @@ namespace ForeverNote.Web.Common.Infrastructure
         {
             var typeSearcher = new TypeSearcher();
             var settings = typeSearcher.ClassesOfType<ISettings>();
-            var instances = settings.Select(x => (ISettings)Activator.CreateInstance(x));
+            var instances = settings.Select(x => (ISettings)Activator.CreateInstance(x)!);
             foreach (var item in instances)
             {
-                _ = services.AddScoped(item!.GetType(), (x) =>
+                _ = services.AddScoped(item.GetType(), (x) =>
                 {
                     var type = item.GetType();
                     ////var storeId = "";

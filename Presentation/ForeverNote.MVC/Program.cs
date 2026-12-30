@@ -26,21 +26,18 @@ builder.Host.UseDefaultServiceProvider((_, options) =>
 
 builder.Services.AddMemoryCache(); //TODO: Added to get this to work (?)
 
-builder.Host.ConfigureAppConfiguration((hostingContext, config) =>
+var config = builder.Configuration;
+_ = config.SetBasePath(builder.Environment.ContentRootPath);
+_ = config.AddJsonFile("App_Data/appsettings.json", optional: true, reloadOnChange: true);
+_ = config.AddEnvironmentVariables();
+if (args != null)
 {
-    _ = config.SetBasePath(hostingContext.HostingEnvironment.ContentRootPath);
-    _ = config.AddJsonFile("App_Data/appsettings.json", optional: true, reloadOnChange: true);
-    _ = config.AddEnvironmentVariables();
-    if (args != null)
-    {
-        _ = config.AddCommandLine(args);
-        var settings = config.Build();
-        var appsettings = settings["appsettings"];
-        var param = settings["Directory"];
-        if (!string.IsNullOrEmpty(appsettings) && !string.IsNullOrEmpty(param))
-            _ = config.AddJsonFile($"App_Data/{param}/appsettings.json", optional: false, reloadOnChange: true);
-    }
-});
+    _ = config.AddCommandLine(args);
+    var appsettings = config["appsettings"];
+    var param = config["Directory"];
+    if (!string.IsNullOrEmpty(appsettings) && !string.IsNullOrEmpty(param))
+        _ = config.AddJsonFile($"App_Data/{param}/appsettings.json", optional: false, reloadOnChange: true);
+}
 
 //////create logger
 ////Log.Logger = new LoggerConfiguration().ReadFrom.Configuration(builder.Configuration).CreateLogger();

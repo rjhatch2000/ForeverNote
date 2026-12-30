@@ -5,7 +5,7 @@
 
         #region Fields
 
-        private string _activeAdminMenuSystemName;
+        private string? _activeAdminMenuSystemName;
 
         #endregion
 
@@ -24,7 +24,7 @@
         /// Get system name of admin menu item that should be selected (expanded)
         /// </summary>
         /// <returns>System name</returns>
-        public virtual string GetActiveMenuItemSystemName()
+        public virtual string? GetActiveMenuItemSystemName()
         {
             return _activeAdminMenuSystemName;
         }

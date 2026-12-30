@@ -34,6 +34,6 @@ public class SettingsTests(OwnApp app) : IClassFixture<OwnApp>
 
         using var tooLarge = await app.Client.PostFile($"/notes/images/{id}", "file", new byte[1024 * 1024 + 1], "a.png");
         Assert.Equal(HttpStatusCode.BadRequest, tooLarge.StatusCode);
-        Assert.Contains("1 MB", await tooLarge.Content.ReadAsStringAsync());
+        Assert.Contains("1 MB", await tooLarge.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 }

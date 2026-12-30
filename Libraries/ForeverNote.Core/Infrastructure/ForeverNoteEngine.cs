@@ -1,13 +1,11 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ForeverNote.Core.Infrastructure
 {
@@ -54,33 +52,6 @@ namespace ForeverNote.Core.Infrastructure
                 task.Execute();
         }
 
-        /////// <summary>
-        /////// Register and configure AutoMapper
-        /////// </summary>
-        ////protected virtual void AddAutoMapper()
-        ////{
-        ////    //find mapper configurations provided by other assemblies
-        ////    var typeFinder = Singleton<ITypeFinder>.Instance;
-        ////    var mapperConfigurations = typeFinder.FindClassesOfType<IOrderedMapperProfile>();
-
-        ////    //create and sort instances of mapper configurations
-        ////    var instances = mapperConfigurations
-        ////        .Select(mapperConfiguration => (IOrderedMapperProfile)Activator.CreateInstance(mapperConfiguration))
-        ////        .OrderBy(mapperConfiguration => mapperConfiguration.Order);
-
-        ////    //create AutoMapper configuration
-        ////    var config = new MapperConfiguration(cfg =>
-        ////    {
-        ////        foreach (var instance in instances)
-        ////        {
-        ////            cfg.AddProfile(instance.GetType());
-        ////        }
-        ////    });
-
-        ////    //register
-        ////    AutoMapperConfiguration.Init(config);
-        ////}
-
         protected virtual Assembly CurrentDomain_AssemblyResolve(object sender, ResolveEventArgs args)
         {
             //check for assembly already loaded
@@ -106,7 +77,7 @@ namespace ForeverNote.Core.Infrastructure
         public virtual void ConfigureServices(IServiceCollection services, IConfiguration configuration)
         {
             //register engine
-            services.AddSingleton<IEngine>(this);
+            _ = services.AddSingleton<IEngine>(this);
 
             //find startup configurations provided by other assemblies
             var typeFinder = Singleton<ITypeFinder>.Instance;
@@ -121,10 +92,7 @@ namespace ForeverNote.Core.Infrastructure
             foreach (var instance in instances)
                 instance.ConfigureServices(services, configuration);
 
-            services.AddSingleton(services);
-
-            //////register mapper configurations
-            ////AddAutoMapper();
+            _ = services.AddSingleton(services);
 
             //run startup tasks
             RunStartupTasks();

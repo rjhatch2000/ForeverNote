@@ -168,45 +168,6 @@
 
         #endregion
 
-        ////#region Stores
-
-        /////// <summary>
-        /////// Key for caching
-        /////// </summary>
-        ////public static string STORES_ALL_KEY => "ForeverNote.stores.all";
-
-        /////// <summary>
-        /////// Key for caching
-        /////// </summary>
-        /////// <remarks>
-        /////// {0} : store ID
-        /////// </remarks>
-        ////public static string STORES_BY_ID_KEY => "ForeverNote.stores.id-{0}";
-
-        ////#endregion
-
-        ////#region Tax
-
-        /////// <summary>
-        /////// Key for caching
-        /////// </summary>
-        ////public static string TAXNOTEBOOKS_ALL_KEY => "ForeverNote.taxnotebook.all";
-
-        /////// <summary>
-        /////// Key for caching
-        /////// </summary>
-        /////// <remarks>
-        /////// {0} : tax notebook ID
-        /////// </remarks>
-        ////public static string TAXNOTEBOOKS_BY_ID_KEY => "ForeverNote.taxnotebook.id-{0}";
-
-        /////// <summary>
-        /////// Key pattern to clear cache
-        /////// </summary>
-        ////public static string TAXNOTEBOOKS_PATTERN_KEY => "ForeverNote.taxnotebook.";
-
-        ////#endregion
-
         #region Pages
 
         /// <summary>

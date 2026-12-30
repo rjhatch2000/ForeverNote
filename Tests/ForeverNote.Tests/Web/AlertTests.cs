@@ -185,10 +185,10 @@ public class AlertEmailTests(OwnAppWithAlerts app) : IClassFixture<OwnAppWithAle
         await WaitFor(() => Task.FromResult(server.Messages.Count >= 3), seconds: 30);
         // Nothing comes after it
         await Task.Delay(11_000, TestContext.Current.CancellationToken);
-        Assert.Equal(["both", "email", "not shown"], server.Messages.Select(x => x.TextBody.Split('\r', '\n')[0]).Order());
+        Assert.Equal(["both", "email", "not shown"], server.Messages.Select(x => x.TextBody!.Split('\r', '\n')[0]).Order());
         Assert.All(server.Messages, x => Assert.Equal($"Alert: {title}", x.Subject));
         Assert.All(server.Messages, x => Assert.DoesNotContain("secret", x.ToString()));
-        Assert.Contains("(every day)", server.Messages.Single(x => x.TextBody.StartsWith("not shown")).TextBody);
+        Assert.Contains("(every day)", server.Messages.Single(x => x.TextBody!.StartsWith("not shown")).TextBody);
         Assert.Equal(3L, await app.Database.Get<long>("select count(*) from note_alerts where note_id = $1 and emailed_on_utc is not null and email_try_on_utc is null", id));
 
         // The mail server has a problem: a page shows that, and it is tried again

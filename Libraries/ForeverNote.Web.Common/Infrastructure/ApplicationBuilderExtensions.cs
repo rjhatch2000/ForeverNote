@@ -7,7 +7,6 @@ using ForeverNote.Core.Infrastructure.Configuration;
 using ForeverNote.Core.Infrastructure.Endpoints;
 using ForeverNote.Core.Infrastructure.TypeSearch;
 using ForeverNote.Services.Logging;
-using ForeverNote.Web.Common.Middleware;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
@@ -58,7 +57,7 @@ namespace ForeverNote.Web.Common.Infrastructure
                     if (exception == null)
                         return;
 
-                    string authHeader = context.Request.Headers["Authorization"];
+                    string? authHeader = context.Request.Headers["Authorization"];
                     var apiRequest = authHeader != null && authHeader.Split(' ')[0] == "Bearer";
                     if (apiRequest)
                     {
@@ -106,7 +105,7 @@ namespace ForeverNote.Web.Common.Infrastructure
                 //handle 404 Not Found
                 if (context.HttpContext.Response.StatusCode == 404)
                 {
-                    string authHeader = context.HttpContext.Request.Headers[HeaderNames.Authorization];
+                    string? authHeader = context.HttpContext.Request.Headers[HeaderNames.Authorization];
                     var apiRequest = authHeader != null && authHeader.Split(' ')[0] == "Bearer";
 
                     var contentTypeProvider = new FileExtensionContentTypeProvider();
@@ -147,7 +146,7 @@ namespace ForeverNote.Web.Common.Infrastructure
                 if (context.HttpContext.Response.StatusCode != StatusCodes.Status400BadRequest)
                     return Task.CompletedTask;
 
-                string authHeader = context.HttpContext.Request.Headers[HeaderNames.Authorization];
+                string? authHeader = context.HttpContext.Request.Headers[HeaderNames.Authorization];
                 var apiRequest = authHeader != null && authHeader.Split(' ')[0] == "Bearer";
 
                 if (apiRequest) return Task.CompletedTask;
@@ -182,8 +181,8 @@ namespace ForeverNote.Web.Common.Infrastructure
                 var typeSearcher = endpoints.ServiceProvider.GetRequiredService<ITypeSearcher>();
                 var endpointProviders = typeSearcher.ClassesOfType<IEndpointProvider>();
                 var instances = endpointProviders
-                    ////.Where(PluginExtensions.OnlyInstalledPlugins)
-                    .Select(endpointProvider => (IEndpointProvider)Activator.CreateInstance(endpointProvider))
+                    //.Where(PluginExtensions.OnlyInstalledPlugins) //TODO: Enable plugin support and enable?
+                    .Select(endpointProvider => (IEndpointProvider)Activator.CreateInstance(endpointProvider)!)
                     .OrderByDescending(endpointProvider => endpointProvider!.Priority);
 
                 foreach (var endpointProvider in instances)
@@ -210,13 +209,11 @@ namespace ForeverNote.Web.Common.Infrastructure
             //static files
             _ = application.UseStaticFiles(new StaticFileOptions
             {
-
                 OnPrepareResponse = ctx =>
                 {
                     if (!string.IsNullOrEmpty(appConfig.StaticFilesCacheControl))
                         ctx.Context.Response.Headers.Append(HeaderNames.CacheControl, appConfig.StaticFilesCacheControl);
                 }
-
             });
 
             //themes
@@ -298,7 +295,7 @@ namespace ForeverNote.Web.Common.Infrastructure
         /// <param name="application">Builder for configuring an application's request pipeline</param>
         public static void UseForeverNoteHealthChecks(this IApplicationBuilder application)
         {
-            ////_ = application.UseHealthChecks("/health/live");
+            //_ = application.UseHealthChecks("/health/live"); // TODO: enable?
         }
 
         /// <summary>
@@ -356,24 +353,5 @@ namespace ForeverNote.Web.Common.Infrastructure
         {
             _ = application.UseWebMarkupMin();
         }
-
-        /////// <summary>
-        /////// Configure middleware checking whether database is installed
-        /////// </summary>
-        /////// <param name="application">Builder for configuring an application's request pipeline</param>
-        ////public static void UseInstallUrl(this IApplicationBuilder application)
-        ////{
-        ////    _ = application.UseMiddleware<InstallUrlMiddleware>();
-        ////}
-
-        /////// <summary>
-        /////// Configures whether use or not the Header X-Powered-By and its value.
-        /////// </summary>
-        /////// <param name="application">Builder for configuring an application's request pipeline</param>
-        ////public static void UsePoweredBy(this IApplicationBuilder application)
-        ////{
-        ////    _ = application.UseMiddleware<PoweredByMiddleware>();
-        ////}
-
     }
 }

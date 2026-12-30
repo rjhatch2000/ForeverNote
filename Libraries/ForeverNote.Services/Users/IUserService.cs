@@ -154,12 +154,6 @@ namespace ForeverNote.Services.Users
         /// <param name="user">User</param>
         Task UpdateActive(User user);
 
-        /////// <summary>
-        /////// Update the user
-        /////// </summary>
-        /////// <param name="user"></param>
-        ////Task UpdateContributions(User user);
-
         /// <summary>
         /// Updates the user
         /// </summary>
@@ -172,56 +166,6 @@ namespace ForeverNote.Services.Users
         /// <param name="user">User</param>
         Task UpdateUserInAdminPanel(User user);
 
-        /// <summary>
-        /// Reset data required for checkout
-        /// </summary>
-        /// <param name="user">User</param>
-        /// <param name="storeId">Store identifier</param>
-        /// <param name="clearCouponCodes">A value indicating whether to clear coupon code</param>
-        /// <param name="clearCheckoutAttributes">A value indicating whether to clear selected checkout attributes</param>
-        /// <param name="clearLoyaltyPoints">A value indicating whether to clear "Use loyalty points" flag</param>
-        /// <param name="clearShipping">A value indicating whether to clear selected shipping method</param>
-        /// <param name="clearPayment">A value indicating whether to clear selected payment method</param>
-        ////Task ResetCheckoutData(User user, string storeId,
-        ////    bool clearCouponCodes = false, bool clearCheckoutAttributes = false,
-        ////    bool clearLoyaltyPoints = true, bool clearShipping = true, bool clearPayment = true);
-
-        /// <summary>
-        /// Delete guest user records
-        /// </summary>
-        /// <param name="createdFromUtc">Created date from (UTC); null to load all records</param>
-        /// <param name="createdToUtc">Created date to (UTC); null to load all records</param>
-        /// <param name="onlyWithoutShoppingCart">A value indicating whether to delete users only without shopping cart</param>
-        /// <returns>Number of deleted users</returns>
-        ////Task<int> DeleteGuestUsers(DateTime? createdFromUtc, DateTime? createdToUtc, bool onlyWithoutShoppingCart);
-
         #endregion
-
-        ////#region User Group in User
-
-        ////Task InsertUserGroupInUser(UserGroup userGroup, string userId);
-
-        ////Task DeleteUserGroupInUser(UserGroup userGroup, string userId);
-
-        ////#endregion
-
-        ////#region User address
-
-        ////Task DeleteAddress(Address address, string userId);
-        ////Task InsertAddress(Address address, string userId);
-        ////Task UpdateAddress(Address address, string userId);
-        ////Task UpdateBillingAddress(Address address, string userId);
-        ////Task UpdateShippingAddress(Address address, string userId);
-
-        ////#endregion
-
-        ////#region Shopping cart 
-
-        ////Task ClearShoppingCartItem(string userId, IList<ShoppingCartItem> cart);
-        ////Task DeleteShoppingCartItem(string userId, ShoppingCartItem shoppingCartItem);
-        ////Task InsertShoppingCartItem(string userId, ShoppingCartItem shoppingCartItem);
-        ////Task UpdateShoppingCartItem(string userId, ShoppingCartItem shoppingCartItem);
-        ////#endregion
-
     }
 }

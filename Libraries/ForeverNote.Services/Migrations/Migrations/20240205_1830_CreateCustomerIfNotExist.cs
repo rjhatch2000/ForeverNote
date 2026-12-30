@@ -25,7 +25,6 @@ namespace ForeverNote.Services.Migrations.Migrations
         {
             var repository = serviceProvider.GetRequiredService<IRepository<User>>();
 
-            //repository.Table.
             if (repository.Table.Count() < 1)
             {
                 //can be set with the environment variables Admin__Email and Admin__Password

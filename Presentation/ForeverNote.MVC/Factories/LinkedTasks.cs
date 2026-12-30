@@ -45,9 +45,9 @@ namespace ForeverNote.MVC.Factories
         /// </summary>
         /// <param name="openNoteId">The note that is open in the browser, if any</param>
         /// <returns>The version that this note has now, see <see cref="NoteEditTracker.GetVersion"/>, or null when it isn't one of the task</returns>
-        public async Task<string> Update(ProjectTask task, string openNoteId = null)
+        public async Task<string?> Update(ProjectTask task, string? openNoteId = null)
         {
-            string version = null;
+            string? version = null;
             foreach (var noteId in task.NoteIds)
             {
                 using var _ = await _noteEditTracker.Lock(noteId);

@@ -2,7 +2,7 @@
 @model EmailSettings
 
 @{
-    var error = (string)(ViewData["EmailError"] ?? TempData["EmailError"]);
+    var error = (string?)(ViewData["EmailError"] ?? TempData["EmailError"]);
     var names = new Dictionary<EmailSecurity, string>
     {
         [EmailSecurity.StartTls] = "STARTTLS (mostly port 587)",

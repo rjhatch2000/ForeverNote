@@ -43,8 +43,9 @@ namespace ForeverNote.Web.Common.Startup
             //add localization
             _ = services.AddLocalization();
 
-            //////add theme support
-            ////services.AddThemes();
+            //TODO: Add ability to change theme?
+            ////add theme support
+            //services.AddThemes();
 
             //add WebEncoderOptions
             services.AddWebEncoder();
@@ -110,16 +111,8 @@ namespace ForeverNote.Web.Common.Startup
             //use static files feature
             application.UseForeverNoteStaticFiles(appConfig);
 
-            //////check whether database is installed
-            ////if (!performanceConfig.IgnoreInstallUrlMiddleware)
-            ////    application.UseInstallUrl();
-
             //use HTTP session
             _ = application.UseSession();
-
-            //////use powered by
-            ////if (!performanceConfig.IgnoreUsePoweredByMiddleware)
-            ////    application.UsePoweredBy();
 
             // Write streamlined request completion events, instead of the more verbose ones from the framework.
             // To use the default framework request logging instead, remove this line and set the "Microsoft"

@@ -4,7 +4,7 @@ namespace ForeverNote.MVC.Models
 {
     public class TagViewModel
     {
-        public string Tag { get; set; }
-        public NoteCardsViewModel Cards { get; set; }
+        public string Tag { get; set; } = null!;
+        public NoteCardsViewModel Cards { get; set; } = null!;
     }
 }

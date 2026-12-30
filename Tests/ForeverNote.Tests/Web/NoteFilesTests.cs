@@ -29,7 +29,7 @@ public class NoteFilesTests(App app)
         var url = $"/notes/files/{id}/{await app.AddFile(id, name, content)}";
 
         using var download = await app.Client.Get(url);
-        Assert.Equal(content, await download.Content.ReadAsByteArrayAsync());
+        Assert.Equal(content, await download.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Equal("application/octet-stream", download.Content.Headers.ContentType?.MediaType);
         Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
         Assert.Equal(name, download.Content.Headers.ContentDisposition?.FileNameStar);
@@ -41,7 +41,7 @@ public class NoteFilesTests(App app)
 
         using var part = await app.Client.GetPart(url, 100, 199);
         Assert.Equal(HttpStatusCode.PartialContent, part.StatusCode);
-        Assert.Equal(content[100..200], await part.Content.ReadAsByteArrayAsync());
+        Assert.Equal(content[100..200], await part.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class NoteFilesTests(App app)
 
         var fileId = await app.AddFile(id, "video.mp4", content);
         using var download = await app.Client.Get($"/notes/files/{id}/{fileId}");
-        var downloaded = await download.Content.ReadAsByteArrayAsync();
+        var downloaded = await download.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
         Assert.True(content.AsSpan().SequenceEqual(downloaded));
 
         using var tooLarge = await app.Client.PostFile($"/notes/files/{id}", "file", [.. content, 1], "larger.mp4");

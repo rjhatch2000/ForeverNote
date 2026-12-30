@@ -7,7 +7,7 @@ namespace ForeverNote.MVC.Models
         // The largest first
         public static readonly IReadOnlyList<(string Name, int Minutes)> Units = [("days", 24 * 60), ("hours", 60), ("minutes", 1)];
 
-        public ScheduleTask Task { get; set; }
+        public ScheduleTask Task { get; set; } = null!;
         public bool IsRunning { get; set; }
         public DateTime NextRunUtc { get; set; }
 

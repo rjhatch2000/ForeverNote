@@ -21,6 +21,6 @@ namespace ForeverNote.Web.Common.UI
         /// Get system name of menu item that should be selected (expanded)
         /// </summary>
         /// <returns>System name</returns>
-        string GetActiveMenuItemSystemName();
+        string? GetActiveMenuItemSystemName();
     }
 }

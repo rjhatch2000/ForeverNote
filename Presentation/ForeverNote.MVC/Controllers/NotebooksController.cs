@@ -17,7 +17,6 @@ namespace ForeverNote.MVC.Controllers
     public class NotebooksController : Controller
     {
         private readonly NotebookWrapper _notebookWrapper;
-        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly INotebookFactory _notebookFactory;
         private readonly INotebookService _notebookService;
         private readonly INotebookPictureService _notebookPictureService;
@@ -28,7 +27,6 @@ namespace ForeverNote.MVC.Controllers
 
         public NotebooksController(
             NotebookWrapper notebookWrapper,
-            IHttpContextAccessor httpContextAccessor,
             INotebookFactory notebookFactory,
             INotebookService notebookService,
             INotebookPictureService notebookPictureService,
@@ -39,7 +37,6 @@ namespace ForeverNote.MVC.Controllers
         )
         {
             _notebookWrapper = notebookWrapper;
-            _httpContextAccessor = httpContextAccessor;
             _notebookFactory = notebookFactory;
             _notebookService = notebookService;
             _notebookPictureService = notebookPictureService;
@@ -102,7 +99,8 @@ namespace ForeverNote.MVC.Controllers
             _notebookWrapper.ClearCache();
 
             // Redirect to the page we are on...
-            return Redirect(_httpContextAccessor.HttpContext.Request.Headers.Referer);
+            var referrer = Request.Headers.Referer.ToString();
+            return referrer == "" ? RedirectToAction(nameof(Index)) : Redirect(referrer);
         }
 
         private async Task<EditNotebookViewModel> GetEditModel(Core.Domain.Notebooks.Notebook notebook)
@@ -136,7 +134,7 @@ namespace ForeverNote.MVC.Controllers
         /// <summary>
         /// Shows what is wrong on the next page when the file can't be used. The rest of the form is saved anyway.
         /// </summary>
-        private async Task SetPicture(Core.Domain.Notebooks.Notebook notebook, IFormFile file)
+        private async Task SetPicture(Core.Domain.Notebooks.Notebook notebook, IFormFile? file)
         {
             if (file == null)
                 return;
@@ -279,7 +277,7 @@ namespace ForeverNote.MVC.Controllers
 
             _notebookWrapper.ClearCache();
 
-            if (isMove)
+            if (newNotebook != null)
                 return RedirectToAction(nameof(Notebook), new { id = newNotebook.Id });
 
             return string.IsNullOrEmpty(notebook.ParentNotebookId)

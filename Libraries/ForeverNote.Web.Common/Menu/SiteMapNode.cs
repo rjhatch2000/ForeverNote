@@ -19,12 +19,12 @@ namespace ForeverNote.Web.Common.Menu
         /// <summary>
         /// Gets or sets the system name.
         /// </summary>
-        public string SystemName { get; set; }
+        public string? SystemName { get; set; }
 
         /// <summary>
         /// Gets or sets the title.
         /// </summary>
-        public string Title { get; set; }
+        public string Title { get; set; } = "";
 
         /// <summary>
         /// Gets or sets the name of the controller.
@@ -34,12 +34,12 @@ namespace ForeverNote.Web.Common.Menu
         /// </summary>
         public int? Count { get; set; }
 
-        public string ControllerName { get; set; }
+        public string? ControllerName { get; set; }
 
         /// <summary>
         /// Gets or sets the name of the action.
         /// </summary>
-        public string ActionName { get; set; }
+        public string? ActionName { get; set; }
 
         /// <summary>
         /// Gets or sets the route values.
@@ -49,7 +49,7 @@ namespace ForeverNote.Web.Common.Menu
         /// <summary>
         /// Gets or sets the URL.
         /// </summary>
-        public string Url { get; set; }
+        public string? Url { get; set; }
 
         /// <summary>
         /// Gets or sets the child nodes.
@@ -59,12 +59,12 @@ namespace ForeverNote.Web.Common.Menu
         /// <summary>
         /// Gets or sets the icon class (Font Awesome: http://fontawesome.io/)
         /// </summary>
-        public string IconClass { get; set; }
+        public string? IconClass { get; set; }
 
         /// <summary>
         /// Gets or sets the address of a picture to show instead of the icon, or null
         /// </summary>
-        public string PictureUrl { get; set; }
+        public string? PictureUrl { get; set; }
 
         /// <summary>
         /// Gets or sets the item is visible

@@ -41,7 +41,6 @@ namespace ForeverNote.API.Controllers
             //TODO: make sure this is Authorized
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
             var note = await _noteService.GetNoteById(noteId);
 
             //TODO: Make sure this returns what we expect it to...
@@ -107,7 +106,6 @@ namespace ForeverNote.API.Controllers
         {
             ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
 
-            //model = await _mediator.Send(new AddNoteCommand() { Model = model });
             if (string.IsNullOrWhiteSpace(model?.Title) && string.IsNullOrWhiteSpace(model?.Body))
                 return BadRequest("A note needs a title or a text.");
 
@@ -128,11 +126,11 @@ namespace ForeverNote.API.Controllers
         private async Task<Note?> GetEntity(NoteUpdateModel? model)
         {
             var note = await _noteService.GetNoteById(model?.Id, isDeleted: true);
-            if (note == null)
+            if (note == null || model == null)
                 return null;
 
             // The model has no tags, so keep the ones the note has. The day that it was made can't change.
-            var entity = model!.ToEntity();
+            var entity = model.ToEntity();
             foreach (var tag in note.NoteTags)
                 entity.NoteTags.Add(tag);
             entity.BodyIsHtml = model.BodyIsHtml ?? note.BodyIsHtml;
@@ -155,10 +153,6 @@ namespace ForeverNote.API.Controllers
                 return NotFound();
             await _noteService.UpdateNoteAsync(entity);
 
-            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
-            ////if (!note.Any()) return NotFound();
-
-            ////model = await _mediator.Send(new UpdateNoteCommand() { Model = model });
             return Ok(model);
         }
 
@@ -177,31 +171,8 @@ namespace ForeverNote.API.Controllers
                 return NotFound();
             await _noteService.UpdateNoteAsync(entity, false);
 
-            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(model.Id));
-            ////if (!note.Any()) return NotFound();
-
-            ////model = await _mediator.Send(new UpdateNoteCommand() { Model = model });
             return Ok(model);
         }
-
-        ////[SwaggerOperation(summary: "Update entity in Note (delta)", OperationId = "UpdateNotePatch")]
-        ////[HttpPatch]
-        ////[ProducesResponseType((int)HttpStatusCode.Forbidden)]
-        ////[ProducesResponseType((int)HttpStatusCode.OK)]
-        ////[ProducesResponseType((int)HttpStatusCode.BadRequest)]
-        ////[ProducesResponseType((int)HttpStatusCode.NotFound)]
-        ////public async Task<IActionResult> Patch([FromODataUri] string key, [FromBody] JsonPatchDocument<NoteDto> model)
-        ////{
-        ////    ////if (!await _permissionService.Authorize(PermissionSystemName.Notes)) return Forbid();
-
-        ////    var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
-        ////    if (!note.Any()) return NotFound();
-
-        ////    var nb = note.FirstOrDefault();
-        ////    model.ApplyTo(nb);
-        ////    await _mediator.Send(new UpdateNoteCommand() { Model = nb });
-        ////    return Ok();
-        ////}
 
         [SwaggerOperation(summary: "Soft Delete entity from Note", OperationId = "SoftDeleteNote")]
         [HttpDelete]
@@ -216,10 +187,7 @@ namespace ForeverNote.API.Controllers
             if (note == null)
                 return NotFound();
             note.IsDeleted = true;
-            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
-            ////if (!note.Any()) return NotFound();
 
-            ////await _mediator.Send(new DeleteNoteCommand() { Model = note.FirstOrDefault() });
             await _noteService.UpdateNoteAsync(note, false);
             return Ok();
         }
@@ -236,10 +204,7 @@ namespace ForeverNote.API.Controllers
             var note = await _noteService.GetNoteById(key);
             if (note == null)
                 return NotFound();
-            ////var note = await _mediator.Send(new GetGenericQuery<NoteDto, Core.Domain.Notes.Note>(key));
-            ////if (!note.Any()) return NotFound();
 
-            ////await _mediator.Send(new DeleteNoteCommand() { Model = note.FirstOrDefault() });
             await _noteService.DeleteNote(note);
             return Ok();
         }

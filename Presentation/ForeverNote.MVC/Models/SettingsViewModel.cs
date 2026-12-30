@@ -17,7 +17,7 @@ namespace ForeverNote.MVC.Models
         [Required(ErrorMessage = "The app needs a name.")]
         [StringLength(40, ErrorMessage = "Use at most {1} characters.")]
         [Display(Name = "Name of the app")]
-        public string AppName { get; set; }
+        public string AppName { get; set; } = null!;
 
         [Display(Name = "A notebook also shows the notes in the notebooks inside it")]
         public bool ShowNotesOfNotebooksInside { get; set; }

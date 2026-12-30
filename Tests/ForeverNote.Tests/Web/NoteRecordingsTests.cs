@@ -18,7 +18,7 @@ public class NoteRecordingsTests(App app)
 
         using var recording = await app.Client.Get(url);
         Assert.Equal("audio/webm", recording.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(content, await recording.Content.ReadAsByteArrayAsync());
+        Assert.Equal(content, await recording.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Contains("1:02:05", await app.Client.GetPage($"/notes/note/{id}"));
 
         using var renamed = await app.Client.Post($"{url}/update", new() { ["title"] = " A <b>title</b> " });
@@ -41,7 +41,7 @@ public class NoteRecordingsTests(App app)
         using var part = await app.Client.GetPart($"/notes/recordings/{id}/{recordingId}", 100, 199);
 
         Assert.Equal(HttpStatusCode.PartialContent, part.StatusCode);
-        Assert.Equal(content[100..200], await part.Content.ReadAsByteArrayAsync());
+        Assert.Equal(content[100..200], await part.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

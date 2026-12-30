@@ -24,7 +24,7 @@ public class NoteImagesTests(App app)
         var url = $"/notes/images/{id}/{await GetPictureIds(id)}";
         using var image = await app.Client.Get(url);
         Assert.Equal(type, image.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(content, await image.Content.ReadAsByteArrayAsync());
+        Assert.Equal(content, await image.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
 
         using var updated = await app.Client.Post($"{url}/update", new() { ["title"] = "A <b>title</b>", ["description"] = "" });
         Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);

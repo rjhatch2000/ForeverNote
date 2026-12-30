@@ -67,7 +67,7 @@
 
         <div id="review-inbox" class="card">
             @{ await Header("1. Empty the Inbox", "Move notes to a notebook, or make tasks of them.", Model.InboxNoteCount == 0); }
-            @if (Model.InboxNoteCount > 0)
+            @if (Model.Inbox != null && Model.InboxNoteCount > 0)
             {
                 <div class="card-body py-2"><a href="/notebooks/notebook/@Model.Inbox.Id">@Model.InboxNoteCount.ToString("N0") @(Model.InboxNoteCount == 1 ? "note" : "notes") in @(await NotebookWrapper.GetInboxName())</a></div>
             }

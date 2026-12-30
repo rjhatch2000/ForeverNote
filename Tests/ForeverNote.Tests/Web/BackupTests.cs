@@ -173,9 +173,9 @@ public class BackupTests(OwnAppWithTasks app) : IClassFixture<OwnAppWithTasks>, 
         Assert.Null(await app.GetNote<string>(later, "id"));
         var image = Regex.Match(await app.Client.GetPage($"/notes/note/{id}"), $"/notes/images/{id}/\\w+").Value;
         using var response = await app.Client.Get(image);
-        Assert.Equal(CreateImage(30, 20), await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(CreateImage(30, 20), await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         using var fileResponse = await app.Client.Get(file);
-        Assert.Equal([7, 8, 9], await fileResponse.Content.ReadAsByteArrayAsync());
+        Assert.Equal([7, 8, 9], await fileResponse.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         await Run(BACKUP);
         Assert.True(File.Exists(Path.Combine(app.GetFilesFolder(), file.Split('/').Last())));
     }
@@ -202,7 +202,7 @@ public class BackupTests(OwnAppWithTasks app) : IClassFixture<OwnAppWithTasks>, 
         // Another computer, with only the second folder
         Directory.Delete(app.GetFilesFolder(), recursive: true);
         using (var response = await app.Client.Get($"/notes/files/{id}/{file}"))
-            Assert.Equal([1, 2, 3], await response.Content.ReadAsByteArrayAsync());
+            Assert.Equal([1, 2, 3], await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         await Run(COPY);
         Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(app.GetFilesFolder(), file)));
 

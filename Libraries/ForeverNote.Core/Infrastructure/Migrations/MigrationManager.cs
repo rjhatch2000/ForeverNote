@@ -22,7 +22,7 @@ namespace ForeverNote.Core.Infrastructure.Migrations
         public IEnumerable<IMigration> GetAllMigrations()
         {
             return _migrationConfigurations
-                ////.Where(PluginExtensions.OnlyInstalledPlugins)
+                //.Where(PluginExtensions.OnlyInstalledPlugins) //TODO: add plugin support and enable?
                 .Select(mg => (IMigration)Activator.CreateInstance(mg))
                 .OrderBy(mg => mg!.Priority);
         }

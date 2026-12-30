@@ -180,12 +180,12 @@ namespace ForeverNote.Web.Common.Startup
             ////var typeSearcher = new TypeSearcher();
             var settings = new List<ISettings>
             {
-                (ISettings)Activator.CreateInstance(typeof(UserSettings)),
-                (ISettings)Activator.CreateInstance(typeof(CommonSettings)),
-                (ISettings)Activator.CreateInstance(typeof(SecuritySettings)),
-                (ISettings)Activator.CreateInstance(typeof(MediaSettings)),
-                (ISettings)Activator.CreateInstance(typeof(StorageSettings)),
-                (ISettings)Activator.CreateInstance(typeof(NoteAppSettings)),
+                new UserSettings(),
+                new CommonSettings(),
+                new SecuritySettings(),
+                new MediaSettings(),
+                new StorageSettings(),
+                new NoteAppSettings(),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),
                 ////(ISettings)Activator.CreateInstance(typeof(CatalogSettings)),

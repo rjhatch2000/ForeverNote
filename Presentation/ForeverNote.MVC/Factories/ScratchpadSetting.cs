@@ -32,7 +32,7 @@ namespace ForeverNote.MVC.Factories
         }
 
         /// <returns>Null when there is none, or when it is in the trash</returns>
-        public async Task<Note> Get()
+        public async Task<Note?> Get()
         {
             var user = await _authenticationService.GetAuthenticatedUser();
             if (user == null)

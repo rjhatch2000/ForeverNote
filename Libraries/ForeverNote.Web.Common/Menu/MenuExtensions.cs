@@ -17,7 +17,7 @@ namespace ForeverNote.Web.Common.Menu
         /// <param name="node">Node</param>
         /// <param name="systemName">System name</param>
         /// <returns>Result</returns>
-        public static bool ContainsSystemName(this SiteMapNode node, string systemName)
+        public static bool ContainsSystemName(this SiteMapNode node, string? systemName)
         {
             if (node == null)
                 throw new ArgumentNullException(nameof(node));

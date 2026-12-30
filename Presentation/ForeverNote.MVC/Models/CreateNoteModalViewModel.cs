@@ -6,17 +6,17 @@ namespace ForeverNote.MVC.Models
     public class CreateNoteModalViewModel
     {
         [DisplayName("Notebook")]
-        public string SelectedNotebookId { get; set; }
+        public string? SelectedNotebookId { get; set; }
 
-        public IList<SelectListItem> AvailableNotebooks { get; set; }
+        public IList<SelectListItem> AvailableNotebooks { get; set; } = null!;
 
         [DisplayName("Title")]
-        public string Title { get; set; }
+        public string? Title { get; set; }
 
         [DisplayName("Note")]
-        public string Body { get; set; }
+        public string? Body { get; set; }
 
         [DisplayName("Tags (separated by commas)")]
-        public string Tags { get; set; }
+        public string? Tags { get; set; }
     }
 }
