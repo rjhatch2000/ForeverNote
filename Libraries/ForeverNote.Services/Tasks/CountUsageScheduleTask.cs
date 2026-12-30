@@ -9,12 +9,18 @@ namespace ForeverNote.Services.Tasks
     public class CountUsageScheduleTask : IScheduleTask
     {
         private readonly UsageReport _usageReport;
+        private readonly ContentStore _contentStore;
 
-        public CountUsageScheduleTask(UsageReport usageReport)
+        public CountUsageScheduleTask(UsageReport usageReport, ContentStore contentStore)
         {
+            _contentStore = contentStore;
             _usageReport = usageReport;
         }
 
-        public Task Execute() => _usageReport.Count();
+        public async Task Execute()
+        {
+            await _usageReport.Count();
+            await _contentStore.MeasureSizes();
+        }
     }
 }

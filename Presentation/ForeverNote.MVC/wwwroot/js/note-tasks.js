@@ -37,7 +37,7 @@
         if (response.redirected)
             throw new Error('You are signed out. Sign in again in another tab, then try again.');
         if (!response.ok)
-            throw new Error(response.status === 404 ? 'The note was deleted.' : 'Something went wrong on the server.');
+            throw new Error(response.status === 403 ? await response.text() : response.status === 404 ? 'The note was deleted.' : 'Something went wrong on the server.');
 
         section.querySelector('.note-task-list').outerHTML = await response.text();
         var list = section.querySelector('.note-task-list');

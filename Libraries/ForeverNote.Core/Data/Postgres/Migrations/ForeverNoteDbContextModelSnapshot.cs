@@ -595,6 +595,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("seo_filename");
 
+                    b.Property<long?>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
                     b.Property<string>("Style")
                         .HasColumnType("text")
                         .HasColumnName("style");
@@ -1299,6 +1303,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("NoteId")
                         .HasColumnType("text")
                         .HasColumnName("note_id");
+
+                    b.Property<long?>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
 
                     b.Property<string>("Title")
                         .HasColumnType("text")
@@ -2217,6 +2225,26 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("GenericAttributes")
                         .HasColumnType("jsonb")
                         .HasColumnName("generic_attributes");
+
+                    b.Property<int?>("MaxMegabytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_megabytes");
+
+                    b.Property<int?>("MaxNotebooks")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_notebooks");
+
+                    b.Property<int?>("MaxNotes")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_notes");
+
+                    b.Property<int?>("MaxProjects")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_projects");
+
+                    b.Property<int?>("MaxTasks")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_tasks");
 
                     b.Property<string>("Name")
                         .HasColumnType("text")

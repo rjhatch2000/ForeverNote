@@ -3,6 +3,7 @@ using ForeverNote.Core.Models.Extensions;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Models.Notes;
 using ForeverNote.Services.Notes;
+using ForeverNote.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
@@ -21,12 +22,15 @@ namespace ForeverNote.API.Controllers
     {
         private readonly INoteImageService _noteImageService;
         private readonly INoteService _noteService;
+        private readonly UsageLimits _usageLimits;
 
         public NoteController(
             INoteImageService noteImageService,
-            INoteService noteService
+            INoteService noteService,
+            UsageLimits usageLimits
         )
         {
+            _usageLimits = usageLimits;
             _noteImageService = noteImageService;
             _noteService = noteService;
         }
@@ -99,6 +103,9 @@ namespace ForeverNote.API.Controllers
         {
             if (string.IsNullOrWhiteSpace(model?.Title) && string.IsNullOrWhiteSpace(model?.Body))
                 return BadRequest("A note needs a title or a text.");
+
+            // Before its images are stored
+            await _usageLimits.CheckNewNote();
 
             var entity = model.ToEntity();
             // Postgres text can't contain \0

@@ -20,6 +20,8 @@
             var response = await fetch(form.action, { method: 'POST', body: values });
             if (response.redirected)
                 showError('You are signed out. Sign in again, then try again.');
+            else if (response.status === 403)
+                showError('Nothing was imported. ' + await response.text());
             else if (!response.ok)
                 showError('Something went wrong on the server. Nothing was imported.');
             else

@@ -126,7 +126,7 @@
         if (response.status === 404)
             throw new Error('This can\'t be undone anymore.');
         if (!response.ok)
-            throw new Error(response.status === 400 ? 'This value is not possible.' : 'Something went wrong on the server.');
+            throw new Error(response.status === 403 ? await response.text() : response.status === 400 ? 'This value is not possible.' : 'Something went wrong on the server.');
         var parent = document.createElement('table');
         parent.innerHTML = await response.text();
         var rows = parent.tBodies[0];

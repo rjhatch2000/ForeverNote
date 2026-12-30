@@ -35,6 +35,8 @@ namespace ForeverNote.MVC.Controllers
 
         private static string GetText(Role role) => string.Join(", ", role.GetPermissions().Order().Select(PermissionTexts.GetName)) is { Length: > 0 } text ? text : "Nothing extra";
 
+        private static string GetAllText(Role role) => GetText(role) + (LimitTexts.Describe(role) is { Length: > 0 } limits ? $" ({limits})" : "");
+
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
@@ -48,31 +50,38 @@ namespace ForeverNote.MVC.Controllers
             return View(new RolesViewModel(roles, counts, canChange));
         }
 
-        private async Task<ViewResult> Show(string? id, string name, IReadOnlySet<Permission> permissions, string? error = null)
+        private async Task<ViewResult> Show(string? id, string name, IReadOnlySet<Permission> permissions, IReadOnlyDictionary<Limit, string?> limits, string? error = null)
         {
-            return View("Edit", new RoleViewModel(id, name, permissions, _roleService.GetPermissions(await _currentAccount.Get()), error));
+            var user = await _currentAccount.Get();
+            return View("Edit", new RoleViewModel(id, name, permissions, _roleService.GetPermissions(user), limits, user.IsAdministrator, error));
         }
 
+        private static Dictionary<Limit, string?> GetFields(Role? role) => LimitTexts.All.ToDictionary(x => x, x => role?.GetLimit(x)?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
         [HttpGet("new")]
-        public async Task<IActionResult> New() => await Show(null, "", new HashSet<Permission>());
+        public async Task<IActionResult> New() => await Show(null, "", new HashSet<Permission>(), GetFields(null));
 
         [HttpGet("{id}")]
         public async Task<IActionResult> Edit(string id)
         {
-            return await _roleService.GetRole(id) is { } role && await CanChange(role) ? await Show(id, role.Name, role.GetPermissions()) : RedirectToAction(nameof(Index));
+            return await _roleService.GetRole(id) is { } role && await CanChange(role) ? await Show(id, role.Name, role.GetPermissions(), GetFields(role)) : RedirectToAction(nameof(Index));
         }
 
         [HttpPost("save")]
-        public async Task<IActionResult> Save(string? id, string? name, Permission[] permissions)
+        public async Task<IActionResult> Save(string? id, string? name, Permission[] permissions, Limit[] noLimit)
         {
+            var fields = LimitTexts.All.ToDictionary(x => x, x => noLimit.Contains(x) ? $"{Role.NO_LIMIT}" : Request.Form[$"max{x}"].ToString().Trim());
+            // Something that isn't a number is refused, like one that is too small
+            var limits = fields.ToDictionary(x => x.Key, x => x.Value == "" ? null
+                : int.TryParse(x.Value, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var number) && (number >= 0 || noLimit.Contains(x.Key)) ? number : (int?)int.MinValue);
             id = string.IsNullOrEmpty(id) ? null : id;
             var before = id == null ? null : await _roleService.GetRole(id);
-            if (await _roleService.Save((await _currentAccount.Get()).Id, id, name, permissions) is { } error)
-                return await Show(id, before?.IsEveryone == true ? before.Name : name ?? "", permissions.ToHashSet(), error);
+            if (await _roleService.Save((await _currentAccount.Get()).Id, id, name, permissions, limits) is { } error)
+                return await Show(id, before?.IsEveryone == true ? before.Name : name ?? "", permissions.ToHashSet(), fields.ToDictionary(x => x.Key, x => (string?)x.Value), error);
 
             var role = _roleService.GetRoles().First(x => id == null ? x.Name.Equals(name!.Trim(), StringComparison.OrdinalIgnoreCase) : x.Id == id);
             await _accessLog.Add(before == null ? "Made the role" : "Changed the role", role.Name,
-                (before == null || before.Name == role.Name ? "" : $"It was called {before.Name}. ") + (before == null ? "" : $"Before: {GetText(before)}. Now: ") + GetText(role));
+                (before == null || before.Name == role.Name ? "" : $"It was called {before.Name}. ") + (before == null ? "" : $"Before: {GetAllText(before)}. Now: ") + GetAllText(role));
             TempData[MESSAGE] = $"{role.Name} was saved.";
             return RedirectToAction(nameof(Index));
         }
@@ -82,7 +91,7 @@ namespace ForeverNote.MVC.Controllers
         {
             if (await _roleService.Delete((await _currentAccount.Get()).Id, id) is not { } role)
                 return NotFound();
-            await _accessLog.Add("Deleted the role", role.Name, GetText(role));
+            await _accessLog.Add("Deleted the role", role.Name, GetAllText(role));
             TempData[MESSAGE] = $"{role.Name} was deleted.";
             return RedirectToAction(nameof(Index));
         }

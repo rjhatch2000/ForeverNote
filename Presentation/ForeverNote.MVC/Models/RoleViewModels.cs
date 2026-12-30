@@ -8,10 +8,22 @@ namespace ForeverNote.MVC.Models
 
     /// <param name="Id">Null for a new one</param>
     /// <param name="Allowed">What this user can do, and so can allow others</param>
-    public record RoleViewModel(string? Id, string Name, IReadOnlySet<Permission> Permissions, IReadOnlySet<Permission> Allowed, string? Error = null);
+    /// <param name="Limits">As they are in the fields. NO_LIMIT when the role takes the limits of others away.</param>
+    /// <param name="CanLimit">Whether this user can change the limits</param>
+    public record RoleViewModel(string? Id, string Name, IReadOnlySet<Permission> Permissions, IReadOnlySet<Permission> Allowed, IReadOnlyDictionary<Limit, string?> Limits, bool CanLimit, string? Error = null);
 
     /// <param name="Page">From 1</param>
     public record AccessLogViewModel(IList<AccessLogEntry> Entries, int Page, bool HasMore);
+
+    public static class LimitTexts
+    {
+        /// <summary>In the order of the pages</summary>
+        public static IReadOnlyList<Limit> All { get; } = [Limit.Notes, Limit.Notebooks, Limit.Tasks, Limit.Projects, Limit.Megabytes];
+
+        /// <summary>Like "100 notes, no limit for tasks", or empty</summary>
+        public static string Describe(Role role) => string.Join(", ", All.Where(x => role.GetLimit(x) != null).Select(x =>
+            role.GetLimit(x) == Role.NO_LIMIT ? $"no limit for {x.ToString().ToLowerInvariant()}" : $"at most {role.GetLimit(x)!.Value.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture)} {x.ToString().ToLowerInvariant()}"));
+    }
 
     public static class PermissionTexts
     {

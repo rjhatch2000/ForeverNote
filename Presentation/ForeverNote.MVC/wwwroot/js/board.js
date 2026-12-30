@@ -194,6 +194,8 @@
                 error = 'You are signed out. Sign in again, then try again.';
             else if (response.status === 404)
                 error = ERRORS[action][1];
+            else if (response.status === 403)
+                error = await response.text();
             else if (!response.ok)
                 error = 'Something went wrong on the server.';
             else {

@@ -193,6 +193,8 @@ namespace ForeverNote.Core.Data.Postgres
         {
             SetOwners();
             SetDeletedOn();
+            if (IsRestricted && LimitCheck.IsNeeded(this) && LimitCheck.Create(this, CurrentUserId, default).GetAwaiter().GetResult() is { } check)
+                return SaveWithin(check, acceptAllChangesOnSuccess, default).GetAwaiter().GetResult();
             try
             {
                 return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -209,6 +211,29 @@ namespace ForeverNote.Core.Data.Postgres
         {
             SetOwners();
             SetDeletedOn();
+            if (IsRestricted && LimitCheck.IsNeeded(this) && await LimitCheck.Create(this, CurrentUserId, cancellationToken) is { } check)
+                return await SaveWithin(check, acceptAllChangesOnSuccess, cancellationToken);
+            return await Save(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        /// <summary>
+        /// Saves it, or nothing at all when that goes over a limit of the user. What the app does by itself has no limits.
+        /// </summary>
+        /// <exception cref="LimitException"></exception>
+        private async Task<int> SaveWithin(LimitCheck check, bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+        {
+            // An import has one for everything, and undoes it itself
+            await using var transaction = Database.CurrentTransaction == null ? await Database.BeginTransactionAsync(cancellationToken) : null;
+            await check.Start(cancellationToken);
+            var count = await Save(acceptAllChangesOnSuccess, cancellationToken);
+            await check.Finish(cancellationToken);
+            if (transaction != null)
+                await transaction.CommitAsync(cancellationToken);
+            return count;
+        }
+
+        private async Task<int> Save(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+        {
             try
             {
                 return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);

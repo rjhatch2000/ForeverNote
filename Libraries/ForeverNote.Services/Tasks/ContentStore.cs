@@ -4,6 +4,7 @@ using ForeverNote.Core.Domain.Media;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Extensions;
 using ForeverNote.Services.Configuration;
+using ForeverNote.Services.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
@@ -39,10 +40,12 @@ namespace ForeverNote.Services.Tasks
         private readonly ForeverNoteDbContext _context;
         private readonly ISettingService _settingService;
         private readonly ILogger<ContentStore> _logger;
+        private readonly UsageLimits _usageLimits;
         private readonly List<string> _added = new();
 
-        public ContentStore(ForeverNoteDbContext context, ISettingService settingService, ILogger<ContentStore> logger)
+        public ContentStore(ForeverNoteDbContext context, ISettingService settingService, ILogger<ContentStore> logger, UsageLimits usageLimits)
         {
+            _usageLimits = usageLimits;
             _context = context;
             _settingService = settingService;
             _logger = logger;
@@ -99,8 +102,12 @@ namespace ForeverNote.Services.Tasks
         /// Stores the content of a new image, recording or file
         /// </summary>
         /// <returns>What the column of the row has to be</returns>
+        /// <exception cref="LimitException"></exception>
         public async Task<byte[]> Add(string id, byte[] content)
         {
+            // Saving the row checks it too, but then the file is there already
+            await _usageLimits.CheckSize();
+
             var settings = Settings;
             if (settings.InDatabase || content.Length == 0)
                 return content;
@@ -262,6 +269,26 @@ namespace ForeverNote.Services.Tasks
             Kind.Recording => All<NoteRecording>().Where(x => x.Id == item.Id).Select(x => x.Content).FirstOrDefaultAsync(cancellationToken),
             _ => All<Picture>().Where(x => x.Id == item.Id).Select(x => x.PictureBinary).FirstOrDefaultAsync(cancellationToken),
         };
+
+        /// <summary>
+        /// Stores the size of images and recordings from before that was done. The ones in the database were done by the migration.
+        /// What is on a drive that isn't connected waits for the next time.
+        /// </summary>
+        public async Task MeasureSizes()
+        {
+            foreach (var id in await All<Picture>().Where(x => x.Size == null).Select(x => x.Id).ToListAsync())
+                if (GetSize(id) is { } size)
+                    _ = await All<Picture>().Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Size, size));
+            foreach (var id in await All<NoteRecording>().Where(x => x.Size == null).Select(x => x.Id).ToListAsync())
+                if (GetSize(id) is { } size)
+                    _ = await All<NoteRecording>().Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Size, size));
+        }
+
+        private long? GetSize(string id)
+        {
+            using var file = OpenFile(id, GetRoots());
+            return file?.Length;
+        }
 
         /// <returns>False when the row was deleted in the meantime</returns>
         private async Task<bool> SetColumn(Item item, byte[] content) => await (item.Kind switch

@@ -38,6 +38,7 @@ ForeverNote.Core.Infrastructure.StartupBase.ConfigureServices(builder.Services, 
 // API Service DI
 builder.Services.AddScoped<INotebookFactory, NotebookFactory>();
 builder.Services.AddOwners();
+builder.Services.AddLimits();
 
 var app = builder.Build();
 

@@ -23,9 +23,11 @@ namespace ForeverNote.MVC.Controllers
         private readonly EmailSender _emailSender;
         private readonly CurrentAccount _currentAccount;
         private readonly AccessLog _accessLog;
+        private readonly UsageLimits _usageLimits;
 
-        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender, CurrentAccount currentAccount, AccessLog accessLog)
+        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender, CurrentAccount currentAccount, AccessLog accessLog, UsageLimits usageLimits)
         {
+            _usageLimits = usageLimits;
             _noteAppSettings = noteAppSettings;
             _notebookWrapper = notebookWrapper;
             _settingService = settingService;
@@ -44,6 +46,7 @@ namespace ForeverNote.MVC.Controllers
         {
             if (await _currentAccount.Can(Permission.ManageSettings))
                 await SetStorage();
+            ViewData["Usage"] = await _usageLimits.Get();
             return View(GetModel());
         }
 

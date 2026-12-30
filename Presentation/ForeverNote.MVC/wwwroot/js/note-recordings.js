@@ -68,7 +68,7 @@
         if (response.redirected)
             throw new Error('You are signed out. Sign in again in another tab, then try again.');
         if (!response.ok)
-            throw new Error((response.status === 400 || response.status === 404) && await response.text() || 'Something went wrong on the server.');
+            throw new Error([400, 403, 404].includes(response.status) && await response.text() || 'Something went wrong on the server.');
         return response.text();
     }
 

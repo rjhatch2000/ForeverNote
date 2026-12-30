@@ -100,6 +100,8 @@
                 error = 'You are signed out. Sign in again, then try again.';
             else if (response.status === 404)
                 error = isTask ? 'The task was deleted.' : 'The note was deleted.';
+            else if (response.status === 403)
+                error = await response.text();
             else if (response.status === 409)
                 error = 'The note was changed, and this item is not in it anymore. Reload the page to see what is.';
             else if (!response.ok)

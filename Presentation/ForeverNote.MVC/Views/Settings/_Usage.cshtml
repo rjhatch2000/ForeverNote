@@ -1,0 +1,37 @@
+@using ForeverNote.Core.Data.Postgres
+@using ForeverNote.Core.Domain.Users
+@model ValueTuple<AccountLimits, UserUsage>
+
+@{
+    var (limits, usage) = Model;
+    string Number(decimal number) => number.ToString("#,0", CultureInfo.InvariantCulture);
+    string Size(long bytes) => ((decimal)bytes / UserUsage.MEGABYTE).ToString(bytes < 100 * UserUsage.MEGABYTE ? "#,0.0" : "#,0", CultureInfo.InvariantCulture);
+}
+
+<div id="usage" class="card">
+    <div class="card-body">
+        <h5>What you use</h5>
+        <table class="table table-sm mb-2">
+            <tbody>
+                @foreach (var limit in LimitTexts.All)
+                {
+                    <tr data-limit="@limit">
+                        <th scope="row" class="fw-normal">@limit</th>
+                        <td class="text-end">
+                            @(limit == Limit.Megabytes ? Size(usage.Bytes) : Number(usage.Get(limit)))@(limits.Get(limit) is { } maximum ? $" of {Number(maximum)}" : "")
+                            @if (limits.IsOver(limit, usage))
+                            {
+                                <span class="badge text-bg-danger ms-1">Over the limit</span>
+                            }
+                            else if (limits.IsFull(limit, usage))
+                            {
+                                <span class="badge text-bg-warning ms-1">Full</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <small class="d-block text-muted">Without what is in the trash. The Inbox isn't counted as a notebook.</small>
+    </div>
+</div>

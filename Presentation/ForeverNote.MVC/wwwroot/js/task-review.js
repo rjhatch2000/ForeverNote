@@ -10,7 +10,7 @@
         if (response.redirected)
             throw new Error('You are signed out. Sign in again in another tab, then try again.');
         if (!response.ok)
-            throw new Error(response.status === 404 ? 'This can\'t be undone anymore.' : 'Something went wrong on the server.');
+            throw new Error(response.status === 403 ? await response.text() : response.status === 404 ? 'This can\'t be undone anymore.' : 'Something went wrong on the server.');
         var parent = document.createElement('table');
         parent.innerHTML = await response.text();
         var result = parent.tBodies[0].dataset;

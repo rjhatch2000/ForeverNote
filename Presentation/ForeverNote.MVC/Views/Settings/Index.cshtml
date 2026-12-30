@@ -1,3 +1,4 @@
+@using ForeverNote.Core.Data.Postgres
 @model SettingsViewModel
 @inject ForeverNote.Services.Users.AccountRegistration Registration
 
@@ -20,6 +21,10 @@
                 @if (TempData["SettingsSaved"] != null)
                 {
                     <div class="alert alert-success" role="status">Your settings were saved.</div>
+                }
+                @if (ViewData["Usage"] is ValueTuple<AccountLimits, UserUsage> usage)
+                {
+                    <partial name="_Usage" model="usage" />
                 }
                 @if (canChange)
                 {

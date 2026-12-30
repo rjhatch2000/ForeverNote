@@ -14,6 +14,8 @@ namespace ForeverNote.Services.Users
     /// </summary>
     public class RoleService
     {
+        public const int MAX_LIMIT = 1_000_000_000;
+
         // One change at a time, so two of them can't both rely on what the other one takes away
         private static readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -102,8 +104,9 @@ namespace ForeverNote.Services.Users
         }
 
         /// <param name="id">Null for a new one</param>
+        /// <param name="limits">Only an administrator can change them. For the others they stay as they are.</param>
         /// <returns>What is wrong, or null when it is saved</returns>
-        public async Task<string> Save(string userId, string id, string name, IEnumerable<Permission> permissions)
+        public async Task<string> Save(string userId, string id, string name, IEnumerable<Permission> permissions, IReadOnlyDictionary<Limit, int?> limits)
         {
             await _lock.WaitAsync();
             try
@@ -125,6 +128,13 @@ namespace ForeverNote.Services.Users
                 role.PermissionNames = permissions.Where(Enum.IsDefined).Distinct().Order().Select(x => x.ToString()).ToList();
                 if (!CanGive(user, role))
                     return "You can only allow what you can do yourself.";
+                if (user.IsAdministrator)
+                {
+                    if (limits.Values.Any(x => x is < Role.NO_LIMIT or > MAX_LIMIT))
+                        return $"A limit is a whole number from 0 to {MAX_LIMIT:#,0}.";
+                    foreach (var (limit, value) in limits)
+                        role.SetLimit(limit, value);
+                }
 
                 role.UpdatedOnUtc = DateTime.UtcNow;
                 _ = id == null ? await _roleRepository.InsertAsync(role) : await _roleRepository.UpdateAsync(role);
@@ -140,14 +150,14 @@ namespace ForeverNote.Services.Users
         /// <summary>
         /// Also takes it from everyone who has it
         /// </summary>
-        /// <returns>The role, or null when it can't be deleted by this user</returns>
+        /// <returns>The role, or null when it can't be deleted by this user. With limits only an administrator can, because others would lose their limit.</returns>
         public async Task<Role> Delete(string userId, string id)
         {
             await _lock.WaitAsync();
             try
             {
                 var user = await GetManager(userId);
-                if (await GetRole(id) is not { IsAdministrator: false, IsEveryone: false } role || !CanGive(user, role))
+                if (await GetRole(id) is not { IsAdministrator: false, IsEveryone: false } role || !CanGive(user, role) || role.HasLimits && !user.IsAdministrator)
                     return null;
 
                 foreach (var other in _userRepository.Table.Where(x => x.RoleIds.Contains(id)).ToList())

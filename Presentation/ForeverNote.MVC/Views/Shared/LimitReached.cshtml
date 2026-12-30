@@ -1,0 +1,18 @@
+@model string
+@{
+    ViewData["Title"] = "Limit reached";
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>Limit reached</h2>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div id="limit-reached" class="alert alert-danger" role="alert">Nothing was saved. @Model</div>
+        <p>If you typed something, go back in your browser: it can still be there.</p>
+        <a href="/settings#usage">What you use</a>
+    </div>
+</section>

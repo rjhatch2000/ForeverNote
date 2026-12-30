@@ -523,9 +523,12 @@
         if (!hasFailed)
             show('Saving...');
 
-        var response, result;
+        var response, result, refusal;
         try {
             response = await send(content, false);
+            // Over a limit. A text that is shorter can be saved again.
+            if (response.status === 403)
+                refusal = await response.text();
             if (response.ok && !response.redirected || response.status === 409)
                 result = await response.json();
         } catch {
@@ -541,6 +544,11 @@
         }
         if (response && response.status === 404) {
             block('Not saved: this note was deleted.');
+            return false;
+        }
+        if (refusal) {
+            hasFailed = true;
+            show('Not saved: ' + refusal, true);
             return false;
         }
         if (!result) {

@@ -92,7 +92,7 @@
             var response = await postForm(url + '/' + id + '/update', draft);
             if (response.redirected)
                 error = 'you are signed out. Sign in again in another tab.';
-            else if (response.status === 404)
+            else if (response.status === 403 || response.status === 404)
                 error = await response.text();
             else if (!response.ok)
                 error = 'something went wrong on the server.';

@@ -12,7 +12,7 @@ namespace ForeverNote.API.Infrastructure.Owners
         public const string VIEW_NAME = "AccessDenied";
 
         /// <returns>A page for who follows a link or sends a form, and only the message for a script or another program</returns>
-        public static IActionResult GetResult(HttpContext context, string message)
+        public static IActionResult GetResult(HttpContext context, string message, string viewName = VIEW_NAME)
         {
             context.Response.Headers.CacheControl = "no-store";
             if (context.Request.Path.StartsWithSegments("/api") || !context.Request.Headers.Accept.ToString().Contains("text/html"))
@@ -21,7 +21,7 @@ namespace ForeverNote.API.Infrastructure.Owners
             return new ViewResult
             {
                 StatusCode = StatusCodes.Status403Forbidden,
-                ViewName = VIEW_NAME,
+                ViewName = viewName,
                 ViewData = new ViewDataDictionary<string>(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = message },
             };
         }

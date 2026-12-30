@@ -68,6 +68,24 @@ public class ReportTests(OwnAppWithTasks app) : IClassFixture<OwnAppWithTasks>
     }
 
     [Fact]
+    public async Task Measures_older_images_and_recordings()
+    {
+        var note = await app.AddNote(NewName());
+        var image = CreateImage(30, 20);
+        _ = await app.Client.PostFile($"/notes/images/{note}", "file", image, "a.png");
+        var recording = await app.AddRecording(note, NewName());
+        var size = await app.Database.Get<long>("select size from note_recordings where id = $1", recording);
+        Assert.True(size > 1000);
+        await app.Database.Execute("update pictures set size = null where object_id = $1", note);
+        await app.Database.Execute("update note_recordings set size = null where id = $1", recording);
+
+        await Count();
+        await WaitFor(() => app.Database.Get<bool>("select size is not null from note_recordings where id = $1", recording));
+        Assert.Equal(image.Length, await app.Database.Get<long>("select size from pictures where object_id = $1", note));
+        Assert.Equal(size, await app.Database.Get<long>("select size from note_recordings where id = $1", recording));
+    }
+
+    [Fact]
     public async Task Who_sees_what()
     {
         var plain = await Add();

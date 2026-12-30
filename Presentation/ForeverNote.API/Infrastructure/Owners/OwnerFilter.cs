@@ -72,5 +72,13 @@ namespace ForeverNote.API.Infrastructure.Owners
             // Before the other filters
             _ = services.Configure<MvcOptions>(options => options.Filters.Add<OwnerFilter>(-1000));
         }
+
+        /// <summary>
+        /// Tells who is over a limit of their roles what that is
+        /// </summary>
+        public static void AddLimits(this IServiceCollection services)
+        {
+            _ = services.Configure<MvcOptions>(options => options.Filters.Add<LimitFilter>());
+        }
     }
 }

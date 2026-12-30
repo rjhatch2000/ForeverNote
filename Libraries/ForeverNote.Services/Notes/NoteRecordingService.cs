@@ -95,6 +95,7 @@ namespace ForeverNote.Services.Notes
                 Title = CleanTitle(title),
                 MimeType = mimeType,
                 DurationSeconds = Math.Max(durationSeconds, 0),
+                Size = content.Length,
                 CreatedOnUtc = createdOnUtc,
             };
             recording.Content = await _contentStore.Add(recording.Id, content);

@@ -63,6 +63,7 @@ namespace ForeverNote.Services.Notes
                 TitleAttribute = title,
                 AltAttribute = description,
                 ObjectId = noteId,
+                Size = content.Length,
             };
             picture.PictureBinary = await _contentStore.Add(picture.Id, content);
             _ = await _pictureRepository.InsertAsync(picture);

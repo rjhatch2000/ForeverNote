@@ -28,6 +28,10 @@
             {
                 <div class="px-3 pt-3"><div id="notebook-error" class="alert alert-danger mb-0" role="alert">@notebookError</div></div>
             }
+            @if (await UsageLimits.GetSizeWarning() is { } sizeWarning)
+            {
+                <div class="px-3 pt-3"><div id="size-warning" class="alert alert-warning mb-0" role="status">@sizeWarning <a href="/settings#usage" class="alert-link">What you use</a></div></div>
+            }
             @RenderBody()
         </main>
         @await Component.InvokeAsync("Footer")

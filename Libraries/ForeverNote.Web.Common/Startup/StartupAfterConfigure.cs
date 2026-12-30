@@ -131,6 +131,7 @@ namespace ForeverNote.Web.Common.Startup
             _ = services.AddScoped<RoleService>();
             _ = services.AddScoped<CurrentAccount>();
             _ = services.AddScoped<AccessLog>();
+            _ = services.AddScoped<UsageLimits>();
             _ = services.AddScoped<ForeverNote.Services.Reports.UsageReport>();
             _ = services.AddScoped<AccountRegistration>();
             _ = services.AddScoped<PasswordResetLinks>();

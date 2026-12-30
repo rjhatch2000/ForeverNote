@@ -21,6 +21,11 @@ namespace ForeverNote.Core.Domain.Media
         public byte[] PictureBinary { get; set; }
 
         /// <summary>
+        /// In bytes. Null when it is from before this was stored, and not measured yet: see ContentStore.MeasureSizes.
+        /// </summary>
+        public long? Size { get; set; }
+
+        /// <summary>
         /// Gets or sets an reference identifier
         /// </summary>
         public Reference Reference { get; set; }

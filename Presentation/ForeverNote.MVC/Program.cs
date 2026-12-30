@@ -100,6 +100,7 @@ builder.Services.AddApiKeys();
 
 //everything belongs to one user, and is an error for the others
 builder.Services.AddOwners();
+builder.Services.AddLimits();
 
 var app = builder.Build();
 

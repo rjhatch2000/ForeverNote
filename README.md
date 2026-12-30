@@ -50,6 +50,19 @@ doesn't count what is in the trash, or the Inbox as a notebook. Tasks that are d
 - The role Reporting only sees the totals, and only of days with at least 5 accounts. Seeing the counts of each account is another
   permission, that Support has too.
 
+## Limits
+
+A role can limit how many notes, notebooks, tasks and projects someone has, and how many megabytes their texts and files take together.
+Set them at Settings, Roles. For everyone, use the role User. Someone sees what they use at Settings.
+
+- With several roles the highest limit counts. An administrator has no limits. A role with an empty field changes nothing.
+- What is in the trash and the Inbox don't count. Tasks that are done do.
+- At a limit nothing can be added there, but everything can still be changed, finished and deleted.
+- The last thing that someone saves can go over the megabytes. After that they can't add or change texts and files, unless a change brings
+  them under the limit again. Finishing, moving, pinning and deleting always work.
+- Restoring from the trash can go over a limit once. After that nothing more can be restored there.
+- An import that goes over a limit adds nothing at all.
+
 ## Forgot your password?
 
 Click "I forgot my password" on the login page, and enter your email. You get a link to choose a new password, that works once,

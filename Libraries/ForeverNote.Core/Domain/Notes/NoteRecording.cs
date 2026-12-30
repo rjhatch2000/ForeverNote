@@ -19,6 +19,11 @@ namespace ForeverNote.Core.Domain.Notes
         public int DurationSeconds { get; set; }
 
         /// <summary>
+        /// In bytes. Null when it is from before this was stored, and not measured yet: see ContentStore.MeasureSizes.
+        /// </summary>
+        public long? Size { get; set; }
+
+        /// <summary>
         /// Can be large, so lists of recordings leave it out
         /// </summary>
         public byte[] Content { get; set; }

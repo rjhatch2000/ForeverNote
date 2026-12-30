@@ -52,6 +52,9 @@ export async function send(connection, path, body, seconds = 10) {
 
         if (response.status === 401)
             throw new ApiError("ForeverNote doesn't accept the key. Was it deleted?");
+        // Like a limit that is reached. The app says what.
+        if (response.status === 403)
+            throw new ApiError(await response.text() || 'ForeverNote refused this.');
         if (response.status === 413)
             throw new ApiError('This is too large to save. Try it without the images.');
         if (!response.ok)

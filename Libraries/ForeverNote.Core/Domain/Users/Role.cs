@@ -22,6 +22,39 @@ namespace ForeverNote.Core.Domain.Users
         /// <summary>The names of the <see cref="Permission"/>s</summary>
         public List<string> PermissionNames { get; set; } = [];
 
+        /// <summary>As the value of a limit: this role takes the limits of the others away</summary>
+        public const int NO_LIMIT = -1;
+
+        // Null when the role says nothing about it. With several roles the highest one counts, and without any there is no limit.
+        public int? MaxNotebooks { get; set; }
+        public int? MaxNotes { get; set; }
+        public int? MaxProjects { get; set; }
+        public int? MaxTasks { get; set; }
+        public int? MaxMegabytes { get; set; }
+
+        public int? GetLimit(Limit limit) => limit switch
+        {
+            Limit.Notebooks => MaxNotebooks,
+            Limit.Notes => MaxNotes,
+            Limit.Projects => MaxProjects,
+            Limit.Tasks => MaxTasks,
+            _ => MaxMegabytes,
+        };
+
+        public void SetLimit(Limit limit, int? value)
+        {
+            switch (limit)
+            {
+                case Limit.Notebooks: MaxNotebooks = value; break;
+                case Limit.Notes: MaxNotes = value; break;
+                case Limit.Projects: MaxProjects = value; break;
+                case Limit.Tasks: MaxTasks = value; break;
+                default: MaxMegabytes = value; break;
+            }
+        }
+
+        public bool HasLimits => Enum.GetValues<Limit>().Any(x => GetLimit(x) != null);
+
         public bool IsAdministrator => Id == ADMINISTRATOR_ID;
 
         public bool IsEveryone => Id == USER_ID;

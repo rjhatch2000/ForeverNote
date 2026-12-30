@@ -36,6 +36,7 @@ namespace ForeverNote.Services.Notebooks
             {
                 MimeType = mimeType,
                 ObjectId = notebook.Id,
+                Size = small.Length,
             };
             picture.PictureBinary = await _contentStore.Add(picture.Id, small);
             _ = await _pictureRepository.InsertAsync(picture);

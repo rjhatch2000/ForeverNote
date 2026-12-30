@@ -17,6 +17,7 @@
         <div class="row">
             <div class="col-md-8 col-lg-6">
                 <p>What people can do besides using their own notes. Someone can have several roles, and can do everything that one of them allows. You give roles to people on the <a href="/settings/accounts">Accounts</a> page.</p>
+                <p>A role can also have limits, like a number of notes. For everyone, set them in the role User.</p>
                 <p>No role lets someone read the notes, projects or tasks of others.</p>
 
                 @if (TempData["RoleMessage"] is string message)
@@ -40,6 +41,10 @@
                                         else
                                         {
                                             @(permissions.Count == 0 ? "Nothing extra." : string.Join(", ", PermissionTexts.All.Where(x => permissions.Contains(x.Permission)).Select(x => x.Name)) + ".")
+                                        }
+                                        @if (LimitTexts.Describe(role) is { Length: > 0 } limits)
+                                        {
+                                            <br /><span class="role-limits">Limits: @limits.</span>
                                         }
                                         <br />
                                         @if (role.IsEveryone)
