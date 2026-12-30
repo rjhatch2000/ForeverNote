@@ -1,3 +1,0 @@
-[submodule "submodules/AdminLTE"]
-	path = submodules/AdminLTE
-	url = https://github.com/ColorlibHQ/AdminLTE.git
