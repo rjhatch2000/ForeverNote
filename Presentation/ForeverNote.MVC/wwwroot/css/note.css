@@ -1,7 +1,7 @@
 /* The text of a note, in the editor and in the trash. Every line is a paragraph, so no space between them. */
 .note-editable p, .note-body p { margin-bottom: 0; }
 .note-editable, .note-body { overflow-wrap: anywhere; }
-.note-editable blockquote, .note-body blockquote { margin: .5rem 0; padding: .25rem .75rem; border-left: .25rem solid var(--bs-primary); }
+.note-editable blockquote, .note-body blockquote { margin: .5rem 0; padding: .25rem .75rem; border-left: .25rem solid var(--bs-primary, #888); }
 .note-editable ul, .note-editable ol, .note-body ul, .note-body ol { margin-bottom: .5rem; }
 
 /* Checklists, also in note-editor.js and NoteBody.cs. The box is in the padding of the item. */

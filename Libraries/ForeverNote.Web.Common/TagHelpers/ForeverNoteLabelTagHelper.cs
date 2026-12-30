@@ -39,7 +39,7 @@ namespace ForeverNote.Web.Common.TagHelpers
             output.TagMode = TagMode.StartTagAndEndTag;
             var classValue = output.Attributes.ContainsName("class")
                                 ? $"{output.Attributes["class"].Value}"
-                                : "control-label col-md-3 col-sm-3";
+                                : "form-label";
             if (RequiredAttribute)
             {
                 classValue += " required";

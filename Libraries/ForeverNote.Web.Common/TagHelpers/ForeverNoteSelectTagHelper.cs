@@ -23,10 +23,10 @@ namespace ForeverNote.Web.Common.TagHelpers
             await base.ProcessAsync(context, output);
             output.TagName = "select";
             output.TagMode = TagMode.StartTagAndEndTag;
-            var classValue = "form-select k-input ";
+            var classValue = "form-select";
             if (context.AllAttributes.TryGetAttribute("class", out var forAttribute))
             {
-                classValue += forAttribute.Value.ToString();
+                classValue += $" {forAttribute.Value}";
             }
             output.Attributes.SetAttribute("class", classValue);
         }

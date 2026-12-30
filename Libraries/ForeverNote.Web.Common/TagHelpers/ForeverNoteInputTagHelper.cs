@@ -111,8 +111,8 @@ namespace ForeverNote.Web.Common.TagHelpers
             _ = bool.TryParse(IsRequired, out var required);
             if (required)
             {
-                _ = output.PreElement.SetHtmlContent("<div class='input-group input-group-required'>");
-                _ = output.PostElement.SetHtmlContent("<div class=\"input-group-btn\"><span class=\"required\">*</span></div></div>");
+                _ = output.PreElement.SetHtmlContent("<div class='input-group'>");
+                _ = output.PostElement.SetHtmlContent("<span class=\"input-group-text text-danger\">*</span></div>");
             }
 
             //contextualize IHtmlHelper
@@ -123,7 +123,7 @@ namespace ForeverNote.Web.Common.TagHelpers
             _ = bool.TryParse(RenderFormControlClass, out var renderFormControlClass);
             object? htmlAttributes = null;
             if (string.IsNullOrEmpty(RenderFormControlClass) && For.Metadata.ModelType.Name.Equals("String") || renderFormControlClass)
-                htmlAttributes = new { @class = "form-control k-input" };
+                htmlAttributes = new { @class = "form-control" };
 
             var viewEngine = GetPrivateFieldValue(_htmlHelper, "_viewEngine") as IViewEngine;
             var bufferScope = GetPrivateFieldValue(_htmlHelper, "_bufferScope") as IViewBufferScope;

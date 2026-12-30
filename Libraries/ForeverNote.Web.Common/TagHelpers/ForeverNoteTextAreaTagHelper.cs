@@ -48,7 +48,7 @@ namespace ForeverNote.Web.Common.TagHelpers
             //merge classes
             var classValue = output.Attributes.ContainsName("class")
                 ? $"{output.Attributes["class"].Value}"
-                : "form-control k-input";
+                : "form-control";
             output.Attributes.SetAttribute("class", classValue);
 
             //add disabled attribute
@@ -69,8 +69,8 @@ namespace ForeverNote.Web.Common.TagHelpers
             _ = bool.TryParse(IsRequired, out var required);
             if (required)
             {
-                _ = output.PreElement.SetHtmlContent("<div class='input-group input-group-required'>");
-                _ = output.PostElement.SetHtmlContent("<div class=\"input-group-btn\"><span class=\"required\">*</span></div></div>");
+                _ = output.PreElement.SetHtmlContent("<div class='input-group'>");
+                _ = output.PostElement.SetHtmlContent("<span class=\"input-group-text text-danger\">*</span></div>");
             }
 
             base.Process(context, output);
