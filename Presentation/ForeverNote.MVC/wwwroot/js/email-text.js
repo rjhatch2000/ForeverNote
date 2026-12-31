@@ -33,10 +33,20 @@
                 url = url.trim().replace(/^https?:\/\/(\{[A-Za-z]+\})$/i, '$1').replace(/^(mailto|tel):\/\//i, '$1:');
                 return /^(\{[A-Za-z]+\}|[A-Za-z][A-Za-z0-9+.-]*:|#|\/)/.test(url) ? url : 'https://' + url;
             },
-            callbacks: { onFocus: function () { last = textarea; } }
+            callbacks: {
+                onFocus: function () { last = textarea; },
+                onChange: showChange
+            }
         });
         form.querySelector('.note-editable').setAttribute('aria-label', 'Text');
         hasEditor = true;
+    }
+
+    function showChange() {
+        if (!hasEditor)
+            return; // It is still starting
+        textarea.value = getBody();
+        saveButtons.update(form);
     }
 
     function getBody() {
@@ -71,7 +81,10 @@
             alert("That didn't work. Is the app running?");
         }
         isHtml.disabled = false; // A disabled one isn't sent with the form
+        saveButtons.update(form);
     });
+
+    form.addEventListener('input', showChange); // Also in the view with the HTML code
 
     form.addEventListener('submit', function () {
         // Also from the view with the HTML code
@@ -96,6 +109,8 @@
             var field = last === textarea && hasEditor ? form.querySelector('.note-codable') : last;
             field.focus();
             field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
+            showChange();
+            saveButtons.update(form);
         });
     });
 
@@ -121,6 +136,9 @@
         preview.scrollIntoView({ block: 'nearest' });
     });
 
-    if (isHtml.checked)
+    if (isHtml.checked) {
         openEditor();
+        // The editor can write the same HTML in another way
+        textarea.value = textarea.defaultValue = getBody();
+    }
 })();

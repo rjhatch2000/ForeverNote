@@ -7,7 +7,8 @@
         : $"{bytes / 1_000_000_000d:0.0} GB";
     string Count(int count) => count == 1 ? "1 file" : $"{count} files";
     var error = (string?)TempData["StorageError"];
-    var folder = (string?)TempData["StorageFolder"] ?? Model.Folder;
+    var refusedFolder = (string?)TempData["StorageFolder"];
+    var folder = refusedFolder ?? Model.Folder;
 }
 
 <div id="storage" class="card">
@@ -22,7 +23,7 @@
         {
             <div class="alert alert-danger text-break" role="alert">@error</div>
         }
-        <form method="post" asp-action="SaveStorage">
+        <form method="post" asp-action="SaveStorage" data-unsaved="@(refusedFolder != null)">
             <div class="form-check">
                 <input type="radio" class="form-check-input" id="storage-folder" name="inDatabase" value="false" checked="@(!Model.InDatabase)" />
                 <label class="form-check-label" for="storage-folder">In a folder</label>
@@ -38,7 +39,7 @@
                 <input type="text" id="storage-path" name="folder" class="form-control" value="@folder" placeholder="@ContentStore.DefaultFolder" autocomplete="off" spellcheck="false" />
                 <small class="d-block text-muted">Leave it empty for the folder in the app. @if (Model.FreeBytes is { } free) { <text>There is @GetSize(free) free on its drive.</text> }</small>
             </div>
-            <button type="submit" class="btn btn-success">Save</button>
+            <button type="submit" class="btn btn-success btn-save">Save</button>
         </form>
         <p class="mt-3 mb-0 storage-status">
             Now @Count(Model.InFolderCount) (@GetSize(Model.InFolderBytes)) in a folder, and @Count(Model.InDatabaseCount) (@GetSize(Model.InDatabaseBytes)) in the database.

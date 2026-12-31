@@ -19,7 +19,7 @@
             <div class="col-md-6 text-end">
                 @if (!Model.IsNew)
                 {
-                    <form method="post" asp-action="Delete" onsubmit="return confirm('Delete this hat? Its tasks stay.')">
+                    <form method="post" asp-action="Delete" data-discards="true" onsubmit="return confirm('Delete this hat? Its tasks stay.')">
                         <input type="hidden" name="id" value="@hat.Id" />
                         <button type="submit" class="btn btn-danger">Delete Hat</button>
                     </form>
@@ -108,7 +108,7 @@
                         <small class="text-muted">A task without a priority counts as having that of its project.</small>
                     </div>
                     <div class="card-footer">
-                        <button type="submit" class="btn btn-success">Save</button>
+                        <button type="submit" class="btn btn-success btn-save">Save</button>
                         <a href="/hat/@(Model.IsNew ? "" : hat.Id)" class="btn btn-default">Cancel</a>
                     </div>
                 </form>

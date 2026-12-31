@@ -18,7 +18,7 @@
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-8 col-lg-6">
-                <form id="role-form" class="card" method="post" asp-action="Save" novalidate>
+                <form id="role-form" class="card" method="post" asp-action="Save" novalidate data-unsaved="@(Model.Error != null)">
                     <div class="card-body">
                         @if (Model.Error != null)
                         {
@@ -73,13 +73,13 @@
                             }
                             <small class="d-block text-muted">Megabytes are the texts and the files together. The last thing that someone saves can go over it. After that they can't add or change texts and files, until they are under it again.</small>
                         </fieldset>
-                        <button type="submit" class="btn btn-success">Save</button>
+                        <button type="submit" class="btn btn-success btn-save">Save</button>
                         <a asp-action="Index" class="btn btn-default">Cancel</a>
                     </div>
                 </form>
                 @if (Model.Id != null && !isEveryone && (Model.CanLimit || Model.Limits.Values.All(string.IsNullOrEmpty)))
                 {
-                    <form method="post" asp-action="Delete" class="mb-3" onsubmit="return confirm('Delete this role? Everyone who has it loses it.')">
+                    <form method="post" asp-action="Delete" class="mb-3" data-discards="true" onsubmit="return confirm('Delete this role? Everyone who has it loses it.')">
                         <input type="hidden" name="id" value="@Model.Id" />
                         <button type="submit" class="btn btn-outline-danger">Delete Role</button>
                     </form>

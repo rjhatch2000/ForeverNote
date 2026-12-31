@@ -10,7 +10,8 @@
     };
 }
 
-<form id="registration-form" class="card" method="post" asp-action="SaveRegistration" novalidate>
+@* Without an address, the field has a suggestion that isn't saved yet *@
+<form id="registration-form" class="card" method="post" asp-action="SaveRegistration" novalidate data-unsaved="@(ViewData["RegistrationError"] != null)" data-suggested="@(Model.Address == null)">
     <div class="card-body">
         <h5>Registering</h5>
         @if (ViewData["RegistrationError"] is string error)
@@ -38,6 +39,6 @@
             <input type="url" id="registration-address" name="Address" class="form-control" value="@(Model.Address ?? $"{Context.Request.Scheme}://{Context.Request.Host}")" spellcheck="false" autocomplete="off" />
             <small class="d-block text-muted">For the links in emails and invitations, also for a forgotten password. The others have to be able to open it: an address with localhost only works on this computer.</small>
         </div>
-        <button type="submit" class="btn btn-success">Save</button>
+        <button type="submit" class="btn btn-success btn-save">Save</button>
     </div>
 </form>

@@ -39,6 +39,9 @@
         fields.namedItem('message').value = alert ? alert.message || '' : '';
         fields.namedItem('repeat').value = alert ? alert.repeat || '' : '';
         fields.namedItem('delivery').value = alert ? alert.delivery : '0';
+        // A new alert can be saved with the time that is suggested
+        saveButtons.setClean(Array.from(fields));
+        form.dataset.suggested = !alert || fields.namedItem('time').value !== toLocal(new Date(alert.time));
         showBlocked();
         $(modal).one('shown.bs.modal', function () { fields.namedItem('time').focus(); }).modal('show');
     }
@@ -73,6 +76,7 @@
             var values = Object.fromEntries(new FormData(form));
             values.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             var html = await post('/alerts/save', values);
+            saveButtons.setClean(Array.from(fields)); // The page can be loaded again now
             hideModal(modal);
             if (section) {
                 var list = section.querySelector('.alert-list');

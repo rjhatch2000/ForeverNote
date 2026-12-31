@@ -28,7 +28,7 @@
                 }
                 @if (canChange)
                 {
-                    <form id="settings-form" class="card" method="post" asp-action="Index" novalidate>
+                    <form id="settings-form" class="card" method="post" asp-action="Index" novalidate data-unsaved="@(!ViewData.ModelState.IsValid)">
                         <div class="card-body">
                             <div class="mb-3">
                                 <label asp-for="AppName" class="form-label"></label>
@@ -59,7 +59,7 @@
                                 <span asp-validation-for="MaxImageMegabytes" class="text-danger"></span>
                                 <small class="d-block text-muted">At most @SettingsViewModel.MAX_IMAGE_MEGABYTES.</small>
                             </div>
-                            <button type="submit" class="btn btn-success">Save</button>
+                            <button type="submit" class="btn btn-success btn-save">Save</button>
                         </div>
                     </form>
                     @await Html.PartialAsync("_Email", ViewData["Email"])

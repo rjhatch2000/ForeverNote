@@ -440,10 +440,20 @@
         status.className = 'ms-2 ' + (isError ? 'text-danger' : 'text-muted');
     }
 
+    // Gray when there is nothing to save
+    var saveButton = form.querySelector('.btn-save');
+    function showSaveButton() {
+        if (saveButton)
+            saveButton.disabled = !isDirty();
+    }
+
     function changed() {
         dueDates.show(form);
         // The editor also calls this while it starts
-        if (saved === undefined || isBlocked || isLeaving)
+        if (saved === undefined)
+            return;
+        showSaveButton();
+        if (isBlocked || isLeaving)
             return;
         if (!isDirty()) {
             clearTimeout(timer);
@@ -514,6 +524,7 @@
         version.value = newVersion;
         if (isSame)
             saved = serialize(getContent());
+        showSaveButton();
     }
 
     async function saveOnce() {
@@ -565,6 +576,7 @@
         saved = serialized;
         version.value = result.version;
         show('Saved');
+        showSaveButton();
         update(result, content);
         return true;
     }
@@ -634,8 +646,11 @@
         // Tags are saved when they are complete
         if (event.target.name !== 'Tags')
             changed();
+        else
+            showSaveButton();
     });
     form.addEventListener('change', changed);
+    showSaveButton();
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();

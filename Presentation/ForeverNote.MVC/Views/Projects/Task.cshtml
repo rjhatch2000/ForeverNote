@@ -15,7 +15,7 @@
                 <h2>Task</h2>
             </div>
             <div class="col-md-6 text-end">
-                <form method="post" asp-action="DeleteTask">
+                <form method="post" asp-action="DeleteTask" data-discards="true">
                     <input type="hidden" name="id" value="@task.Id" />
                     <button type="submit" class="btn btn-danger">Delete Task</button>
                 </form>
@@ -130,7 +130,7 @@
                     }
                     </div>
                     <div class="card-footer">
-                        <button type="submit" class="btn btn-success">Save</button>
+                        <button type="submit" class="btn btn-success btn-save">Save</button>
                         <a href="@(string.IsNullOrEmpty(task.ProjectId) ? "/tasks" : $"/projects/{task.ProjectId}")" class="btn btn-default">Cancel</a>
                     </div>
                 </form>

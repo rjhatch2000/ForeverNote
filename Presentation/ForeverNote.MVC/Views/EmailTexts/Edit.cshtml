@@ -28,7 +28,7 @@
                 {
                     <div id="email-text-error" class="alert alert-danger text-break" role="alert">Not saved. @Model.Error</div>
                 }
-                <form id="email-text-form" class="card" method="post" asp-action="Edit" asp-route-kind="@Model.Kind" data-kind="@Model.Kind">
+                <form id="email-text-form" class="card" method="post" asp-action="Edit" asp-route-kind="@Model.Kind" data-kind="@Model.Kind" data-unsaved="@(Model.Error != null)">
                     <div class="card-body">
                         <div class="mb-3">
                             <label for="email-subject" class="form-label">Subject</label>
@@ -57,7 +57,7 @@
                                 }
                             </ul>
                         </fieldset>
-                        <button type="submit" class="btn btn-success">Save</button>
+                        <button type="submit" class="btn btn-success btn-save">Save</button>
                         <button type="button" id="email-preview-button" class="btn btn-default">Preview</button>
                     </div>
                 </form>
@@ -73,7 +73,7 @@
                 </div>
                 @if (Model.IsChanged)
                 {
-                    <form method="post" asp-action="Reset" asp-route-kind="@Model.Kind" class="mb-3" onsubmit="return confirm('Replace the subject and the text with the original ones?')">
+                    <form method="post" asp-action="Reset" asp-route-kind="@Model.Kind" class="mb-3" data-discards="true" onsubmit="return confirm('Replace the subject and the text with the original ones?')">
                         <button type="submit" class="btn btn-default">Back to the Original</button>
                     </form>
                 }

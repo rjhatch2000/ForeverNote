@@ -25,7 +25,7 @@
         {
             <div class="alert alert-danger text-break" role="alert">@error</div>
         }
-        <form method="post" asp-action="SaveEmail" autocomplete="off">
+        <form method="post" asp-action="SaveEmail" autocomplete="off" data-unsaved="@(ViewData["EmailError"] != null)">
             <div class="mb-3">
                 <label for="email-to" class="form-label">Address of the administrator</label>
                 <input type="email" id="email-to" name="To" class="form-control" value="@Model.To" placeholder="you@example.com" />
@@ -63,7 +63,7 @@
                 <label for="email-from" class="form-label">Sender <span class="text-muted">(if it isn't the same address)</span></label>
                 <input type="email" id="email-from" name="From" class="form-control" value="@(Model.From == Model.To ? "" : Model.From)" />
             </div>
-            <button type="submit" class="btn btn-success">Save</button>
+            <button type="submit" class="btn btn-success btn-save">Save</button>
         </form>
         @if (Model.Host != null && ViewData["EmailError"] == null)
         {

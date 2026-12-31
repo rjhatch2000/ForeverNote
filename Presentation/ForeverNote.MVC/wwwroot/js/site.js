@@ -89,14 +89,101 @@ async function moveNotebook(item, notebookId, isUp) {
     item.querySelector('.notebook-actions > .btn').focus();
 }
 
+// A button with the class btn-save is only on while its form has something to save
+var saveButtons = (function () {
+    // What the page came with. Browsers can fill in other values when someone comes back to a page.
+    function isChanged(field) {
+        if (!field.name || field.type === 'hidden')
+            return false;
+        if (field.type === 'checkbox' || field.type === 'radio')
+            return field.checked !== field.defaultChecked;
+        if (field.type === 'file')
+            return field.files.length > 0;
+        if (field.tagName === 'SELECT') {
+            var options = Array.from(field.options);
+            var hasDefault = options.some(function (option) { return option.defaultSelected; });
+            return options.some(function (option, i) { return option.selected !== (hasDefault || field.multiple ? option.defaultSelected : i === 0); });
+        }
+        if (field.tagName === 'TEXTAREA')
+            return field.value !== field.defaultValue.replace(/\r\n?/g, '\n');
+        return field.tagName === 'INPUT' && field.value !== field.defaultValue;
+    }
+
+    function update(form) {
+        // The page of a note knows itself what is saved
+        if (!form || form.id === 'note-form')
+            return;
+        var button = form.querySelector('.btn-save');
+        if (button)
+            button.disabled = !isTrue(form.dataset.suggested) && !isDirty(form);
+    }
+
+    function isTrue(text) {
+        return /^true$/i.test(text);
+    }
+
+    // A form can come with values that aren't saved, like after an error. Values that the app suggests are no work of the user.
+    function isDirty(form) {
+        return isTrue(form.dataset.unsaved) || Array.from(form.elements).some(isChanged);
+    }
+
+    // From now on, the values that the fields have count as saved
+    function setClean(fields) {
+        fields.forEach(function (field) {
+            if (field.tagName === 'SELECT')
+                Array.from(field.options).forEach(function (option) { option.defaultSelected = option.selected; });
+            else if (field.type === 'checkbox' || field.type === 'radio')
+                field.defaultChecked = field.checked;
+            else if (field.type !== 'hidden' && 'defaultValue' in field)
+                field.defaultValue = field.value;
+        });
+    }
+
+    function updateAll(parent) {
+        parent.querySelectorAll('.btn-save').forEach(function (button) { update(button.form); });
+    }
+
+    ['input', 'change'].forEach(function (name) {
+        document.addEventListener(name, function (event) { update(event.target.form || event.target.closest('form')); });
+    });
+    // Also windows that were just loaded or filled in
+    document.addEventListener('show.bs.modal', function (event) { updateAll(event.target); });
+    // After the browser filled in what was there before
+    window.addEventListener('pageshow', function () { updateAll(document); });
+    updateAll(document);
+
+    // Asks before changes are lost. Browsers have their own text for it.
+    var submitted;
+    document.addEventListener('submit', function (event) { submitted = event.defaultPrevented ? undefined : event.target; });
+    window.addEventListener('beforeunload', function (event) {
+        var leavingWith = submitted;
+        submitted = undefined; // The user can stay, or the server can take long
+        if (leavingWith && isTrue(leavingWith.dataset.discards))
+            return; // Like deleting what the form is about. That asked already.
+        var isLosing = Array.from(document.querySelectorAll('.btn-save')).some(function (button) {
+            var form = button.form;
+            // The page of a note saves itself, and who closed a window didn't want what is in it
+            return form && form !== leavingWith && form.id !== 'note-form' && !form.closest('.modal:not(.show)') && isDirty(form);
+        });
+        if (isLosing)
+            event.preventDefault();
+    });
+
+    return { update: update, setClean: setClean };
+})();
+
 // Opens a window to add something, with this notebook chosen until it closes
 function showAddModal(modal, notebookId) {
     var select = modal.querySelector('select');
     var previous = select.value;
     select.value = notebookId;
+    saveButtons.setClean([select]); // Only what is typed is a change
     $(modal)
         .one('shown.bs.modal', function () { modal.querySelector('[name=Title]').focus(); })
-        .one('hidden.bs.modal', function () { select.value = previous; })
+        .one('hidden.bs.modal', function () {
+            select.value = previous;
+            saveButtons.setClean([select]);
+        })
         .modal('show');
 }
 

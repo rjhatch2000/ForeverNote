@@ -30,7 +30,7 @@
     <input type="hidden" name="Note.BodyIsHtml" value="true" />
     <input type="hidden" name="Version" value="@NoteEditTracker.GetVersion(Model.Note)" />
     <div class="mb-3">
-        <button asp-controller="Notes" asp-action="Save" class="btn btn-success" type="submit">Save</button>
+        <button asp-controller="Notes" asp-action="Save" class="btn btn-success btn-save" type="submit">Save</button>
         <button asp-controller="Notes" asp-action="Delete" class="btn btn-danger" type="submit">Delete</button>
         <label class="btn btn-default mb-0 note-pin-field">
             <input type="checkbox" asp-for="Note.ShowOnHomePage" class="sr-only" />

@@ -1,7 +1,7 @@
 @using ForeverNote.Services.Users
 @model AccountsViewModel
 
-<form id="inactivity-form" class="card" method="post" asp-action="SaveInactivity" novalidate>
+<form id="inactivity-form" class="card" method="post" asp-action="SaveInactivity" novalidate data-unsaved="@(ViewData["InactivityError"] != null)">
     <div class="card-body">
         <h5>Inactive accounts</h5>
         @if (ViewData["InactivityError"] is string error)
@@ -28,6 +28,6 @@
         {
             <p id="no-inactivity-emails" class="small text-muted">Nothing is deleted now, because the app can't send the emails. That needs email in the <a href="/settings#email">settings</a>, and the address of the app on this page.</p>
         }
-        <button type="submit" class="btn btn-success">Save</button>
+        <button type="submit" class="btn btn-success btn-save">Save</button>
     </div>
 </form>
