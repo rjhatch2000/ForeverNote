@@ -80,10 +80,11 @@ public class AlertPageTests(OwnApp app, Infrastructure.Browser browser) : IClass
     public async Task A_page_in_the_background_only_counts_with_a_notification()
     {
         var id = await app.AddNote(NewName());
-        _ = await app.AddAlert(id, DateTime.UtcNow.AddSeconds(2));
         await using var page = await browser.Open(app, "/tags");
         const string HIDDEN = "Object.defineProperty(document, 'visibilityState', { get: () => window.isLookedAt ? 'visible' : 'hidden' });";
         await page.Page.Context.AddInitScriptAsync(NOTIFICATION + HIDDEN);
+        // Only now: the page that was opened first can be seen, and would show it on a slow computer
+        _ = await app.AddAlert(id, DateTime.UtcNow.AddSeconds(2));
         _ = await page.Page.ReloadAsync();
 
         // Nobody saw it, so an email is still needed
