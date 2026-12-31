@@ -1,5 +1,4 @@
 using ForeverNote.Core.Data;
-using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Alerts;
@@ -46,10 +45,9 @@ namespace ForeverNote.Services.Users
         private readonly EmailSender _emailSender;
         private readonly EmailQueue _emailQueue;
         private readonly UserSettings _userSettings;
-        private readonly NoteAppSettings _noteAppSettings;
 
         public AccountRegistration(IRepository<User> userRepository, IRepository<Invitation> invitationRepository, IUserService userService, RoleService roleService,
-            ISettingService settingService, EmailSender emailSender, EmailQueue emailQueue, UserSettings userSettings, NoteAppSettings noteAppSettings)
+            ISettingService settingService, EmailSender emailSender, EmailQueue emailQueue, UserSettings userSettings)
         {
             _userRepository = userRepository;
             _invitationRepository = invitationRepository;
@@ -59,7 +57,6 @@ namespace ForeverNote.Services.Users
             _emailSender = emailSender;
             _emailQueue = emailQueue;
             _userSettings = userSettings;
-            _noteAppSettings = noteAppSettings;
         }
 
         public RegistrationSettings Settings => _settingService.LoadSetting<RegistrationSettings>();
@@ -142,7 +139,7 @@ namespace ForeverNote.Services.Users
                 _ = _lock.Release();
             }
             if (ChecksEmail)
-                _ = await _emailQueue.Add(QueuedEmailKind.Approved, $"You can use {_noteAppSettings.AppName} now", $"Your account was approved. Sign in at {Settings.Address}/login\n", user.Email, user.Id);
+                _ = await _emailQueue.Add(QueuedEmailKind.Approved, new() { ["Link"] = $"{Settings.Address}/login", ["Email"] = user.Email }, user.Email, user.Id);
             return user;
         }
 
@@ -168,7 +165,7 @@ namespace ForeverNote.Services.Users
         private async Task TellAdministrator(User user)
         {
             if (user.ApprovalAskedOnUtc != null && ChecksEmail)
-                _ = await _emailQueue.Add(QueuedEmailKind.ApprovalAsked, $"{user.Email} wants to use {_noteAppSettings.AppName}", $"Approve or decline it at {Settings.Address}/settings/accounts\n", to: null);
+                _ = await _emailQueue.Add(QueuedEmailKind.ApprovalAsked, new() { ["Link"] = $"{Settings.Address}/settings/accounts", ["Email"] = user.Email }, to: null);
         }
 
         #endregion
@@ -236,10 +233,8 @@ namespace ForeverNote.Services.Users
             }
 
             var error = hasAccount
-                ? await _emailQueue.Add(QueuedEmailKind.Registration, $"You have an account at {_noteAppSettings.AppName}",
-                    $"Someone, probably you, wanted to register with this address. There is already an account with it. Sign in at {Settings.Address}/login\n\nIf it wasn't you, you don't have to do anything.\n", email)
-                : await _emailQueue.Add(QueuedEmailKind.Registration, $"Your account at {_noteAppSettings.AppName}",
-                    $"Open this link to choose a password. It works for {LINK_HOURS} hours.\n\n{GetLink(Settings.Address, code)}\n\nIf you didn't register, you don't have to do anything.\n", email);
+                ? await _emailQueue.Add(QueuedEmailKind.ExistingAccount, new() { ["Link"] = $"{Settings.Address}/login", ["Email"] = email }, email)
+                : await _emailQueue.Add(QueuedEmailKind.Registration, new() { ["Link"] = GetLink(Settings.Address, code), ["Hours"] = $"{LINK_HOURS}", ["Email"] = email }, email);
             if (error == null)
                 return null;
             // So it can be tried again right away
@@ -310,9 +305,8 @@ namespace ForeverNote.Services.Users
             var link = GetLink(Settings.Address ?? address, code);
             if (!_emailSender.IsSetUp)
                 return (link, false, null);
-            var error = await _emailQueue.Add(QueuedEmailKind.Invitation, $"{user.Email} invites you to {_noteAppSettings.AppName}",
-                $"{user.Email} invites you to try {_noteAppSettings.AppName}, an app for notes and tasks. What you write there is only for you.\n\n" +
-                $"Open this link to choose a password. It works for {INVITATION_DAYS} days.\n\n{link}\n\nIf you don't want an account, you don't have to do anything.\n", email);
+            var error = await _emailQueue.Add(QueuedEmailKind.Invitation,
+                new() { ["Link"] = link, ["InvitedBy"] = user.Email, ["Days"] = $"{INVITATION_DAYS}", ["Email"] = email }, email);
             return (link, error == null, error);
         }
 

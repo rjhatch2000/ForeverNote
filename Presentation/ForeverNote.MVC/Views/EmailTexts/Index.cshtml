@@ -1,0 +1,44 @@
+@using ForeverNote.Core.Domain.Messages
+@using ForeverNote.MVC.Controllers
+@model IList<MessageTemplate>
+
+@{
+    ViewData["Title"] = "Email texts";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>Email texts</h2>
+        <a href="/settings#email">Settings</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-lg-6">
+                <p>What the app writes in its emails. Only administrators can change this.</p>
+                <div class="card">
+                    <div id="email-texts" class="list-group list-group-flush">
+                        @foreach (var template in Model)
+                        {
+                            <a href="/settings/email-texts/@template.Kind" class="list-group-item list-group-item-action text-break">
+                                <strong>@EmailsController.GetName(template.Kind)</strong>
+                                @if (template.IsHtml)
+                                {
+                                    <span class="badge text-bg-info">HTML</span>
+                                }
+                                @if (EmailTextsController.IsChanged(template))
+                                {
+                                    <span class="badge text-bg-secondary">Changed</span>
+                                }
+                                <span class="d-block small text-muted">@template.Subject</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

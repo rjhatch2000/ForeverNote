@@ -139,6 +139,18 @@ a day. A link for a new password only for an hour, because it doesn't work after
 - The task "Send the emails that are waiting" on the Scheduled Tasks page tries again. When you turn it off, all emails wait, until
   they are too old.
 
+### Changing the texts
+
+Settings, Email, Email texts has the subject and the text of every email. Only an administrator can change them, and not everyone who can
+change the settings: people trust these emails, and a text can have any link. The access log shows who changed one.
+
+- An email is plain text, or HTML when you turn that on. Then there is an editor with formatting, and with the HTML code behind the button
+  `</>`. The app sends a plain text with it, for mail programs that don't show HTML. Scripts and forms are removed.
+- Words between braces are filled in, like `{Link}`. The page shows which ones an email has. A text can't be saved without the ones that
+  it needs, like the link to choose a new password.
+- Preview shows it with examples. Back to the Original brings back the text that the app came with.
+- The texts are only in the database, in the table `message_templates`, so also in the backups. An email that is in the queue already keeps its text.
+
 ## Alerts
 
 A note can have any number of alerts, once or repeating. When one goes off, every page of the app that is open shows it, and the

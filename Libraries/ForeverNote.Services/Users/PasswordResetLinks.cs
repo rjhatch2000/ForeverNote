@@ -1,5 +1,4 @@
 using ForeverNote.Core.Data;
-using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Alerts;
@@ -35,19 +34,17 @@ namespace ForeverNote.Services.Users
         private readonly IUserManagerService _userManagerService;
         private readonly AccountRegistration _registration;
         private readonly EmailQueue _emailQueue;
-        private readonly NoteAppSettings _noteAppSettings;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<PasswordResetLinks> _logger;
 
         public PasswordResetLinks(IRepository<PasswordReset> passwordResetRepository, IUserService userService, IUserManagerService userManagerService,
-            AccountRegistration registration, EmailQueue emailQueue, NoteAppSettings noteAppSettings, IServiceScopeFactory scopeFactory, ILogger<PasswordResetLinks> logger)
+            AccountRegistration registration, EmailQueue emailQueue, IServiceScopeFactory scopeFactory, ILogger<PasswordResetLinks> logger)
         {
             _passwordResetRepository = passwordResetRepository;
             _userService = userService;
             _userManagerService = userManagerService;
             _registration = registration;
             _emailQueue = emailQueue;
-            _noteAppSettings = noteAppSettings;
             _scopeFactory = scopeFactory;
             _logger = logger;
         }
@@ -110,9 +107,8 @@ namespace ForeverNote.Services.Users
                 _ = _lock.Release();
             }
 
-            var error = await _emailQueue.Add(QueuedEmailKind.PasswordReset, $"A new password for {_noteAppSettings.AppName}",
-                $"Open this link to choose a new password. It works once, for {MINUTES} minutes.\n\n{_registration.Settings.Address}/reset-password/{code}\n\n" +
-                "If you didn't ask for it, you don't have to do anything. Your password stays the same.\n", user.Email, user.Id, maxDelay: TimeSpan.FromMinutes(MINUTES));
+            var error = await _emailQueue.Add(QueuedEmailKind.PasswordReset,
+                new() { ["Link"] = $"{_registration.Settings.Address}/reset-password/{code}", ["Minutes"] = $"{MINUTES}", ["Email"] = user.Email }, user.Email, user.Id, maxDelay: TimeSpan.FromMinutes(MINUTES));
             if (error != null)
             {
                 _logger.LogError("Could not email a link for a new password: {Error}", error);

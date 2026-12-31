@@ -104,10 +104,10 @@ namespace ForeverNote.Services.Alerts
                 return true;
             }
 
-            string text;
+            string body;
             try
             {
-                text = _queue.GetText(email);
+                body = _queue.GetBody(email);
             }
             catch (CryptographicException)
             {
@@ -115,7 +115,7 @@ namespace ForeverNote.Services.Alerts
                 return true;
             }
 
-            if (await _emailSender.Send(email.Subject ?? "", text, email.To) is { } error)
+            if (await _emailSender.Send(new(email.Subject ?? "", body, email.IsHtml), email.To) is { } error)
             {
                 _logger.LogWarning("Could not send email {Id} ({Kind}): {Error}", email.Id, email.Kind, error);
                 _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.LastError, error));

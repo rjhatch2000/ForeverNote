@@ -1,0 +1,88 @@
+@using ForeverNote.MVC.Controllers
+@using ForeverNote.Services.Alerts
+@model EmailTextViewModel
+
+@{
+    ViewData["Title"] = "Email: " + EmailsController.GetName(Model.Kind);
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<link rel="stylesheet" href="~/lib/summernote/summernote-bs5.min.css" />
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>@EmailsController.GetName(Model.Kind)</h2>
+        <a asp-action="Index">Email texts</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-9">
+                @if (TempData["EmailTextMessage"] is string message)
+                {
+                    <div class="alert alert-success" role="status">@message</div>
+                }
+                @if (Model.Error != null)
+                {
+                    <div id="email-text-error" class="alert alert-danger text-break" role="alert">Not saved. @Model.Error</div>
+                }
+                <form id="email-text-form" class="card" method="post" asp-action="Edit" asp-route-kind="@Model.Kind" data-kind="@Model.Kind">
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="email-subject" class="form-label">Subject</label>
+                            <input type="text" id="email-subject" name="subject" class="form-control" value="@Model.Content.Subject" maxlength="@EmailTemplates.MAX_SUBJECT" autocomplete="off" />
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input type="checkbox" id="email-is-html" name="isHtml" value="true" class="form-check-input" checked="@Model.Content.IsHtml" />
+                            <input type="hidden" name="isHtml" value="false" />
+                            <label for="email-is-html" class="form-check-label">HTML</label>
+                            <small class="d-block text-muted">With formatting. Mail programs that don't show it get a plain text that the app makes of it.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="email-body" class="form-label">Text</label>
+                            <textarea id="email-body" name="body" class="form-control" rows="14">
+@Model.Content.Body</textarea>
+                        </div>
+                        <fieldset class="mb-3">
+                            <legend class="h6">Click to add</legend>
+                            <ul class="list-unstyled small mb-0">
+                                @foreach (var placeholder in Model.Placeholders)
+                                {
+                                    <li class="mb-1">
+                                        <button type="button" class="btn btn-sm btn-default" data-placeholder="{@placeholder.Name}">{@placeholder.Name}</button>
+                                        @placeholder.Description@(placeholder.IsRequired ? " (needed in the text)" : "")
+                                    </li>
+                                }
+                            </ul>
+                        </fieldset>
+                        <button type="submit" class="btn btn-success">Save</button>
+                        <button type="button" id="email-preview-button" class="btn btn-default">Preview</button>
+                    </div>
+                </form>
+                <div id="email-preview" class="card" hidden>
+                    <div class="card-body">
+                        <h5>Preview</h5>
+                        <div id="email-preview-error" class="alert alert-warning text-break" hidden></div>
+                        <p class="text-break"><strong id="email-preview-subject"></strong></p>
+                        @* Without permissions: nothing in it can run, or reach the page around it *@
+                        <iframe id="email-preview-html" title="The email" sandbox="" class="w-100 border rounded bg-white" style="height: 24rem" hidden></iframe>
+                        <div id="email-preview-text" class="text-break" style="white-space: pre-wrap" hidden></div>
+                    </div>
+                </div>
+                @if (Model.IsChanged)
+                {
+                    <form method="post" asp-action="Reset" asp-route-kind="@Model.Kind" class="mb-3" onsubmit="return confirm('Replace the subject and the text with the original ones?')">
+                        <button type="submit" class="btn btn-default">Back to the Original</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/lib/summernote/summernote-bs5.min.js"></script>
+    <script src="~/js/email-text.js" asp-append-version="true"></script>
+}

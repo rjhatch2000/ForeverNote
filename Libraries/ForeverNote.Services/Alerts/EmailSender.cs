@@ -85,7 +85,7 @@ namespace ForeverNote.Services.Alerts
 
         /// <param name="to">Null for the address on the Settings page</param>
         /// <returns>What went wrong, or null when it is sent</returns>
-        public async Task<string> Send(string subject, string text, string to = null, CancellationToken cancellationToken = default)
+        public async Task<string> Send(EmailContent content, string to = null, CancellationToken cancellationToken = default)
         {
             var settings = Settings;
             if (string.IsNullOrEmpty(settings.Host))
@@ -107,8 +107,14 @@ namespace ForeverNote.Services.Alerts
             if (!MailboxAddress.TryParse(to ?? settings.To, out var address))
                 return $"{to ?? settings.To} isn't an email address.";
             message.To.Add(address);
-            message.Subject = subject.ReplaceLineEndings(" ");
-            message.Body = new TextPart("plain") { Text = text };
+            message.Subject = content.Subject.ReplaceLineEndings(" ");
+            message.Body = content.IsHtml
+                ? new MultipartAlternative
+                {
+                    new TextPart("plain") { Text = EmailTemplates.ToText(content.Body) + "\n" },
+                    new TextPart("html") { Text = $"<!DOCTYPE html>\n<html><body>\n{content.Body}\n</body></html>\n" },
+                }
+                : new TextPart("plain") { Text = content.Body };
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_timeout);

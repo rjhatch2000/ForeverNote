@@ -1,4 +1,5 @@
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.MVC.Factories;
 using ForeverNote.MVC.Models;
@@ -21,11 +22,12 @@ namespace ForeverNote.MVC.Controllers
         private readonly ContentStore _contentStore;
         private readonly BackupFolders _backupFolders;
         private readonly EmailSender _emailSender;
+        private readonly EmailTemplates _emailTemplates;
         private readonly CurrentAccount _currentAccount;
         private readonly AccessLog _accessLog;
         private readonly UsageLimits _usageLimits;
 
-        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender, CurrentAccount currentAccount, AccessLog accessLog, UsageLimits usageLimits)
+        public SettingsController(NoteAppSettings noteAppSettings, NotebookWrapper notebookWrapper, ISettingService settingService, ContentStore contentStore, BackupFolders backupFolders, EmailSender emailSender, EmailTemplates emailTemplates, CurrentAccount currentAccount, AccessLog accessLog, UsageLimits usageLimits)
         {
             _usageLimits = usageLimits;
             _noteAppSettings = noteAppSettings;
@@ -34,6 +36,7 @@ namespace ForeverNote.MVC.Controllers
             _contentStore = contentStore;
             _backupFolders = backupFolders;
             _emailSender = emailSender;
+            _emailTemplates = emailTemplates;
             _currentAccount = currentAccount;
             _accessLog = accessLog;
         }
@@ -120,7 +123,8 @@ namespace ForeverNote.MVC.Controllers
         [RequirePermission(Permission.ManageSettings)]
         public async Task<IActionResult> TestEmail()
         {
-            var error = await _emailSender.Send("Test of " + _noteAppSettings.AppName, "Your alerts can be emailed to you.\n");
+            var content = _emailTemplates.Create(QueuedEmailKind.Test, new Dictionary<string, string>());
+            var error = content == null ? "The text of this email is missing." : await _emailSender.Send(content);
             TempData[error == null ? "EmailMessage" : "EmailError"] = error ?? "The email was sent. Look if it arrived.";
             return RedirectToAction(nameof(Index), null, "email");
         }

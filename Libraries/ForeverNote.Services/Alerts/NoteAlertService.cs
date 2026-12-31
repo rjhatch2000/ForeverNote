@@ -227,7 +227,7 @@ namespace ForeverNote.Services.Alerts
                 // Someone who can't sign in anymore also gets no emails
                 if (isTaken && users.GetValueOrDefault(alert.UserId) is { Active: true, Deleted: false } user)
                 {
-                    var error = await _emailQueue.Add(QueuedEmailKind.Alert, GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert),
+                    var error = await _emailQueue.Add(QueuedEmailKind.Alert, GetValues(titles.GetValueOrDefault(alert.NoteId), alert),
                         user.Id == onlyAdministratorId ? null : user.Email, user.Id, alert.Id, startsNow: false);
                     // Then the pages show it, also when it was only for email
                     if (error != null)
@@ -261,15 +261,17 @@ namespace ForeverNote.Services.Alerts
                 _ = await GetAlertOf(email).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailError, error).SetProperty(x => x.IsRinging, x => x.IsRinging || isFirstTry));
         }
 
-        private static string GetSubject(string title) => "Alert: " + (string.IsNullOrWhiteSpace(title) ? "a note without a title" : title);
-
         // Not the text of the note: that stays in the app
-        private static string GetText(NoteAlert alert)
+        private static Dictionary<string, string> GetValues(string title, NoteAlert alert)
         {
             var timeZone = TimeZoneInfo.TryFindSystemTimeZoneById(alert.TimeZoneId ?? "", out var found) ? found : TimeZoneInfo.Utc;
             var time = TimeZoneInfo.ConvertTimeFromUtc(alert.RangOnUtc.Value, timeZone).ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.InvariantCulture);
-            return (string.IsNullOrEmpty(alert.Message) ? "" : alert.Message + "\n\n") + time
-                + (NoteAlertTime.Describe(alert.Repeat) is { } repeat ? $" ({repeat.ToLowerInvariant()})" : "") + "\n";
+            return new()
+            {
+                ["NoteTitle"] = string.IsNullOrWhiteSpace(title) ? "a note without a title" : title,
+                ["Message"] = alert.Message,
+                ["Time"] = time + (NoteAlertTime.Describe(alert.Repeat) is { } repeat ? $" ({repeat.ToLowerInvariant()})" : ""),
+            };
         }
     }
 }

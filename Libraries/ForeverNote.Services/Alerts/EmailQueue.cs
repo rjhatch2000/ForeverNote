@@ -24,28 +24,31 @@ namespace ForeverNote.Services.Alerts
 
         private readonly IRepository<QueuedEmail> _repository;
         private readonly EmailSender _emailSender;
+        private readonly EmailTemplates _templates;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<EmailQueue> _logger;
         private readonly IDataProtector _protector;
 
-        public EmailQueue(IRepository<QueuedEmail> repository, EmailSender emailSender, IServiceScopeFactory scopeFactory, ILogger<EmailQueue> logger,
+        public EmailQueue(IRepository<QueuedEmail> repository, EmailSender emailSender, EmailTemplates templates, IServiceScopeFactory scopeFactory, ILogger<EmailQueue> logger,
             IDataProtectionProvider dataProtectionProvider)
         {
             _repository = repository;
             _emailSender = emailSender;
+            _templates = templates;
             _scopeFactory = scopeFactory;
             _logger = logger;
             // Some have a link that lets someone in. Those aren't readable anywhere else in the database or the backups either.
             _protector = dataProtectionProvider.CreateProtector("ForeverNote.QueuedEmail");
         }
 
+        /// <param name="values">For the placeholders in the text, see <see cref="EmailTemplates"/></param>
         /// <param name="to">Null for the address on the Settings page</param>
         /// <param name="userId">Whose account it is for: without that account it isn't sent anymore</param>
         /// <param name="sourceId">What it is about, like the id of the alert</param>
         /// <param name="maxDelay">How long it is worth sending, a day at most</param>
         /// <param name="startsNow">False within a transaction. Call <see cref="Start"/> after it.</param>
         /// <returns>Why it can't be sent, or null when it is in the queue</returns>
-        public async Task<string> Add(QueuedEmailKind kind, string subject, string text, string to, string userId = null, string sourceId = null, TimeSpan? maxDelay = null, bool startsNow = true)
+        public async Task<string> Add(QueuedEmailKind kind, Dictionary<string, string> values, string to, string userId = null, string sourceId = null, TimeSpan? maxDelay = null, bool startsNow = true)
         {
             var settings = _emailSender.Settings;
             if (string.IsNullOrEmpty(settings.Host))
@@ -54,14 +57,22 @@ namespace ForeverNote.Services.Alerts
             if (!MailboxAddress.TryParse(to, out _))
                 return $"{to} isn't an email address.";
 
+            var content = _templates.Create(kind, values);
+            if (content == null)
+            {
+                _logger.LogError("The table message_templates has no text for {Kind}", kind);
+                return "The text of this email is missing.";
+            }
+
             _ = await _repository.InsertAsync(new QueuedEmail
             {
                 Kind = kind,
                 // Someone waits for these
                 Priority = kind is QueuedEmailKind.Inactivity ? QueuedEmailPriority.Low : QueuedEmailPriority.High,
                 To = to,
-                Subject = subject,
-                Body = _protector.Protect(text),
+                Subject = content.Subject,
+                Body = _protector.Protect(content.Body),
+                IsHtml = content.IsHtml,
                 UserId = userId,
                 SourceId = sourceId,
                 ExpiresOnUtc = DateTime.UtcNow + (maxDelay < _maxDelay ? maxDelay.Value : _maxDelay),
@@ -72,7 +83,7 @@ namespace ForeverNote.Services.Alerts
         }
 
         /// <exception cref="System.Security.Cryptography.CryptographicException">The keys are gone, like after moving the app</exception>
-        internal string GetText(QueuedEmail email) => _protector.Unprotect(email.Body);
+        internal string GetBody(QueuedEmail email) => _protector.Unprotect(email.Body);
 
         /// <summary>
         /// Sends what is due, without waiting for it

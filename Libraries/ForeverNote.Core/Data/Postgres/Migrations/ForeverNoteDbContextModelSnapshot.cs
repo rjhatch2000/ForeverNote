@@ -744,6 +744,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_on_utc");
 
+                    b.Property<string>("DefaultBody")
+                        .HasColumnType("text")
+                        .HasColumnName("default_body");
+
+                    b.Property<string>("DefaultSubject")
+                        .HasColumnType("text")
+                        .HasColumnName("default_subject");
+
                     b.Property<int?>("DelayBeforeSend")
                         .HasColumnType("integer")
                         .HasColumnName("delay_before_send");
@@ -763,6 +771,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
+
+                    b.Property<bool>("IsHtml")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_html");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
 
                     b.Property<string>("Locales")
                         .HasColumnType("jsonb")
@@ -846,6 +862,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("GenericAttributes")
                         .HasColumnType("jsonb")
                         .HasColumnName("generic_attributes");
+
+                    b.Property<bool>("IsHtml")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_html");
 
                     b.Property<int>("Kind")
                         .HasColumnType("integer")

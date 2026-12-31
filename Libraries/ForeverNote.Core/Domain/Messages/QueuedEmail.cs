@@ -103,6 +103,11 @@ namespace ForeverNote.Core.Domain.Messages
         public string EmailAccountId { get; set; }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the body is HTML
+        /// </summary>
+        public bool IsHtml { get; set; }
+
+        /// <summary>
         /// Gets or sets what it is about
         /// </summary>
         public QueuedEmailKind Kind { get; set; }

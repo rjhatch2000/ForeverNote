@@ -31,9 +31,11 @@ namespace ForeverNote.MVC.Controllers
             QueuedEmailKind.PasswordReset => "Link for a new password",
             QueuedEmailKind.Invitation => "Invitation",
             QueuedEmailKind.Registration => "Registering",
+            QueuedEmailKind.ExistingAccount => "Registering with an address that has an account",
             QueuedEmailKind.ApprovalAsked => "Someone waits for approval",
             QueuedEmailKind.Approved => "Account approved",
             QueuedEmailKind.Inactivity => "Inactive account",
+            QueuedEmailKind.Test => "Test",
             _ => "Other",
         };
 

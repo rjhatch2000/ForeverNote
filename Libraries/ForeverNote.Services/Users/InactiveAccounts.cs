@@ -1,5 +1,4 @@
 using ForeverNote.Core.Data;
-using ForeverNote.Core.Domain.Common;
 using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Alerts;
@@ -37,18 +36,16 @@ namespace ForeverNote.Services.Users
         private readonly AccountRegistration _registration;
         private readonly AccountDeletion _accountDeletion;
         private readonly EmailQueue _emailQueue;
-        private readonly NoteAppSettings _noteAppSettings;
         private readonly ILogger<InactiveAccounts> _logger;
 
         public InactiveAccounts(IRepository<User> userRepository, ISettingService settingService, AccountRegistration registration, AccountDeletion accountDeletion,
-            EmailQueue emailQueue, NoteAppSettings noteAppSettings, ILogger<InactiveAccounts> logger)
+            EmailQueue emailQueue, ILogger<InactiveAccounts> logger)
         {
             _userRepository = userRepository;
             _settingService = settingService;
             _registration = registration;
             _accountDeletion = accountDeletion;
             _emailQueue = emailQueue;
-            _noteAppSettings = noteAppSettings;
             _logger = logger;
         }
 
@@ -135,13 +132,14 @@ namespace ForeverNote.Services.Users
 
         private Task<string> AddEmail(User user, DateTime deleteOn)
         {
-            var name = _noteAppSettings.AppName;
-            var date = Format(deleteOn);
-            return _emailQueue.Add(QueuedEmailKind.Inactivity, $"Your account at {name} will be deleted on {date}",
-                $"You haven't used {name} since {Format(user.LastActivityDateUtc)}. Your account {user.Email} and all data in it will be deleted on {date}: " +
-                "your notes, notebooks, projects, tasks and files. That can't be undone.\n\n" +
-                $"To keep your account, sign in before that day:\n\n{_registration.Settings.Address}/login\n\n" +
-                $"If you don't want to keep it, you don't have to do anything. Until then you get this email every {DAYS_BETWEEN_EMAILS / 7} weeks.\n", user.Email, user.Id, maxDelay: _maxDelay);
+            return _emailQueue.Add(QueuedEmailKind.Inactivity, new()
+            {
+                ["Link"] = $"{_registration.Settings.Address}/login",
+                ["DeleteDate"] = Format(deleteOn),
+                ["LastUsedDate"] = Format(user.LastActivityDateUtc),
+                ["Weeks"] = $"{DAYS_BETWEEN_EMAILS / 7}",
+                ["Email"] = user.Email,
+            }, user.Email, user.Id, maxDelay: _maxDelay);
         }
 
         private static string Format(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);

@@ -79,6 +79,10 @@
             var (waiting, failed) = EmailQueue.Count();
         }
         <p class="mt-3 mb-0"><a href="/settings/emails">Emails</a>: @waiting waiting, @failed not sent</p>
+        @if ((await CurrentAccount.Get())?.IsAdministrator == true)
+        {
+            <p class="mb-0"><a href="/settings/email-texts">Email texts</a></p>
+        }
         <small class="d-block text-muted mt-2">Leave the mail server empty to turn email off.</small>
     </div>
 </div>
