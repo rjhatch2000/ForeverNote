@@ -204,6 +204,9 @@ namespace ForeverNote.Services.Users
             if (!string.IsNullOrEmpty(user.Username))
                 user.Username = user.Username.ToLowerInvariant();
 
+            if (user.LastActivityDateUtc == default)
+                user.LastActivityDateUtc = DateTime.UtcNow;
+
             _ = await _userRepository.InsertAsync(user);
         }
 
@@ -318,6 +321,24 @@ namespace ForeverNote.Services.Users
 
         }
 
+        /// <summary>
+        /// Remembers that the account is in use, so it isn't deleted for being inactive
+        /// </summary>
+        public virtual async Task UpdateLastActivity(User user)
+        {
+            // Not for every request
+            var now = DateTime.UtcNow;
+            if (user.InactivityEmailedOnUtc == null && user.InactivityDeleteOnUtc == null && now - user.LastActivityDateUtc < TimeSpan.FromHours(1))
+                return;
+
+            await _userRepository.UpdateOneAsync(x => x.Id == user.Id, SetActivity(UpdateBuilder<User>.Create(), now));
+        }
+
+        private static UpdateBuilder<User> SetActivity(UpdateBuilder<User> update, DateTime now)
+        {
+            return update.Set(x => x.LastActivityDateUtc, now).Set(x => x.InactivityEmailedOnUtc, null).Set(x => x.InactivityDeleteOnUtc, null);
+        }
+
         public virtual async Task UpdateUserInAdminPanel(User user)
         {
             if (user == null)
@@ -357,6 +378,9 @@ namespace ForeverNote.Services.Users
                 .Set(x => x.Active, user.Active)
                 ////.Set(x => x.StoreId, user.StoreId)
                 ;
+            // They couldn't use it while it was off
+            if (user.Active)
+                update = SetActivity(update, DateTime.UtcNow);
 
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id, update);
         }

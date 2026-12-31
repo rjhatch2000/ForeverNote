@@ -131,7 +131,8 @@ namespace ForeverNote.Services.Users
                 user = GetWaiting().FirstOrDefault(x => x.Id == id);
                 if (user == null)
                     return null;
-                await _userRepository.UpdateOneAsync(x => x.Id == id, UpdateBuilder<User>.Create().Set(x => x.Active, true).Set(x => x.ApprovalAskedOnUtc, null));
+                await _userRepository.UpdateOneAsync(x => x.Id == id, UpdateBuilder<User>.Create().Set(x => x.Active, true).Set(x => x.ApprovalAskedOnUtc, null)
+                    .Set(x => x.LastActivityDateUtc, DateTime.UtcNow));
             }
             finally
             {

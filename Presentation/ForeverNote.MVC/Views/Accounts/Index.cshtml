@@ -71,6 +71,21 @@
                                             Last signed in:
                                             <partial name="_Time" model="user.LastLoginDateUtc ?? default(DateTime)" />
                                         </div>
+                                        @if (Model.Inactivity.IsInactive(user))
+                                        {
+                                            <div class="small" data-inactive>
+                                                <span class="badge text-bg-warning">Inactive</span> Last used: <partial name="_Time" model="user.LastActivityDateUtc" />
+                                                @if (user.InactivityDeleteOnUtc is { } deleteOn)
+                                                {
+                                                    <div>Will be deleted: <partial name="_Time" model="deleteOn" /></div>
+                                                    <div>Last email about it: <partial name="_Time" model="user.InactivityEmailedOnUtc ?? default(DateTime)" /></div>
+                                                }
+                                                else
+                                                {
+                                                    <div>Not emailed about it yet, so it isn't deleted.</div>
+                                                }
+                                            </div>
+                                        }
                                     </div>
                                     @if (canManage && Model.CanManage.Contains(user.Id))
                                     {
@@ -140,6 +155,7 @@
                 @if (await CurrentAccount.Can(Permission.ManageSettings))
                 {
                     @await Html.PartialAsync("_Registration", Model.Registration)
+                    @await Html.PartialAsync("_Inactivity", Model)
                 }
 
                 @if (await CurrentAccount.Can(Permission.InviteOthers))

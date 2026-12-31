@@ -33,7 +33,7 @@
                                     {
                                         <div class="small">@entry.Details</div>
                                     }
-                                    <div class="text-muted small"><partial name="_Time" model="entry.CreatedOnUtc" /> by @entry.UserEmail</div>
+                                    <div class="text-muted small"><partial name="_Time" model="entry.CreatedOnUtc" /> by @(entry.UserEmail ?? "the app")</div>
                                 </li>
                             }
                         </ul>

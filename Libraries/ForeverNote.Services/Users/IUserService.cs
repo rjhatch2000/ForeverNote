@@ -159,6 +159,11 @@ namespace ForeverNote.Services.Users
         /// </summary>
         /// <param name="user">User</param>
         Task UpdateUserLastLoginDate(User user);
+
+        /// <summary>
+        /// Remembers that the account is in use, so it isn't deleted for being inactive
+        /// </summary>
+        Task UpdateLastActivity(User user);
         
         /// <summary>
         /// Updates the user in admin panel

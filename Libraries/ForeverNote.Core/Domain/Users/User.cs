@@ -129,9 +129,19 @@ namespace ForeverNote.Core.Domain.Users
         public DateTime? LastLoginDateUtc { get; set; }
 
         /// <summary>
-        /// Gets or sets the date and time of last activity
+        /// Gets or sets when the user, or a program with a key of the user, last used the app. To the hour.
         /// </summary>
         public DateTime LastActivityDateUtc { get; set; }
+
+        /// <summary>
+        /// Gets or sets when the last email about not using the account was sent, or null when there was none since the last activity
+        /// </summary>
+        public DateTime? InactivityEmailedOnUtc { get; set; }
+
+        /// <summary>
+        /// Gets or sets when the account will be deleted according to that email
+        /// </summary>
+        public DateTime? InactivityDeleteOnUtc { get; set; }
 
         /// <summary>
         /// Last date to change password

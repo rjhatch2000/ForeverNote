@@ -62,6 +62,7 @@ namespace ForeverNote.Services.Authentication
             var now = DateTime.UtcNow;
             if (apiKey.LastUsedOnUtc == null || now - apiKey.LastUsedOnUtc > TimeSpan.FromMinutes(1))
                 await _apiKeyRepository.UpdateField(apiKey.Id, x => x.LastUsedOnUtc, now);
+            await _userService.UpdateLastActivity(user);
 
             return (apiKey, user);
         }

@@ -24,9 +24,11 @@ namespace ForeverNote.MVC.Controllers
         private readonly CurrentAccount _currentAccount;
         private readonly AccessLog _accessLog;
         private readonly AccountDeletion _accountDeletion;
+        private readonly InactiveAccounts _inactiveAccounts;
 
         public AccountsController(IRepository<User> userRepository, IUserService userService, AccountRegistration registration,
-            PasswordResetLinks passwordResetLinks, RoleService roleService, CurrentAccount currentAccount, AccessLog accessLog, AccountDeletion accountDeletion)
+            PasswordResetLinks passwordResetLinks, RoleService roleService, CurrentAccount currentAccount, AccessLog accessLog, AccountDeletion accountDeletion,
+            InactiveAccounts inactiveAccounts)
         {
             _userRepository = userRepository;
             _userService = userService;
@@ -36,6 +38,7 @@ namespace ForeverNote.MVC.Controllers
             _currentAccount = currentAccount;
             _accessLog = accessLog;
             _accountDeletion = accountDeletion;
+            _inactiveAccounts = inactiveAccounts;
         }
 
         private IList<User> GetUsers()
@@ -46,11 +49,12 @@ namespace ForeverNote.MVC.Controllers
         [HttpGet("")]
         public async Task<IActionResult> Index() => await Show(new AccountsViewModel());
 
-        private async Task<ViewResult> Show(AccountsViewModel model, RegistrationSettings? registration = null)
+        private async Task<ViewResult> Show(AccountsViewModel model, RegistrationSettings? registration = null, InactivitySettings? inactivity = null)
         {
             model.Users = GetUsers();
             model.Waiting = _registration.GetWaiting();
             model.Registration = registration ?? _registration.Settings;
+            model.Inactivity = inactivity ?? _inactiveAccounts.Settings;
             model.CanEmailLinks = _passwordResetLinks.IsAvailable;
             model.Roles = _roleService.GetRoles().Where(x => !x.IsEveryone).ToList();
             var user = await _currentAccount.Get();
@@ -74,6 +78,27 @@ namespace ForeverNote.MVC.Controllers
                 return await Show(new AccountsViewModel(), settings);
             }
             await _accessLog.Add("Changed who can register", details: $"{settings.Mode}, {settings.Address}");
+            TempData["AccountMessage"] = "Saved.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Changes when accounts that nobody uses are deleted
+        /// </summary>
+        [HttpPost("inactivity")]
+        [RequirePermission(Permission.ManageSettings)]
+        public async Task<IActionResult> SaveInactivity(InactivitySettings settings)
+        {
+            // A text that isn't a number would become the default
+            var error = ModelState.IsValid ? await _inactiveAccounts.Save(settings) : "Enter whole numbers of months.";
+            ModelState.Clear();
+            if (error != null)
+            {
+                ViewData["InactivityError"] = error;
+                return await Show(new AccountsViewModel(), inactivity: settings);
+            }
+            await _accessLog.Add("Changed when inactive accounts are deleted",
+                details: settings.IsEnabled ? $"Inactive after {settings.InactiveMonths} months, deleted after {settings.DeleteMonths}" : "Never");
             TempData["AccountMessage"] = "Saved.";
             return RedirectToAction(nameof(Index));
         }

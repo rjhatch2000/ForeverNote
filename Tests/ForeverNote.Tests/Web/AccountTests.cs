@@ -250,7 +250,7 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
         foreach (var url in new[]
         {
             "/settings", "/settings/email", "/settings/email/test", "/settings/storage", "/settings/storage/move", "/scheduletasks/save", "/scheduletasks/run", "/scheduletasks/secondfolder",
-            "/settings/accounts/active", "/settings/accounts/roles", "/settings/accounts/resetlink", "/settings/accounts/unlock", "/settings/accounts/delete", "/settings/roles/save", "/settings/roles/delete",
+            "/settings/accounts/active", "/settings/accounts/roles", "/settings/accounts/resetlink", "/settings/accounts/unlock", "/settings/accounts/delete", "/settings/accounts/inactivity", "/settings/roles/save", "/settings/roles/delete",
         })
         {
             using var response = await other.Post(url, new() { ["AppName"] = "stolen" });

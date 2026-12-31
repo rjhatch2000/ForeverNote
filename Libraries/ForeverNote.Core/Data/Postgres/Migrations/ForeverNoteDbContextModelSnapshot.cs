@@ -2306,6 +2306,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("generic_attributes");
 
+                    b.Property<DateTime?>("InactivityDeleteOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inactivity_delete_on_utc");
+
+                    b.Property<DateTime?>("InactivityEmailedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inactivity_emailed_on_utc");
+
                     b.Property<bool>("IsSystemAccount")
                         .HasColumnType("boolean")
                         .HasColumnName("is_system_account");

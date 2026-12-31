@@ -45,15 +45,36 @@ namespace ForeverNote.Services.Users
         /// Deletes the account of who is signed in. Check the password first.
         /// </summary>
         /// <returns>What is wrong, or null when it is deleted</returns>
-        public Task<string> DeleteOwn(User user) => Delete(user.Id, isOwn: true);
+        public Task<string> DeleteOwn(User user)
+        {
+            return Delete(user.Id, async x => await IsOnlyAdministrator(x) ? "You are the only administrator. Give someone else that role first." : null,
+                _ => _accessLog.Add("Deleted their own account"));
+        }
 
         /// <summary>
         /// Deletes the account of someone else, which has to be switched off already
         /// </summary>
         /// <returns>What is wrong, or null when it is deleted</returns>
-        public Task<string> DeleteOther(User user) => Delete(user.Id, isOwn: false);
+        public Task<string> DeleteOther(User user)
+        {
+            return Delete(user.Id, x => Task.FromResult(x.Active ? "Switch the account off first." : null), x => _accessLog.Add("Deleted the account", x));
+        }
 
-        private async Task<string> Delete(string id, bool isOwn)
+        /// <summary>
+        /// Deletes an account that isn't used anymore, see <see cref="InactiveAccounts"/>. Not when anything about that changed
+        /// since the user was loaded.
+        /// </summary>
+        /// <returns>What is wrong, or null when it is deleted</returns>
+        public Task<string> DeleteInactive(User user)
+        {
+            return Delete(user.Id,
+                x => Task.FromResult(x is { Active: true, IsAdministrator: false } && x.LastActivityDateUtc == user.LastActivityDateUtc && x.InactivityDeleteOnUtc == user.InactivityDeleteOnUtc
+                    ? null : "It changed in the meantime."),
+                x => _accessLog.Add("Deleted the inactive account", x, $"Last used on {x.LastActivityDateUtc:yyyy-MM-dd}"));
+        }
+
+        /// <param name="getError">Why this account can't be deleted, or null. Nobody can change the account after it.</param>
+        private async Task<string> Delete(string id, Func<User, Task<string>> getError, Func<User, Task> addToLog)
         {
             List<string> fileIds;
             await using (var transaction = await _context.Database.BeginTransactionAsync())
@@ -63,13 +84,11 @@ namespace ForeverNote.Services.Users
                 var user = await _context.Set<User>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsSystemAccount);
                 if (user == null)
                     return "This account doesn't exist anymore.";
-                if (isOwn && await IsOnlyAdministrator(user))
-                    return "You are the only administrator. Give someone else that role first.";
-                if (!isOwn && user.Active)
-                    return "Switch the account off first.";
+                if (await getError(user) is { } error)
+                    return error;
 
                 // First, because it looks up who does it
-                await (isOwn ? _accessLog.Add("Deleted their own account") : _accessLog.Add("Deleted the account", user));
+                await addToLog(user);
 
                 fileIds = await _context.Set<NoteFile>().IgnoreQueryFilters().Where(x => x.UserId == id).Select(x => x.Id)
                     .Concat(_context.Set<NoteRecording>().IgnoreQueryFilters().Where(x => x.UserId == id).Select(x => x.Id))

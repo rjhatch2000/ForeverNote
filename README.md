@@ -51,6 +51,19 @@ someone else on the Accounts page, after switching it off. The only administrato
 - Backups from before that still have the account, until newer ones replace them. The files go to the folder `Deleted` until then.
 - Restoring such a backup brings the account back. Delete it again after that.
 
+### Inactive accounts
+
+An account that nobody used for 3 months is inactive: the Accounts page shows that, and its user gets an email every 2 weeks with the
+day that the account and all its data will be deleted. After 7 months without use it is deleted, like above. Both numbers are on the
+Accounts page, where you can also turn it off. A task on the Scheduled Tasks page does it once a day.
+
+- Opening any page while signed in counts as use, and so do programs with an API key. An open page and the browser plugin ask for alerts
+  by themselves, so those count too. Getting alerts by email doesn't. Any use stops the emails, and the months start again.
+- Accounts of administrators are never deleted like this, and neither are accounts that are switched off.
+- Without emails nothing is deleted. They need email on the Settings page, and the address of the app on the Accounts page. There are
+  always at least 30 days between the first email and deleting. When the app was off or the emails failed for a while, it takes longer.
+- The app didn't keep the last use before it had this rule, so for accounts from before that the months start at the update.
+
 ## Reports
 
 The Reports page shows how many accounts, notebooks, notes, projects and tasks there are, and how that grows. It only has numbers, and

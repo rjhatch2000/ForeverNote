@@ -27,11 +27,15 @@ namespace ForeverNote.Services.Authentication
         public static async Task Validate(CookieValidatePrincipalContext context)
         {
             var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            var user = await context.HttpContext.RequestServices.GetRequiredService<IUserService>().GetUserById(id);
+            var userService = context.HttpContext.RequestServices.GetRequiredService<IUserService>();
+            var user = await userService.GetUserById(id);
 
             if (user != null && user.Active && !user.Deleted &&
                 context.Principal.FindFirstValue(PasswordStampClaimType) == PasswordStamp(user))
+            {
+                await userService.UpdateLastActivity(user);
                 return;
+            }
 
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(context.Scheme.Name);

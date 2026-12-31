@@ -1,0 +1,33 @@
+@using ForeverNote.Services.Users
+@model AccountsViewModel
+
+<form id="inactivity-form" class="card" method="post" asp-action="SaveInactivity" novalidate>
+    <div class="card-body">
+        <h5>Inactive accounts</h5>
+        @if (ViewData["InactivityError"] is string error)
+        {
+            <div class="alert alert-danger text-break" role="alert">Not saved. @error</div>
+        }
+        <div class="form-check mb-3">
+            <input type="checkbox" id="inactivity-enabled" name="IsEnabled" value="true" class="form-check-input" checked="@Model.Inactivity.IsEnabled" />
+            <input type="hidden" name="IsEnabled" value="false" />
+            <label for="inactivity-enabled" class="form-check-label">Delete accounts that nobody uses</label>
+            <small class="d-block text-muted">Not those of administrators, and not those that are switched off.</small>
+        </div>
+        <div class="mb-3">
+            <label for="inactivity-months" class="form-label">Inactive after this many months</label>
+            <input type="number" id="inactivity-months" name="InactiveMonths" class="form-control" value="@Model.Inactivity.InactiveMonths" min="1" max="@InactivitySettings.MAX_MONTHS" step="1" />
+            <small class="d-block text-muted">From then on they get an email every @(InactiveAccounts.DAYS_BETWEEN_EMAILS / 7) weeks, that says when the account and all its data will be deleted. Using the account stops it.</small>
+        </div>
+        <div class="mb-3">
+            <label for="inactivity-delete-months" class="form-label">Deleted after this many months</label>
+            <input type="number" id="inactivity-delete-months" name="DeleteMonths" class="form-control" value="@Model.Inactivity.DeleteMonths" min="2" max="@InactivitySettings.MAX_MONTHS" step="1" />
+            <small class="d-block text-muted">Also counted from the last use. Never sooner than @InactiveAccounts.MIN_DAYS days after the first email.</small>
+        </div>
+        @if (!Model.CanEmailLinks)
+        {
+            <p id="no-inactivity-emails" class="small text-muted">Nothing is deleted now, because the app can't send the emails. That needs email in the <a href="/settings#email">settings</a>, and the address of the app on this page.</p>
+        }
+        <button type="submit" class="btn btn-success">Save</button>
+    </div>
+</form>

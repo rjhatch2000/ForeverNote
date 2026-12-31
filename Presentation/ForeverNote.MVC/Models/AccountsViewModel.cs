@@ -11,6 +11,8 @@ namespace ForeverNote.MVC.Models
 
         public RegistrationSettings Registration { get; set; } = new();
 
+        public InactivitySettings Inactivity { get; set; } = new();
+
         /// <summary>Without the one that everyone has</summary>
         public IList<Role> Roles { get; set; } = [];
 
