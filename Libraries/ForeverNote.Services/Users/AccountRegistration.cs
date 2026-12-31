@@ -1,5 +1,6 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Alerts;
 using ForeverNote.Services.Configuration;
@@ -43,11 +44,12 @@ namespace ForeverNote.Services.Users
         private readonly RoleService _roleService;
         private readonly ISettingService _settingService;
         private readonly EmailSender _emailSender;
+        private readonly EmailQueue _emailQueue;
         private readonly UserSettings _userSettings;
         private readonly NoteAppSettings _noteAppSettings;
 
         public AccountRegistration(IRepository<User> userRepository, IRepository<Invitation> invitationRepository, IUserService userService, RoleService roleService,
-            ISettingService settingService, EmailSender emailSender, UserSettings userSettings, NoteAppSettings noteAppSettings)
+            ISettingService settingService, EmailSender emailSender, EmailQueue emailQueue, UserSettings userSettings, NoteAppSettings noteAppSettings)
         {
             _userRepository = userRepository;
             _invitationRepository = invitationRepository;
@@ -55,6 +57,7 @@ namespace ForeverNote.Services.Users
             _roleService = roleService;
             _settingService = settingService;
             _emailSender = emailSender;
+            _emailQueue = emailQueue;
             _userSettings = userSettings;
             _noteAppSettings = noteAppSettings;
         }
@@ -139,7 +142,7 @@ namespace ForeverNote.Services.Users
                 _ = _lock.Release();
             }
             if (ChecksEmail)
-                _ = await _emailSender.Send($"You can use {_noteAppSettings.AppName} now", $"Your account was approved. Sign in at {Settings.Address}/login\n", user.Email);
+                _ = await _emailQueue.Add(QueuedEmailKind.Approved, $"You can use {_noteAppSettings.AppName} now", $"Your account was approved. Sign in at {Settings.Address}/login\n", user.Email, user.Id);
             return user;
         }
 
@@ -165,7 +168,7 @@ namespace ForeverNote.Services.Users
         private async Task TellAdministrator(User user)
         {
             if (user.ApprovalAskedOnUtc != null && ChecksEmail)
-                _ = await _emailSender.Send($"{user.Email} wants to use {_noteAppSettings.AppName}", $"Approve or decline it at {Settings.Address}/settings/accounts\n");
+                _ = await _emailQueue.Add(QueuedEmailKind.ApprovalAsked, $"{user.Email} wants to use {_noteAppSettings.AppName}", $"Approve or decline it at {Settings.Address}/settings/accounts\n", to: null);
         }
 
         #endregion
@@ -233,9 +236,9 @@ namespace ForeverNote.Services.Users
             }
 
             var error = hasAccount
-                ? await _emailSender.Send($"You have an account at {_noteAppSettings.AppName}",
+                ? await _emailQueue.Add(QueuedEmailKind.Registration, $"You have an account at {_noteAppSettings.AppName}",
                     $"Someone, probably you, wanted to register with this address. There is already an account with it. Sign in at {Settings.Address}/login\n\nIf it wasn't you, you don't have to do anything.\n", email)
-                : await _emailSender.Send($"Your account at {_noteAppSettings.AppName}",
+                : await _emailQueue.Add(QueuedEmailKind.Registration, $"Your account at {_noteAppSettings.AppName}",
                     $"Open this link to choose a password. It works for {LINK_HOURS} hours.\n\n{GetLink(Settings.Address, code)}\n\nIf you didn't register, you don't have to do anything.\n", email);
             if (error == null)
                 return null;
@@ -274,8 +277,8 @@ namespace ForeverNote.Services.Users
         }
 
         /// <param name="address">Of the app, when it isn't in the settings</param>
-        /// <returns>The link, and what went wrong with it or with the email</returns>
-        public async Task<(string Link, bool IsEmailed, string Error)> Invite(User user, string email, string address)
+        /// <returns>The link, whether it is emailed too, and what is wrong with one of them</returns>
+        public async Task<(string Link, bool IsQueued, string Error)> Invite(User user, string email, string address)
         {
             email = Clean(email);
             if (!CanInvite(user))
@@ -307,7 +310,7 @@ namespace ForeverNote.Services.Users
             var link = GetLink(Settings.Address ?? address, code);
             if (!_emailSender.IsSetUp)
                 return (link, false, null);
-            var error = await _emailSender.Send($"{user.Email} invites you to {_noteAppSettings.AppName}",
+            var error = await _emailQueue.Add(QueuedEmailKind.Invitation, $"{user.Email} invites you to {_noteAppSettings.AppName}",
                 $"{user.Email} invites you to try {_noteAppSettings.AppName}, an app for notes and tasks. What you write there is only for you.\n\n" +
                 $"Open this link to choose a password. It works for {INVITATION_DAYS} days.\n\n{link}\n\nIf you don't want an account, you don't have to do anything.\n", email);
             return (link, error == null, error);

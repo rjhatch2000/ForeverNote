@@ -46,10 +46,8 @@ namespace ForeverNote.Core.Domain.Notes
         /// <summary>When a browser said that it showed it</summary>
         public DateTime? ShownOnUtc { get; set; }
 
-        /// <summary>When the email has to go out, if it is still needed by then</summary>
+        /// <summary>When the email goes to the queue, if it is still needed by then. Null after that.</summary>
         public DateTime? EmailTryOnUtc { get; set; }
-
-        public int EmailTries { get; set; }
 
         public DateTime? EmailedOnUtc { get; set; }
 

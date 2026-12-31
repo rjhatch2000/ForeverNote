@@ -1,6 +1,7 @@
 @using ForeverNote.Core.Domain.Common
 @model EmailSettings
 @inject ForeverNote.Services.Users.AccountRegistration Registration
+@inject ForeverNote.Services.Alerts.EmailQueue EmailQueue
 
 @{
     var error = (string?)(ViewData["EmailError"] ?? TempData["EmailError"]);
@@ -74,6 +75,10 @@
         {
             <small class="d-block text-muted mt-2">To also email links to people who forgot their password, save the address of the app on the <a href="/settings/accounts#registration-form">Accounts</a> page.</small>
         }
+        @{
+            var (waiting, failed) = EmailQueue.Count();
+        }
+        <p class="mt-3 mb-0"><a href="/settings/emails">Emails</a>: @waiting waiting, @failed not sent</p>
         <small class="d-block text-muted mt-2">Leave the mail server empty to turn email off.</small>
     </div>
 </div>

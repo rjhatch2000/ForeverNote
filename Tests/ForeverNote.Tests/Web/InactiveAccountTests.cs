@@ -43,6 +43,9 @@ public class InactiveAccountTests(OwnAppWithTasks app) : IClassFixture<OwnAppWit
         var before = await app.Database.Get<DateTime>($"select last_success_utc {TASK}");
         _ = await app.Client.Post("/scheduletasks/run", new() { ["taskId"] = (await app.Database.Get<string>($"select id {TASK}"))! });
         await WaitFor(async () => await app.Database.Get<DateTime>($"select last_success_utc {TASK}") > before, seconds: 20);
+        // The emails go out after it
+        await WaitFor(() => app.Database.Get<bool>("select not exists (select 1 from queued_emails where kind = 7 and sent_on_utc is null and failed_on_utc is null and last_error is null)"), seconds: 20);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
     }
 
     /// <param name="lastUsed">How long ago, like "4 months"</param>
@@ -160,13 +163,20 @@ public class InactiveAccountTests(OwnAppWithTasks app) : IClassFixture<OwnAppWit
         var (_, email, id) = await Add();
         const string IN_30_DAYS = "inactivity_delete_on_utc between now() + interval '30 days' and now() + interval '31 days'";
 
-        // Refused: tried again at the next run
+        // Refused: it waits, and the account isn't warned
         await SetUnused(id, "9 months");
         server.RefusesAddress = true;
         await RunTask();
-        Assert.True(await Is(id, "inactivity_emailed_on_utc is null and inactivity_delete_on_utc is null"));
+        Assert.True(await Is(id, "inactivity_emailed_on_utc is null"));
         Assert.Contains("Not emailed about it yet", await app.Client.GetPage("/settings/accounts"));
+        // Also not when the day is there
+        await app.Database.Execute("update users set inactivity_delete_on_utc = now() - interval '1 day' where id = $1", id);
+        await RunTask();
+        Assert.True(await Is(id, "true"));
+        await app.Database.Execute("update queued_emails set expires_on_utc = now() where user_id = $1", id);
         server.RefusesAddress = false;
+        _ = await app.Client.Post("/settings/emails/retry", []);
+        await WaitFor(() => app.Database.Get<bool>("select exists (select 1 from queued_emails where user_id = $1 and failed_on_utc is not null)", id));
         await RunTask();
         Assert.Equal(1, Count(server, email));
         Assert.True(await Is(id, IN_30_DAYS));

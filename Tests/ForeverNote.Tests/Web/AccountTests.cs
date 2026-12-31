@@ -242,14 +242,14 @@ public class AccountTests(OwnApp app) : IClassFixture<OwnApp>
     public async Task Only_the_administrator_changes_the_app()
     {
         using var other = await app.AddUser(NewEmail());
-        foreach (var url in new[] { "/scheduletasks", "/reports", "/settings/accounts", "/settings/roles", "/settings/roles/new", "/settings/roles/user", "/settings/log" })
+        foreach (var url in new[] { "/scheduletasks", "/reports", "/settings/accounts", "/settings/roles", "/settings/roles/new", "/settings/roles/user", "/settings/log", "/settings/emails" })
         {
             using var response = await other.Get(url);
             Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{url} gave {response.StatusCode}");
         }
         foreach (var url in new[]
         {
-            "/settings", "/settings/email", "/settings/email/test", "/settings/storage", "/settings/storage/move", "/scheduletasks/save", "/scheduletasks/run", "/scheduletasks/secondfolder",
+            "/settings", "/settings/email", "/settings/email/test", "/settings/emails/retry", "/settings/emails/cancel", "/settings/storage", "/settings/storage/move", "/scheduletasks/save", "/scheduletasks/run", "/scheduletasks/secondfolder",
             "/settings/accounts/active", "/settings/accounts/roles", "/settings/accounts/resetlink", "/settings/accounts/unlock", "/settings/accounts/delete", "/settings/accounts/inactivity", "/settings/roles/save", "/settings/roles/delete",
         })
         {

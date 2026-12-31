@@ -27,6 +27,9 @@ public sealed class MailServer : IDisposable
         _ = Listen();
     }
 
+    /// <summary>Waits until there are so many: the app sends them after it answered</summary>
+    public Task WaitForMessages(int count) => AppExtensions.WaitFor(() => Task.FromResult(Messages.Count >= count), seconds: 20);
+
     /// <summary>What the Settings page sends</summary>
     public Dictionary<string, string> GetSettings(string password = PASSWORD) => new()
     {

@@ -196,11 +196,22 @@ public class AlertEmailTests(OwnAppWithAlerts app) : IClassFixture<OwnAppWithAle
         var refused = await app.AddAlert(id, DateTime.UtcNow.AddSeconds(1), "refused", delivery: 3);
         await WaitFor(async () => await app.Database.Get<string>("select email_error from note_alerts where id = $1", refused) != null, seconds: 30);
         Assert.Contains("no such person", await app.Client.GetPage("/alerts/poll"));
-        Assert.True(await app.Database.Get<bool>("select email_try_on_utc > now() + interval '20 seconds' from note_alerts where id = $1", refused));
+        Assert.True(await app.Database.Get<bool>("select dont_send_before_date_utc > now() + interval '20 seconds' from queued_emails where source_id = $1", refused));
         server.RefusesAddress = false;
-        _ = await app.Database.Get<string>("update note_alerts set email_try_on_utc = now() where id = $1 returning id", refused);
+        _ = await app.Client.Post("/settings/emails/retry", []);
         await WaitFor(() => Task.FromResult(server.Messages.Count == 4), seconds: 30);
         await WaitFor(async () => await app.Database.Get<string>("select email_error from note_alerts where id = $1", refused) == null);
+
+        // Someone sees it while the email waits
+        server.RefusesAddress = true;
+        var seen = await app.AddAlert(id, DateTime.UtcNow.AddSeconds(1), "seen");
+        await WaitFor(async () => await app.Database.Get<string>("select email_error from note_alerts where id = $1", seen) != null, seconds: 30);
+        var ring = await app.Database.Get<DateTime>("select rang_on_utc from note_alerts where id = $1", seen);
+        _ = await app.Client.Post($"/alerts/{seen}/shown", new() { ["ring"] = $"{ring.Ticks}" });
+        server.RefusesAddress = false;
+        _ = await app.Client.Post("/settings/emails/retry", []);
+        await WaitFor(async () => await app.Database.Get<long>("select count(*) from queued_emails where source_id = $1", seen) == 0);
+        Assert.Equal(4, server.Messages.Count);
     }
 
     [Theory]

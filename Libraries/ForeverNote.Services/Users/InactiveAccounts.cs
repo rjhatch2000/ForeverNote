@@ -1,5 +1,6 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Alerts;
 using ForeverNote.Services.Configuration;
@@ -28,22 +29,25 @@ namespace ForeverNote.Services.Users
         // When the app didn't run for longer, they couldn't sign in to keep the account
         private const int MAX_DAYS_OFF = 3;
 
+        // Over before the next run, that tries it again
+        private static readonly TimeSpan _maxDelay = TimeSpan.FromHours(20);
+
         private readonly IRepository<User> _userRepository;
         private readonly ISettingService _settingService;
         private readonly AccountRegistration _registration;
         private readonly AccountDeletion _accountDeletion;
-        private readonly EmailSender _emailSender;
+        private readonly EmailQueue _emailQueue;
         private readonly NoteAppSettings _noteAppSettings;
         private readonly ILogger<InactiveAccounts> _logger;
 
         public InactiveAccounts(IRepository<User> userRepository, ISettingService settingService, AccountRegistration registration, AccountDeletion accountDeletion,
-            EmailSender emailSender, NoteAppSettings noteAppSettings, ILogger<InactiveAccounts> logger)
+            EmailQueue emailQueue, NoteAppSettings noteAppSettings, ILogger<InactiveAccounts> logger)
         {
             _userRepository = userRepository;
             _settingService = settingService;
             _registration = registration;
             _accountDeletion = accountDeletion;
-            _emailSender = emailSender;
+            _emailQueue = emailQueue;
             _noteAppSettings = noteAppSettings;
             _logger = logger;
         }
@@ -63,7 +67,7 @@ namespace ForeverNote.Services.Users
         }
 
         /// <summary>
-        /// Sends the emails that are due, and deletes the accounts that got them and still weren't used
+        /// Queues the emails that are due, and deletes the accounts that got them and still weren't used
         /// </summary>
         /// <param name="lastRunUtc">When this was done before, or null</param>
         public async Task Check(DateTime? lastRunUtc)
@@ -115,29 +119,29 @@ namespace ForeverNote.Services.Users
             // By date, because this doesn't run at the same time every day
             if (isWarned && user.InactivityEmailedOnUtc.Value.Date > now.Date.AddDays(-DAYS_BETWEEN_EMAILS))
                 return;
+            if (_emailQueue.IsWaiting(QueuedEmailKind.Inactivity, user.Id))
+                return;
             var earliest = RoundUp(now.AddDays(MIN_DAYS));
             if (!isWarned && deleteOn < earliest)
                 deleteOn = earliest;
 
-            if (await SendEmail(user, deleteOn) is { } problem)
-            {
-                _logger.LogError("Could not email the inactive account {Id}: {Error}", user.Id, problem);
-                return;
-            }
-            // Not when they came back while it was sent
+            // First, because without it the email isn't sent. Not when they came back in the meantime. The queue sets when it was
+            // emailed after sending it: until then nothing is deleted.
             await _userRepository.UpdateOneAsync(x => x.Id == user.Id && x.LastActivityDateUtc == user.LastActivityDateUtc,
-                UpdateBuilder<User>.Create().Set(x => x.InactivityEmailedOnUtc, now).Set(x => x.InactivityDeleteOnUtc, deleteOn));
+                UpdateBuilder<User>.Create().Set(x => x.InactivityDeleteOnUtc, deleteOn));
+            if (await AddEmail(user, deleteOn) is { } problem)
+                _logger.LogError("Could not email the inactive account {Id}: {Error}", user.Id, problem);
         }
 
-        private Task<string> SendEmail(User user, DateTime deleteOn)
+        private Task<string> AddEmail(User user, DateTime deleteOn)
         {
             var name = _noteAppSettings.AppName;
             var date = Format(deleteOn);
-            return _emailSender.Send($"Your account at {name} will be deleted on {date}",
+            return _emailQueue.Add(QueuedEmailKind.Inactivity, $"Your account at {name} will be deleted on {date}",
                 $"You haven't used {name} since {Format(user.LastActivityDateUtc)}. Your account {user.Email} and all data in it will be deleted on {date}: " +
                 "your notes, notebooks, projects, tasks and files. That can't be undone.\n\n" +
                 $"To keep your account, sign in before that day:\n\n{_registration.Settings.Address}/login\n\n" +
-                $"If you don't want to keep it, you don't have to do anything. Until then you get this email every {DAYS_BETWEEN_EMAILS / 7} weeks.\n", user.Email);
+                $"If you don't want to keep it, you don't have to do anything. Until then you get this email every {DAYS_BETWEEN_EMAILS / 7} weeks.\n", user.Email, user.Id, maxDelay: _maxDelay);
         }
 
         private static string Format(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);

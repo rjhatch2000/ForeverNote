@@ -75,10 +75,10 @@
                                         {
                                             <div class="small" data-inactive>
                                                 <span class="badge text-bg-warning">Inactive</span> Last used: <partial name="_Time" model="user.LastActivityDateUtc" />
-                                                @if (user.InactivityDeleteOnUtc is { } deleteOn)
+                                                @if (user is { InactivityDeleteOnUtc: { } deleteOn, InactivityEmailedOnUtc: { } emailedOn })
                                                 {
                                                     <div>Will be deleted: <partial name="_Time" model="deleteOn" /></div>
-                                                    <div>Last email about it: <partial name="_Time" model="user.InactivityEmailedOnUtc ?? default(DateTime)" /></div>
+                                                    <div>Last email about it: <partial name="_Time" model="emailedOn" /></div>
                                                 }
                                                 else
                                                 {

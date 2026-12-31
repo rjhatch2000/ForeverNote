@@ -1,4 +1,5 @@
 using ForeverNote.Core.Data.Postgres;
+using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -20,17 +21,16 @@ namespace ForeverNote.Services.Alerts
     public class NoteAlertService
     {
         public const int MAX_MESSAGE_LENGTH = 500;
-        private static readonly TimeSpan _maxEmailDelay = TimeSpan.FromDays(1);
 
         private readonly ForeverNoteDbContext _context;
-        private readonly EmailSender _emailSender;
+        private readonly EmailQueue _emailQueue;
         /// <summary>How long a browser has to show it. A page in the background may only look once a minute.</summary>
         private readonly TimeSpan _browserTime;
 
-        public NoteAlertService(ForeverNoteDbContext context, EmailSender emailSender, IConfiguration configuration)
+        public NoteAlertService(ForeverNoteDbContext context, EmailQueue emailQueue, IConfiguration configuration)
         {
             _context = context;
-            _emailSender = emailSender;
+            _emailQueue = emailQueue;
             _browserTime = TimeSpan.FromSeconds(configuration.GetValue("Alerts:EmailAfterSeconds", 120));
         }
 
@@ -151,7 +151,6 @@ namespace ForeverNote.Services.Alerts
                     .SetProperty(x => x.IsRinging, alert.Delivery != NoteAlertDelivery.Email)
                     .SetProperty(x => x.ShownOnUtc, (DateTime?)null)
                     .SetProperty(x => x.EmailTryOnUtc, emailOn)
-                    .SetProperty(x => x.EmailTries, 0)
                     .SetProperty(x => x.EmailedOnUtc, (DateTime?)null)
                     .SetProperty(x => x.EmailError, (string)null));
             }
@@ -205,13 +204,15 @@ namespace ForeverNote.Services.Alerts
         }
 
         /// <summary>
-        /// Sends the emails that are due, for all users: to the one that they sign in with. Only when there is one administrator, that
-        /// one gets them at the address on the Settings page: it can't be the address of several people. Tries again for a day when the mail server has a problem.
+        /// Puts the emails that are due in the queue, for all users: to the address that they sign in with. Only when there is one administrator, that
+        /// one gets them at the address on the Settings page: it can't be the address of several people.
         /// </summary>
-        public async Task SendEmails(CancellationToken cancellationToken = default)
+        public async Task QueueEmails(CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
             var alerts = await ActiveAlerts.Where(x => x.EmailTryOnUtc <= now).OrderBy(x => x.EmailTryOnUtc).ToListAsync(cancellationToken);
+            if (alerts.Count == 0)
+                return;
             var titles = await GetTitles(alerts);
             var userIds = alerts.Select(x => x.UserId).Distinct().ToList();
             var users = await _context.Set<User>().AsNoTracking().Where(x => userIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
@@ -219,33 +220,45 @@ namespace ForeverNote.Services.Alerts
             var onlyAdministratorId = administratorIds.Count == 1 ? administratorIds[0] : null;
             foreach (var alert in alerts)
             {
-                // Someone who can't sign in anymore also gets no emails
-                if (users.GetValueOrDefault(alert.UserId) is not { Active: true, Deleted: false } user)
-                {
-                    _ = await Alerts.Where(x => x.Id == alert.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null), cancellationToken);
-                    continue;
-                }
-
-                var tries = alert.EmailTries + 1;
-                var retryOn = DateTime.UtcNow.AddMinutes(tries switch { 1 => 1, 2 => 5, 3 => 15, _ => 60 });
-                // Before sending, so it isn't sent every few seconds when something goes wrong after it
+                // Together, so it is in the queue exactly once
+                await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
                 var isTaken = await Alerts.Where(x => x.Id == alert.Id && x.EmailTryOnUtc == alert.EmailTryOnUtc)
-                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, retryOn).SetProperty(x => x.EmailTries, tries), cancellationToken) > 0;
-                if (!isTaken)
-                    continue;
-
-                var error = await _emailSender.Send(GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert), user.Id == onlyAdministratorId ? null : user.Email, cancellationToken);
-
-                var isOver = error == null || !_emailSender.IsSetUp || DateTime.UtcNow - alert.EmailTryOnUtc > _maxEmailDelay || tries >= 26;
-                var row = Alerts.Where(x => x.Id == alert.Id && x.RangOnUtc == alert.RangOnUtc);
-                if (error == null)
-                    _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailedOnUtc, DateTime.UtcNow).SetProperty(x => x.EmailError, (string)null));
-                else
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null), cancellationToken) > 0;
+                // Someone who can't sign in anymore also gets no emails
+                if (isTaken && users.GetValueOrDefault(alert.UserId) is { Active: true, Deleted: false } user)
+                {
+                    var error = await _emailQueue.Add(QueuedEmailKind.Alert, GetSubject(titles.GetValueOrDefault(alert.NoteId)), GetText(alert),
+                        user.Id == onlyAdministratorId ? null : user.Email, user.Id, alert.Id, startsNow: false);
                     // Then the pages show it, also when it was only for email
-                    _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailError, error).SetProperty(x => x.IsRinging, x => x.IsRinging || tries == 1));
-                if (isOver)
-                    _ = await row.ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailTryOnUtc, (DateTime?)null));
+                    if (error != null)
+                        _ = await Alerts.Where(x => x.Id == alert.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailError, error).SetProperty(x => x.IsRinging, true), cancellationToken);
+                }
+                await transaction.CommitAsync(cancellationToken);
             }
+            _emailQueue.Start();
+        }
+
+        // Not when it went off again or was changed since
+        private IQueryable<NoteAlert> GetAlertOf(QueuedEmail email) => Alerts.Where(x => x.Id == email.SourceId && x.RangOnUtc <= email.CreatedOnUtc);
+
+        /// <summary>
+        /// Whether nobody saw the alert in the meantime, and the note isn't in the trash
+        /// </summary>
+        internal Task<bool> NeedsEmail(QueuedEmail email)
+        {
+            return GetAlertOf(email).AnyAsync(x => (x.Delivery != NoteAlertDelivery.BrowserOrEmail || x.IsRinging && x.ShownOnUtc == null)
+                && _context.Set<Note>().Any(note => note.Id == x.NoteId && !note.IsDeleted));
+        }
+
+        /// <param name="error">Null when it was sent</param>
+        internal async Task SetEmailResult(QueuedEmail email, string error)
+        {
+            var isFirstTry = email.SentTries == 0;
+            if (error == null)
+                _ = await GetAlertOf(email).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailedOnUtc, DateTime.UtcNow).SetProperty(x => x.EmailError, (string)null));
+            else
+                // Then the pages show it, also when it was only for email
+                _ = await GetAlertOf(email).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailError, error).SetProperty(x => x.IsRinging, x => x.IsRinging || isFirstTry));
         }
 
         private static string GetSubject(string title) => "Alert: " + (string.IsNullOrWhiteSpace(title) ? "a note without a title" : title);

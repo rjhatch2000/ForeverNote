@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace ForeverNote.Services.Alerts
 {
     /// <summary>
-    /// Lets alerts go off without a browser, and sends their emails. Not a schedule task: those are saved and logged at every
+    /// Lets alerts go off without a browser, and puts their emails in the queue. Not a schedule task: those are saved and logged at every
     /// run, and this one runs all the time.
     /// </summary>
     public class AlertBackgroundService : BackgroundService
@@ -33,7 +33,7 @@ namespace ForeverNote.Services.Alerts
                     using var scope = _serviceProvider.CreateScope();
                     var alerts = scope.ServiceProvider.GetRequiredService<NoteAlertService>();
                     await alerts.RingDue();
-                    await alerts.SendEmails(stoppingToken);
+                    await alerts.QueueEmails(stoppingToken);
                 }
                 catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
                 {

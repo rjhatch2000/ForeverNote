@@ -827,6 +827,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("email_account_id");
 
+                    b.Property<DateTime>("ExpiresOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_on_utc");
+
+                    b.Property<DateTime?>("FailedOnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failed_on_utc");
+
                     b.Property<string>("From")
                         .HasColumnType("text")
                         .HasColumnName("from");
@@ -838,6 +846,14 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("GenericAttributes")
                         .HasColumnType("jsonb")
                         .HasColumnName("generic_attributes");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
 
                     b.Property<int>("PriorityId")
                         .HasColumnType("integer")
@@ -859,6 +875,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sent_tries");
 
+                    b.Property<string>("SourceId")
+                        .HasColumnType("text")
+                        .HasColumnName("source_id");
+
                     b.Property<string>("Subject")
                         .HasColumnType("text")
                         .HasColumnName("subject");
@@ -874,6 +894,10 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<DateTime>("UpdatedOnUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_on_utc");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
 
                     b.HasKey("Id");
 
@@ -1151,10 +1175,6 @@ namespace ForeverNote.Core.Data.Postgres.Migrations
                     b.Property<string>("EmailError")
                         .HasColumnType("text")
                         .HasColumnName("email_error");
-
-                    b.Property<int>("EmailTries")
-                        .HasColumnType("integer")
-                        .HasColumnName("email_tries");
 
                     b.Property<DateTime?>("EmailTryOnUtc")
                         .HasColumnType("timestamp with time zone")

@@ -93,6 +93,8 @@ namespace ForeverNote.Web.Common.Startup
 
             // Alerts
             _ = services.AddScoped<EmailSender>();
+            _ = services.AddScoped<EmailQueue>();
+            _ = services.AddScoped<QueuedEmailSender>();
             _ = services.AddScoped<NoteAlertService>();
             _ = services.AddScoped<ProjectService>();
             _ = services.AddScoped<HatService>();

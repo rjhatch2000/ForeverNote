@@ -1,5 +1,6 @@
 using ForeverNote.Core.Data.Postgres;
 using ForeverNote.Core.Domain.Media;
+using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Notes;
 using ForeverNote.Core.Domain.Reports;
 using ForeverNote.Core.Domain.Users;
@@ -103,6 +104,8 @@ namespace ForeverNote.Services.Users
                 }
                 // Both the ones that they sent, and the one that they came with
                 _ = await _context.Set<Invitation>().Where(x => x.InvitedByUserId == id || x.UserId == id || x.Email == user.Email).ExecuteDeleteAsync();
+                // Also those from before there was an account
+                _ = await _context.Set<QueuedEmail>().Where(x => x.To == user.Email).ExecuteDeleteAsync();
                 // Otherwise they count for the rest of the day
                 var today = DateOnly.FromDateTime(DateTime.UtcNow);
                 _ = await _context.Set<UsageCount>().Where(x => x.UserId == id && x.Day >= today).ExecuteDeleteAsync();

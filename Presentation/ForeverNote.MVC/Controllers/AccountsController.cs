@@ -190,7 +190,7 @@ namespace ForeverNote.MVC.Controllers
                 return RedirectToAction(nameof(Index));
             }
             await _accessLog.Add("Emailed a link for a new password to", user);
-            TempData["AccountMessage"] = $"A link for a new password was emailed to {user.Email}. It works for {PasswordResetLinks.MINUTES} minutes.";
+            TempData["AccountMessage"] = $"A link for a new password is on its way to {user.Email}. It works for {PasswordResetLinks.MINUTES} minutes.";
             return RedirectToAction(nameof(Index));
         }
 

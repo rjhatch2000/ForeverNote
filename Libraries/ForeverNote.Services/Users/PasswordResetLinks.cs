@@ -1,5 +1,6 @@
 using ForeverNote.Core.Data;
 using ForeverNote.Core.Domain.Common;
+using ForeverNote.Core.Domain.Messages;
 using ForeverNote.Core.Domain.Users;
 using ForeverNote.Services.Alerts;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,19 +34,19 @@ namespace ForeverNote.Services.Users
         private readonly IUserService _userService;
         private readonly IUserManagerService _userManagerService;
         private readonly AccountRegistration _registration;
-        private readonly EmailSender _emailSender;
+        private readonly EmailQueue _emailQueue;
         private readonly NoteAppSettings _noteAppSettings;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<PasswordResetLinks> _logger;
 
         public PasswordResetLinks(IRepository<PasswordReset> passwordResetRepository, IUserService userService, IUserManagerService userManagerService,
-            AccountRegistration registration, EmailSender emailSender, NoteAppSettings noteAppSettings, IServiceScopeFactory scopeFactory, ILogger<PasswordResetLinks> logger)
+            AccountRegistration registration, EmailQueue emailQueue, NoteAppSettings noteAppSettings, IServiceScopeFactory scopeFactory, ILogger<PasswordResetLinks> logger)
         {
             _passwordResetRepository = passwordResetRepository;
             _userService = userService;
             _userManagerService = userManagerService;
             _registration = registration;
-            _emailSender = emailSender;
+            _emailQueue = emailQueue;
             _noteAppSettings = noteAppSettings;
             _scopeFactory = scopeFactory;
             _logger = logger;
@@ -82,7 +83,7 @@ namespace ForeverNote.Services.Users
         /// <summary>
         /// Emails a link to the address of the account. Nobody else sees it, also not who asked for it.
         /// </summary>
-        /// <returns>What went wrong, or null when it is sent</returns>
+        /// <returns>What is wrong, or null when it will be sent</returns>
         public async Task<string> Send(User user)
         {
             if (!IsAvailable)
@@ -109,9 +110,9 @@ namespace ForeverNote.Services.Users
                 _ = _lock.Release();
             }
 
-            var error = await _emailSender.Send($"A new password for {_noteAppSettings.AppName}",
+            var error = await _emailQueue.Add(QueuedEmailKind.PasswordReset, $"A new password for {_noteAppSettings.AppName}",
                 $"Open this link to choose a new password. It works once, for {MINUTES} minutes.\n\n{_registration.Settings.Address}/reset-password/{code}\n\n" +
-                "If you didn't ask for it, you don't have to do anything. Your password stays the same.\n", user.Email);
+                "If you didn't ask for it, you don't have to do anything. Your password stays the same.\n", user.Email, user.Id, maxDelay: TimeSpan.FromMinutes(MINUTES));
             if (error != null)
             {
                 _logger.LogError("Could not email a link for a new password: {Error}", error);

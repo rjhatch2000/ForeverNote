@@ -63,7 +63,7 @@ namespace ForeverNote.Core.Domain.Messages
         public string Subject { get; set; }
 
         /// <summary>
-        /// Gets or sets the body
+        /// Gets or sets the body, encrypted. It is removed when the email was sent, like the subject.
         /// </summary>
         public string Body { get; set; }
 
@@ -102,6 +102,35 @@ namespace ForeverNote.Core.Domain.Messages
         /// </summary>
         public string EmailAccountId { get; set; }
 
+        /// <summary>
+        /// Gets or sets what it is about
+        /// </summary>
+        public QueuedEmailKind Kind { get; set; }
+
+        /// <summary>
+        /// Gets or sets the user whose account it is for, or null for someone without one
+        /// </summary>
+        public string UserId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the id of what it is about, like an alert, or null
+        /// </summary>
+        public string SourceId { get; set; }
+
+        /// <summary>
+        /// Gets or sets until when it is worth sending
+        /// </summary>
+        public DateTime ExpiresOnUtc { get; set; }
+
+        /// <summary>
+        /// Gets or sets when the app stopped trying, or null
+        /// </summary>
+        public DateTime? FailedOnUtc { get; set; }
+
+        /// <summary>
+        /// Gets or sets why it wasn't sent
+        /// </summary>
+        public string LastError { get; set; }
 
         /// <summary>
         /// Gets or sets the priority

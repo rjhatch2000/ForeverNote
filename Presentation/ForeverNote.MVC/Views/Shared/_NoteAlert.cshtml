@@ -35,7 +35,7 @@
             </div>
             @if (Model.EmailError != null)
             {
-                <div class="small text-danger">The email @(Model.EmailTryOnUtc != null ? "wasn't sent yet" : "wasn't sent"). @Model.EmailError</div>
+                <div class="small text-danger">The email wasn't sent yet. @Model.EmailError</div>
             }
         </div>
         <button type="button" class="alert-edit btn btn-default btn-xs ms-2" title="Change alert" aria-label="Change alert"><i class="fas fa-pen fa-fw"></i></button>

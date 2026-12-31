@@ -193,6 +193,7 @@ public class RoleTests(OwnApp app) : IClassFixture<OwnApp>
         _ = await app.Client.Post("/settings/accounts/registration", new() { ["Mode"] = "Closed", ["Address"] = "https://notes.example.com" });
         Assert.Contains($"Email a link for a new password to {user.Email}", await support.Client.GetPage("/settings/accounts"));
         Assert.Equal(HttpStatusCode.Redirect, await Post(support.Client, "/settings/accounts/resetlink", new() { ["id"] = user.Id }));
+        await server.WaitForMessages(1);
         var message = Assert.Single(server.Messages);
         Assert.Equal(user.Email, message.To.Mailboxes.Single().Address);
         var link = Regex.Match(message.TextBody!, "/reset-password/\\w+").Value;

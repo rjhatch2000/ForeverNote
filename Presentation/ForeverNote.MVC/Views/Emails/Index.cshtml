@@ -1,0 +1,75 @@
+@using ForeverNote.Core.Domain.Messages
+@using ForeverNote.MVC.Controllers
+@using ForeverNote.Services.Alerts
+@model IList<QueuedEmail>
+
+@{
+    ViewData["Title"] = "Emails";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>Emails</h2>
+        <a href="/settings#email">Settings</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-10 col-lg-8">
+                <p>What the app sent in the last @EmailQueue.KEEP_DAYS days, and what is still waiting. When the mail server has a problem, the app tries again for a day at most.</p>
+                @if (TempData["EmailsMessage"] is string message)
+                {
+                    <div class="alert alert-success" role="status">@message</div>
+                }
+                @if (Model.Any(x => x.SentOnUtc == null && x.FailedOnUtc == null))
+                {
+                    <form method="post" asp-action="Retry" class="mb-3">
+                        <button type="submit" class="btn btn-default">Try Again Now</button>
+                    </form>
+                }
+                @if (Model.Count == 0)
+                {
+                    <p class="text-muted">There is nothing here.</p>
+                }
+                else
+                {
+                    <div class="card">
+                        <ul id="emails" class="list-group list-group-flush">
+                            @foreach (var email in Model)
+                            {
+                                var isWaiting = email.SentOnUtc == null && email.FailedOnUtc == null;
+                                <li class="list-group-item d-flex align-items-center">
+                                    <div class="flex-grow-1 text-break me-3">
+                                        <span class="badge @(isWaiting ? "text-bg-warning" : email.SentOnUtc != null ? "text-bg-success" : "text-bg-danger")">@(isWaiting ? "Waiting" : email.SentOnUtc != null ? "Sent" : "Not sent")</span>
+                                        @EmailsController.GetName(email.Kind) to <strong>@email.To</strong>
+                                        @if (email.LastError != null)
+                                        {
+                                            <div class="small text-danger">@email.LastError</div>
+                                        }
+                                        <div class="text-muted small">
+                                            <partial name="_Time" model="email.SentOnUtc ?? email.FailedOnUtc ?? email.CreatedOnUtc" />
+                                            @if (isWaiting && email.DontSendBeforeDateUtc is { } next)
+                                            {
+                                                <div>Next try: <partial name="_Time" model="next" /></div>
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (isWaiting)
+                                    {
+                                        <form method="post" asp-action="Cancel">
+                                            <input type="hidden" name="id" value="@email.Id" />
+                                            <button type="submit" class="btn btn-sm btn-default" aria-label="Cancel the email to @email.To">Cancel</button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

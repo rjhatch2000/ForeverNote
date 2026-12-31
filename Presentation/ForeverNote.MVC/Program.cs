@@ -83,6 +83,8 @@ builder.Services.AddScheduleTask<EmptyTrashScheduleTask>($"Delete what was in th
 builder.Services.AddScheduleTask<CountUsageScheduleTask>("Count what everyone has, for the reports", timeInterval: 60);
 //once a day; the emails to the same person are two weeks apart
 builder.Services.AddScheduleTask<InactiveAccountsScheduleTask>("Email inactive accounts, and delete them in the end", timeInterval: 24 * 60);
+//most are sent right away; this is for the ones that couldn't be
+builder.Services.AddScheduleTask<SendEmailsScheduleTask>("Send the emails that are waiting", timeInterval: 1);
 builder.Services.AddAlerts();
 // end MVC Project services
 

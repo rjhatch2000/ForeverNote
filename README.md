@@ -127,6 +127,18 @@ it is back. To restore from it:
 .\scripts\Restore-Database.ps1 <file name> -Folder "E:\ForeverNote Backups"
 ```
 
+## Emails
+
+The app sends emails for alerts, forgotten passwords, invitations, registering and inactive accounts. They go through a queue in the
+database: the app tries to send each one right away, and when that doesn't work again after 1, 5 and 15 minutes and then every hour, for
+a day. A link for a new password only for an hour, because it doesn't work after that. The test on the Settings page isn't queued.
+
+- Settings, Email, Emails shows what is waiting, what was sent and what wasn't, with the problem. It never shows the text or the
+  subject. You can try again right away there, or cancel an email.
+- The text is encrypted, because some have a link that lets someone in, and it is removed after sending. The rest is deleted after 30 days.
+- The task "Send the emails that are waiting" on the Scheduled Tasks page tries again. When you turn it off, all emails wait, until
+  they are too old.
+
 ## Alerts
 
 A note can have any number of alerts, once or repeating. When one goes off, every page of the app that is open shows it, and the

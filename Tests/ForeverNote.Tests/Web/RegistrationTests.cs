@@ -169,6 +169,8 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         // Not another email right away
         Assert.Equal(answer, (await Post(visitor, "/register", Form(email))).Text);
         Assert.Equal(answer, (await Post(visitor, "/register", Form(App.EMAIL))).Text);
+        await server.WaitForMessages(2);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         Assert.Equal(2, server.Messages.Count);
         Assert.Null(await GetId(email));
         Assert.DoesNotContain("/invitation/", server.Messages.Single(x => x.To.Mailboxes.Single().Address == App.EMAIL).TextBody);
@@ -181,17 +183,21 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         Assert.Equal(HttpStatusCode.NotFound, await GetStatus(link));
 
         // The administrator hears about it, and then the user
+        await server.WaitForMessages(3);
         Assert.Contains(server.Messages, x => x.Subject == $"{email} wants to use Forever Note" && x.To.Mailboxes.Single().Address == "me@example.com");
         _ = await app.Client.Post("/settings/accounts/approve", new() { ["id"] = (await GetId(email))! });
+        await server.WaitForMessages(4);
         Assert.Contains($"{ADDRESS}/login", server.Messages.Single(x => x.Subject!.StartsWith("You can use")).TextBody);
         Assert.True(await app.CreateClient().SignIn(email, PASSWORD));
 
-        // A problem with the server doesn't use up the try
+        // With a problem with the server the email waits
         server.RefusesAddress = true;
         var late = NewEmail();
-        Assert.Contains("couldn't be sent", (await Post(visitor, "/register", Form(late))).Text);
-        server.RefusesAddress = false;
         Assert.Contains("Look in your mailbox", (await Post(visitor, "/register", Form(late))).Text);
+        await WaitFor(() => app.Database.Get<bool>("select exists (select 1 from queued_emails where \"to\" = $1 and last_error is not null)", late));
+        server.RefusesAddress = false;
+        _ = await app.Client.Post("/settings/emails/retry", []);
+        await server.WaitForMessages(5);
         // Closed in the meantime
         var lateLink = GetEmailedLink(server.Messages.Single(x => x.To.Mailboxes.Single().Address == late));
         await Save("Closed");
@@ -292,6 +298,7 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         _ = await app.Client.Post("/settings/email", server.GetSettings());
         var email = NewEmail();
         var link = await GetLink(app.Client, email);
+        await server.WaitForMessages(1);
         var message = Assert.Single(server.Messages);
         Assert.Equal(email, message.To.Mailboxes.Single().Address);
         Assert.Equal(link, GetEmailedLink(message));
@@ -371,17 +378,20 @@ public class RegistrationTests(OwnApp app) : IClassFixture<OwnApp>, IAsyncLifeti
         var replaced = await GetResetLink();
         await app.Database.Execute("update users set password_change_date_utc = now() + interval '1 second' where id = $1", id);
         Assert.Equal(HttpStatusCode.NotFound, await GetStatus(replaced));
+        // Until that password is really in the past
+        await Task.Delay(1100, TestContext.Current.CancellationToken);
 
-        // An email that can't be sent doesn't count, and nobody who is switched off gets one
+        // An email that can't be sent waits, and nobody who is switched off gets one
         await Forget();
         server.RefusesAddress = true;
-        var tries = server.Tries;
-        var rows = await app.Database.Get<long>("select count(*) from password_resets where user_id = $1", id);
+        var count = server.Messages.Count;
         _ = await Ask(email);
-        await WaitFor(() => Task.FromResult(server.Tries > tries));
-        await WaitFor(async () => await app.Database.Get<long>("select count(*) from password_resets where user_id = $1", id) == rows);
+        await WaitFor(() => app.Database.Get<bool>("select exists (select 1 from queued_emails where user_id = $1 and last_error is not null)", id));
         server.RefusesAddress = false;
-        var last = await GetResetLink();
+        _ = await app.Client.Post("/settings/emails/retry", []);
+        await server.WaitForMessages(count + 1);
+        var last = Regex.Match(server.Messages.Last().TextBody!, Regex.Escape(ADDRESS) + @"(/reset-password/\w+)").Groups[1].Value;
+        Assert.Equal(HttpStatusCode.OK, await GetStatus(last));
         _ = await app.Client.Post("/settings/accounts/active", new() { ["id"] = id, ["isActive"] = "false" });
         Assert.Equal(HttpStatusCode.NotFound, await GetStatus(last));
         await Forget();

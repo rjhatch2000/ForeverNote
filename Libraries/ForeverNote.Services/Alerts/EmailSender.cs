@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace ForeverNote.Services.Alerts
 {
     /// <summary>
-    /// Sends emails to the users, with the account on the Settings page
+    /// Sends an email right now, with the account on the Settings page. What isn't a test goes through the <see cref="EmailQueue"/>.
     /// </summary>
     public class EmailSender
     {

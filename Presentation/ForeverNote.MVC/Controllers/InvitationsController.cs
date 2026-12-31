@@ -48,7 +48,7 @@ namespace ForeverNote.MVC.Controllers
             if (await GetSender() is not { } user)
                 return Deny();
 
-            var (link, isEmailed, error) = await _registration.Invite(user, email ?? "", $"{Request.Scheme}://{Request.Host}");
+            var (link, isQueued, error) = await _registration.Invite(user, email ?? "", $"{Request.Scheme}://{Request.Host}");
             if (link == null)
             {
                 ModelState.AddModelError("email", error);
@@ -57,7 +57,7 @@ namespace ForeverNote.MVC.Controllers
 
             // The link is only shown once: TempData forgets it after this
             TempData["InvitationLink"] = link;
-            TempData["InvitationMessage"] = isEmailed ? $"The invitation was emailed to {email!.Trim()}. You can also send this link yourself."
+            TempData["InvitationMessage"] = isQueued ? $"The invitation is on its way to {email!.Trim()}. You can also send this link yourself."
                 : error == null ? $"Send this link to {email!.Trim()}."
                 : $"The email couldn't be sent, so send this link to {email!.Trim()} yourself.{(await _currentAccount.Can(Permission.ManageSettings) ? " " + error : "")}";
             return RedirectToAction(nameof(Index));
