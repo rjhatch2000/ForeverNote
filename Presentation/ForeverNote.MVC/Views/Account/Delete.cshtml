@@ -1,0 +1,46 @@
+@model DeleteAccountViewModel
+@{
+    ViewData["Title"] = "Delete My Account";
+    ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
+    var isOnlyAdministrator = ViewData["IsOnlyAdministrator"] is true;
+}
+
+<section class="app-content-header">
+    <div class="container-fluid">
+        <h2>Delete My Account</h2>
+        <a asp-controller="Settings" asp-action="Index">Settings</a>
+    </div>
+</section>
+
+<section class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8 col-lg-6">
+                <p class="text-break">This deletes the account @((await CurrentAccount.Get())?.Email) and everything in it: all notebooks, notes, images, recordings, files, projects, tasks, hats, alerts and API keys, also what is in the trash. It happens at once, and can't be undone.</p>
+                <p>To keep a copy, <a asp-controller="Notes" asp-action="Export">download your notes and tasks</a> first. What is in the trash isn't in it.</p>
+                <p>These stay:</p>
+                <ul>
+                    <li>Backups of the app from before now have your data until newer ones replace them. The app keeps the newest 30, usually one a day.</li>
+                    <li>The access log keeps your email address, with that you deleted your account.</li>
+                    <li>The reports keep how much you had on earlier days, without your name.</li>
+                </ul>
+                @if (isOnlyAdministrator)
+                {
+                    <div id="only-administrator" class="alert alert-warning">You are the only administrator, so you can't delete your account. Give someone else that role first.</div>
+                }
+                else
+                {
+                    <form id="delete-account" method="post" asp-action="Delete" onsubmit="return confirm('Delete your account and everything in it? This cannot be undone.')">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="mb-3">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="current-password">
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
+                        <button type="submit" class="btn btn-danger">Delete My Account</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</section>

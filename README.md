@@ -40,6 +40,17 @@ Invitations. At Settings, Accounts, it can give them roles, and switch accounts 
   an address that they can open, with HTTPS.
 - Everything from before there were accounts belongs to the account that was there, which became an administrator.
 
+### Deleting an account
+
+Everyone can delete their own account at Settings, Delete my account, with their password. An administrator can delete the account of
+someone else on the Accounts page, after switching it off. The only administrator can't delete their own account.
+
+- It deletes everything in the account at once, also the trash, the API keys and the invitations that they sent.
+- The access log keeps the email address, because the database refuses to change it. The reports keep the counts of earlier days,
+  but they don't show anymore whose those were.
+- Backups from before that still have the account, until newer ones replace them. The files go to the folder `Deleted` until then.
+- Restoring such a backup brings the account back. Delete it again after that.
+
 ## Reports
 
 The Reports page shows how many accounts, notebooks, notes, projects and tasks there are, and how that grows. It only has numbers, and

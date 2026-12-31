@@ -15,6 +15,11 @@
             <div class="alert alert-success">Your password was changed. Sign in with the new one.</div>
         }
 
+        @if (TempData["AccountDeleted"] != null)
+        {
+            <div class="alert alert-success">Your account was deleted.</div>
+        }
+
         <form method="post" asp-action="Login">
             <div class="input-group mb-3">
                 <input asp-for=Email type="email" class="form-control" placeholder="Email" autocomplete="username" autofocus="@string.IsNullOrEmpty(Model.Email)">

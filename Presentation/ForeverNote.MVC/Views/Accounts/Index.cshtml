@@ -4,6 +4,7 @@
     ViewData["Title"] = "Accounts";
     ForeverNoteHtml.SetActiveMenuItemSystemName("Settings");
     var canManage = await CurrentAccount.Can(Permission.ManageAccounts);
+    var canDelete = (await CurrentAccount.Get())?.IsAdministrator == true;
     var canGiveRoles = await CurrentAccount.Can(Permission.ManageRoles);
 }
 
@@ -78,6 +79,13 @@
                                             <input type="hidden" name="isActive" value="@(user.Active ? "false" : "true")" />
                                             <button type="submit" class="btn btn-sm btn-default text-nowrap" aria-label="Switch @(user.Active ? "off" : "on") @user.Email">Switch @(user.Active ? "Off" : "On")</button>
                                         </form>
+                                        @if (canDelete && !user.Active)
+                                        {
+                                            <form method="post" asp-action="Delete" class="ms-2" data-email="@user.Email" onsubmit="return confirm('Delete ' + this.dataset.email + ' and everything in the account? This cannot be undone.')">
+                                                <input type="hidden" name="id" value="@user.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete @user.Email">Delete</button>
+                                            </form>
+                                        }
                                     }
                                 </div>
                                 @if (Model.CanManage.Contains(user.Id))

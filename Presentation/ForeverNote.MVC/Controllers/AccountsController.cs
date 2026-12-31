@@ -23,9 +23,10 @@ namespace ForeverNote.MVC.Controllers
         private readonly RoleService _roleService;
         private readonly CurrentAccount _currentAccount;
         private readonly AccessLog _accessLog;
+        private readonly AccountDeletion _accountDeletion;
 
         public AccountsController(IRepository<User> userRepository, IUserService userService, AccountRegistration registration,
-            PasswordResetLinks passwordResetLinks, RoleService roleService, CurrentAccount currentAccount, AccessLog accessLog)
+            PasswordResetLinks passwordResetLinks, RoleService roleService, CurrentAccount currentAccount, AccessLog accessLog, AccountDeletion accountDeletion)
         {
             _userRepository = userRepository;
             _userService = userService;
@@ -34,6 +35,7 @@ namespace ForeverNote.MVC.Controllers
             _roleService = roleService;
             _currentAccount = currentAccount;
             _accessLog = accessLog;
+            _accountDeletion = accountDeletion;
         }
 
         private IList<User> GetUsers()
@@ -127,6 +129,23 @@ namespace ForeverNote.MVC.Controllers
             await _userService.UpdateActive(user);
             await _accessLog.Add(isActive ? "Switched on the account" : "Switched off the account", user);
             TempData["AccountMessage"] = isActive ? $"{user.Email} can sign in again." : $"{user.Email} can't sign in anymore. The notes are still there.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Deletes an account that is switched off, with everything in it. Only for administrators: it can't be undone.
+        /// </summary>
+        [HttpPost("delete")]
+        [RequirePermission(Permission.ManageAccounts)]
+        public async Task<IActionResult> Delete(string id)
+        {
+            if ((await _currentAccount.Get()) is not { IsAdministrator: true } || await GetOther(id) is not { } user)
+                return NotFound();
+
+            if (await _accountDeletion.DeleteOther(user) is { } error)
+                TempData["AccountError"] = $"{user.Email} wasn't deleted. {error}";
+            else
+                TempData["AccountMessage"] = $"{user.Email} was deleted, with everything in the account.";
             return RedirectToAction(nameof(Index));
         }
 
